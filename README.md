@@ -68,6 +68,8 @@ hariri film play
 
 ما فيه نموذج تدرّب على حريري، فاللي يخمّنها بيغلط. أعطه اللغة بالطريقة اللي تناسبه:
 
+<div dir="rtl">
+
 | وش تستخدم | وش تسوي |
 |---|---|
 | أي وكيل، في مشروع سواه `hariri new` | ولا شي. ملفات `AGENTS.md` و`CLAUDE.md` و`GEMINI.md` في المشروع تدله على `hariri guide` |
@@ -75,9 +77,13 @@ hariri film play
 | Claude Code، ومعها أخطاء المترجم بعد كل تعديل | `claude plugin marketplace add rakaga66/hariri` وبعدها `claude plugin install hariri@hariri` |
 | ChatGPT أو Claude أو Gemini في المتصفح | أعطه هذا الملف: `https://raw.githubusercontent.com/rakaga66/hariri/main/llms-full.txt` |
 
+</div>
+
 والوكيل يشغّل `hariri check` بعد كل تعديل، وكل رسالة تقول وش الغلط ووينه وكيف يتصلح. الصف الثاني والثالث على حسب وثائق هالأدوات، وما تجرّبوا للحين. واللي يبي يعدّل اللغة نفسها يبدأ من [AGENTS.md](AGENTS.md).
 
 ## وين تلقى الأشياء
+
+<div dir="rtl">
 
 | المجلد أو الملف | وش فيه |
 |---|---|
@@ -93,6 +99,8 @@ hariri film play
 | `bench/` | القياسات مقابل React وExpress، وتعيدها بـ `node bench/run.mjs` |
 | `tests/` | كل الاختبارات: `node tests/all.mjs` |
 | [FEATURES_STATUS.md](FEATURES_STATUS.md) | وش تحقق منه ووش باقي، مع الدليل |
+
+</div>
 
 ## الموقع والـ Playground على جهازك
 
