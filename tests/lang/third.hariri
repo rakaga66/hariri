@@ -1,0 +1,72 @@
+-- أعطال لقاها الفاحص الثالث. تشتغل على SQLite وعلى قاعدة الذاكرة
+kind Shape = dot | line(from int, to int) | area(w int, h int, name text)
+
+store Person
+  name text
+  read, create everyone
+
+store Mark
+  tags list text = [] unique
+  read, create everyone
+
+store Spot
+  at Shape = dot unique
+  read, create everyone
+
+fn isAnn(p Person) flag = p.name.lower == "ann"
+fn short(t text) flag = t.length < 4
+fn rank(p Person) text = "{p.name.length}"
+
+fn second(s Shape) int = match s
+  line(_, b) => b
+  area(_, h, _) => h
+  dot => 0
+
+fn third(s Shape) text = match s
+  area(_, _, n) => n
+  _ => "-"
+
+page /
+  title "T"
+  h1 "T"
+  text "ann {(Person where isAnn(it)).count}"
+  text "short {(Person where short(name)).count}"
+  for p in Person by rank(it)
+    text "row {p.name}"
+
+test "a name after _ in a pattern takes its own field"
+  expect second(line(1, 2)) == 2
+  expect second(area(3, 4, "a")) == 4
+  expect third(area(3, 4, "a")) == "a"
+
+test "a function used only inside a query on a page works"
+  add Person {name: "Ann"}
+  add Person {name: "Jo"}
+  let p = visit /
+  expect p.text.has("ann 1")
+  expect p.text.has("short 2")
+  expect p.text.has("row Jo")
+
+test "unique compares lists and kinds by what they hold"
+  add Mark {tags: ["a", "b"]}
+  add Mark {tags: ["b", "a"]}
+  expect twice() fails
+  expect Mark.count == 2
+  add Spot {at: line(1, 2)}
+  add Spot {at: line(1, 3)}
+  expect again() fails
+  expect Spot.count == 2
+
+server fn twice() needs everyone
+  add Mark {tags: ["a", "b"]}
+
+server fn again() needs everyone
+  add Spot {at: line(1, 2)}
+
+test "a function that runs right away still knows what if found out"
+  let a text? = "abc"
+  if a
+    expect [1, 2].map(n => a.length + n) == [4, 5]
+  let b text? = "xy"
+  if b
+    expect [1].map(n => b.length + n) == [3]

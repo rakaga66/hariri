@@ -1,0 +1,41 @@
+app "Addresses"
+
+store User
+  email email unique
+  password password
+  login by email
+  read, create everyone
+
+layout
+  nav
+    link "Home" to /
+    link "Places" to /أماكن
+    link "Riyadh" to /أماكن/الرياض
+  slot
+
+page /
+  title "Home"
+  h1 "Start"
+  button "Go" -> go /أماكن/جدة
+
+page /أماكن
+  title "Places"
+  h1 "Places"
+  for c in ["الرياض", "a b", "50%", "x/y"]
+    link "to {c}" to /أماكن/{c}
+
+page /أماكن/{city text}
+  title "{city}"
+  h1 "City {city}"
+  var n = 0
+  button "Count" -> n += 1
+  text "n {n}"
+  link "Same" to /أماكن/{city}
+
+page /خاص needs me else /أماكن/زائر
+  title "Private"
+  h1 "Private"
+
+page /sent/{to text} needs me else "/{to}"
+  title "S"
+  h1 "S"

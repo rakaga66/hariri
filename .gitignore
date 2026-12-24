@@ -1,0 +1,17 @@
+# what the language makes
+.hariri/
+dist/
+hariri_modules/
+# made by node tools/make.mjs
+site/public/download/*.zip
+site/public/download/*.vsix
+site/public/llms.txt
+site/public/llms-full.txt
+# never publish
+.env
+*.db
+*.db-*
+data/uploads/
+node_modules/
+# films and their pictures
+films/

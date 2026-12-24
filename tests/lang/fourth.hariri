@@ -1,0 +1,211 @@
+-- عيوب الفحص الرابع: كل اختبار هنا كان يفشل أو ما يترجم قبل الإصلاح
+app "Fourth"
+
+store User
+  email email unique
+  password password
+  name text = "z"
+  nick text?
+  login by email
+  read, create everyone
+
+store Note
+  title text
+  done flag?
+  mark text?
+  read, create, change everyone
+
+store Cnt
+  n int
+  read, create everyone
+
+kind Tree
+  leaf(n int)
+  node(l Tree, r Tree)
+
+page /
+  title "T"
+  h1 "T"
+  for c in Cnt where fits(x => x > 3, n)
+    text "row {c.n}"
+
+page /صفحة/{who text}
+  title "A"
+  h1 "to {who}"
+  link "again" to /صفحة/{who}
+
+page /closed needs me else /صفحة/زائر
+  title "C"
+  h1 "closed"
+
+fn fits(f fn(int) flag, n int) flag = f(n)
+
+fn clear(x Note)
+  x.mark = none
+
+fn leave()
+  logout()
+
+fn sum(t Tree) int = match t
+  leaf(n) => n
+  node(l, r) => sum(l) + sum(r)
+
+server fn total(t Tree) int needs everyone = sum(t)
+
+fn counted(a int?) int
+  var v = a
+  if v
+    v += 1
+    v = v * 2
+    return v
+  return 0
+
+fn listed() int
+  var v (list int)? = [1]
+  if v
+    v.add(2)
+    return v.count
+  return 0
+
+fn kept(a text?) text
+  var v = a
+  if not v
+    v = "z"
+  return v.upper
+
+fn chosen(a text?, b flag) text
+  var v = a
+  if v
+    v = "{v}!"
+  else if b
+    v = "yes"
+  else
+    return "none"
+  return v
+
+test "a flag that may be missing is yes only when it is yes"
+  add Note {title: "a", done: yes}
+  add Note {title: "b", done: no}
+  add Note {title: "c"}
+  expect (Note where done).count == 1
+  expect (Note where not done).count == 2
+  expect (Note where done and title == "b").count == 0
+  expect (Note where done or title == "b").count == 2
+  expect (Note where not (done or title == "b")).count == 1
+  expect (Note where not (title in ["a"])).count == 2
+  expect (Note where not (mark == "x")).count == 3
+
+test "a value stays known after it is changed to another one"
+  expect counted(4) == 10
+  expect counted(none) == 0
+  expect listed() == 2
+  expect kept(none) == "Z"
+  expect kept("a") == "A"
+  expect chosen("a", no) == "a!"
+  expect chosen(none, yes) == "yes"
+  expect chosen(none, no) == "none"
+
+test "a kind that holds itself travels to the server and back"
+  expect total(node(leaf(1), node(leaf(2), leaf(3)))) == 6
+
+test "a small function inside a query on a page"
+  add Cnt {n: 9}
+  add Cnt {n: 1}
+  let p = visit /
+  expect p.text.has("row 9")
+  expect not p.text.has("row 1")
+
+test "an address in Arabic opens however it is written"
+  let p = visit /صفحة/أحمد
+  expect p.text.has("to أحمد")
+  p.go("/%D8%B5%D9%81%D8%AD%D8%A9/%D8%A3%D8%AD%D9%85%D8%AF")
+  expect p.text.has("to أحمد")
+  p.go("/closed")
+  expect p.text.has("to زائر")
+
+test "a map may use any word as a key"
+  let m map int = {"constructor": 1, "a": 2}
+  expect m.get("constructor") == 1
+  expect m.get("toString") == none
+
+-- قيم أعلى الملف: ترتيب كتابتها ما يهم، والدالة اللي تحتاجها تنكتب قبلها
+let menu = build(2)
+let wide = doubled.count
+let doubled = menu.map(x => x * factor())
+let base = 2
+let config = parse("\{\"name\":\"v\"}") ?? {name: "none"}
+let title = named(config)
+let packed = json(Point(1, base))
+
+shape Point
+  x int
+  y int = base
+
+fn factor() int = base
+fn build(n int) list int = (0..n).map(x => x + base)
+fn named(j json) text = j["name"]?.text ?? "none"
+
+server fn far(j json) text needs everyone = named(j)
+
+page /menu
+  title "M"
+  h1 "menu {menu.join("-")} {wide} {title}"
+  text far({name: "sent"})
+
+test "values at the top of a file may need each other in any order"
+  expect menu == [2, 3, 4]
+  expect doubled == [4, 6, 8]
+  expect wide == 3
+  expect title == "v"
+  expect packed == "\{\"x\":1,\"y\":2}"
+  expect Point(5).y == 2
+  let p = visit /menu
+  expect p.text.has("menu 2-3-4 3 v")
+  expect p.text.has("sent")
+
+-- شرطان ما ينترجمون إلى SQL وأولهم فيه or: الثاني لازم يبقى على الكل
+kind Tint = red | blue
+
+store Spot
+  t text
+  b int?
+  u text?
+  k Tint
+  read, create everyone
+
+test "an or in the first part of a condition does not swallow the rest"
+  add Spot {t: "a", b: 1, u: "x", k: red}
+  add Spot {t: "é", b: 5, u: "x", k: red}
+  add Spot {t: "é", b: 1, k: blue}
+  add Spot {t: "z", b: 1, k: blue}
+  let l = Spot where (u or (if k == red then t == "q" else t == "é")) and (if t == "10" then b != 2 else b == 1) by t
+  expect l.map(x => x.t) == ["a", "é"]
+  expect (Spot where (u or (if k == red then t == "q" else t == "é")) and (if t == "10" then b != 2 else b == 1)).count == 2
+
+-- القيمة تنطبع بنفس الشكل: لوحدها، وفي قائمة، وفي join، وفي دالة عامة
+kind Shade = pale | dark_blue
+
+fn shown(x) = "[{x}]"
+fn joined<A>(l list A) text = l.join("|")
+fn size2(w, h) = w * h
+fn gap(a, b) = if a > b then a - b else b - a
+fn nothing() (list int)? = none
+
+test "a value looks the same alone, in a list and joined"
+  let day = time(2026, 1, 2)
+  expect "{[yes, no]}" == "yes, no"
+  expect [yes, no].join("/") == "yes/no"
+  expect "{[day]}" == "{day}"
+  expect [day, day].join("/") == "{day}/{day}"
+  expect [2h, 5m].join(" ") == "{2h} {5m}"
+  expect "{[pale, dark_blue]}" == "Pale, Dark blue"
+  expect [pale, dark_blue].map(x => x.name).join(",") == "pale,dark_blue"
+  expect "{[1.5, 0.1 + 0.2]}" == "1.5, 0.3"
+  expect "{[[1, 2], [3]]}" == "1, 2, 3"
+  expect "<{nothing()}>" == "<>"
+  expect shown(0.1 + 0.2) == "[0.3]"
+  expect joined(["a", "b"]) == "a|b"
+  let j json = {a: [1, 2]}
+  expect "{j}" == "\{\"a\":[1,2]}"
+  expect size2(2, 1.5) == 3
+  expect gap(2h, 1h) == 1h

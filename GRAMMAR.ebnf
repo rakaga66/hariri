@@ -1,0 +1,139 @@
+(* Hariri 0.1. ISO-style EBNF. tests/grammar.mjs reads this very file: every program in this repository must fit it,
+   programs made from it at random must be accepted by the parser, and damaged programs must be judged the same by both.
+   IN, DE and NL come from the lexer: IN when a line is indented deeper than the one above (by two spaces or more),
+   DE when it returns, NL at the end of a line. Inside ( ) [ ] { } line ends are ignored.
+   A line that starts with "~" or "|>" continues the line above.
+   Every keyword also has an Arabic spelling, see LANGUAGE_SPEC.md section 19. *)
+
+program     = { declaration | NL } ;
+declaration = app | theme | use | usejs | secret | store | shape | kind | fn | view | page
+            | layout | look | motion | film | test | every | seed | api | topbinding ;
+
+app         = "app" , words , NL , [ IN , { appline } , DE ] ;
+appline     = ( "languages" , ident , { ident } | "currency" , ident | "theme" , ident
+              | ( "title" | "description" | "icon" | "url" | "image" ) , words ) , NL ;
+theme       = "theme" , [ ident ] , NL , IN , { ident , ( color , [ "dark" , color ] | string , [ "from" , string , { "," , string } ] | number ) , NL } , DE ;
+use         = "use" , [ ident , [ "as" , ident ] , { "," , ident , [ "as" , ident ] } , [ "," ] , "from" ] , string , NL ;
+usejs       = "use" , "js" , string , NL , IN , { [ "server" | "client" ] , "fn" , ident , signature , NL } , DE ;
+secret      = "secret" , ident , [ "from" , string ] , NL ;
+
+store       = "store" , ident , NL , IN , { ( storefield | rule | login ) , NL } , DE ;
+shape       = "shape" , ident , [ typeparams ] , NL , IN , { field , NL } , DE ;
+storefield  = field ;           (* a line that starts with a verb and has "when", "everyone" or "nobody" in it is a rule, and "login by" is a login. After a verb, "public", "me", "owner" and the like are refused: P042 *)
+field       = ident , ( type | ident , [ words ] , "|" , cases ) , { "unique" | "index" | "secret" | "=" , expr | words } ;   (* the text is its label *)
+rule        = verb , { "," , verb } , [ fieldname , { [ "," ] , fieldname } , [ "," ] ] , ( "everyone" | "nobody" | "when" , expr ) ;
+verb        = "read" | "create" | "change" | "delete" ;
+login       = "login" , "by" , ident ;
+kind        = "kind" , ident , [ typeparams ] , ( "=" , cases , NL | NL , IN , { cases , NL } , DE ) ;
+cases       = case , { "|" , case } ;
+case        = ident , [ "(" , [ ident , type , { "," , ident , type } , [ "," ] ] , ")" ] , [ words ] ;
+typeparams  = "<" , ident , { "," , ident } , ">" ;
+
+fn          = [ "trusted" ] , [ "server" ] , "fn" , ident , signature
+              , ( "=" , ( expr , NL , [ IN , { example } , DE ] | "match" , or , NL , IN , { arm | example } , DE ) | block ) ;
+signature   = [ typeparams ] , ( params , [ type ] | [ typename ] ) , [ needs ] ;
+params      = "(" , [ param , { "," , param } , [ "," ] ] , ")" ;
+param       = [ "var" ] , ident , [ type ] , [ "=" , expr ] ;
+needs       = "needs" , ( "everyone" | or ) ;
+example     = "expect" , expr , NL ;
+
+view        = "view" , ident , [ params ] , viewblock ;
+page        = "page" , path , { "needs" , or , [ "else" , [ "go" ] , ( path | words ) ] | "bare" | "for" , or } , viewblock ;
+layout      = "layout" , viewblock ;
+look        = "look" , ident , "=" , { style } , NL ;
+motion      = "motion" , ident , NL , IN , { ( "from" | "to" | number ) , { style } , NL } , DE ;         (* the number is a percentage: 40% *)
+film        = "film" , ident , [ params ] , NL , IN , { filmline | viewline } , DE ;       (* inputs, settings, then scenes *)
+filmline    = ( "size" , limit , limit | ( "fps" | "loudness" ) , limit | ( "language" | "theme" ) , ident ) , NL ;   (* a line of a film that begins with one of these words is a setting *)
+test        = "test" , string , block ;
+every       = "every" , sum , block ;
+seed        = "seed" , block ;
+api         = "api" , method , path , [ params ] , [ needs ] , ( "=" , line | block ) ;
+method      = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" ;
+
+type        = ( typename , [ "." , ident ] , [ "<" , type , { "," , type } , ">" ] , [ limits ] | "(" , type , ")"
+              | ( "list" | "map" | "secret" ) , type | "fn" , "(" , [ type , { "," , type } , [ "," ] ] , ")" , [ type ]
+              | "{" , [ ident , type , { "," , ident , type } , [ "," ] ] , "}" ) , [ "?" ] ;
+limits      = limit , [ ".." , [ limit ] ] | ".." , limit ;
+limit       = [ "-" ] , number ;
+
+line        = expr , NL | "match" , or , NL , IN , { arm } , DE ;            (* a match ends with its own block *)
+block       = NL , IN , { statement } , DE ;
+statement   = binding | if | for | while | match | assign | valueline
+            | "return" , ( NL | line ) | ( "fail" | "print" ) , line | "notice" , expr , [ "good" | "bad" ] , NL
+            | "go" , ( path | expr ) , NL | "delete" , expr , NL | "expect" , expr , [ "fails" , [ words ] ] , NL
+            | "expect" , ( "delete" , expr | expr , ( "=" | "+=" | "-=" | "*=" ) , expr ) , "fails" , [ words ] , NL
+            | ( "stop" | "skip" | "pause" ) , NL | ( "together" | "background" | "as" , expr ) , block
+            | "try" , block , "catch" , [ ident ] , block ;
+valueline   = line ;            (* does not start with a word that starts another statement, unless "." "(" or "[" follows it directly *)
+binding     = ( "let" | "var" ) , ident , [ type ] , "=" , ( line | expr , "else" , ( ( "missing" | "skip" ) , NL | statement | block ) ) ;
+topbinding  = binding | "var" , ident , [ type ] , "=" , expr , "saved" , NL ;
+assign      = target , ( "=" | "+=" | "-=" | "*=" ) , line ;
+target      = ident , { "." , ident | "[" , expr , "]" } ;
+if          = "if" , expr , block , [ "else" , ( if | block ) ] ;
+for         = "for" , ident , [ "," , ident ] , "in" , expr , block , [ "else" , block ] ;
+while       = "while" , expr , block ;
+match       = "match" , expr , NL , IN , { pattern , { "|" , pattern } , [ "if" , or ] , "=>" , ( statement | block ) } , DE ;
+pattern     = "_" | [ "-" ] , number , [ ".." , [ "-" ] , number ] | string | "yes" | "no" | "none"
+            | ident , [ "(" , [ ident , { "," , ident } , [ "," ] ] , ")" ] ;
+
+viewblock   = NL , IN , { viewline } , DE ;
+viewline    = binding | element | viewcall | on | tick | "slot" , NL | viewif | viewfor | viewmatch ;
+viewif      = "if" , expr , viewblock , [ "else" , ( viewif | viewblock ) ] ;
+viewfor     = "for" , ident , [ "," , ident ] , "in" , expr , viewblock , [ "else" , viewblock ] ;
+viewmatch   = "match" , expr , NL , IN , { pattern , { "|" , pattern } , [ "if" , or ] , "=>" , ( viewline | viewblock ) } , DE ;
+element     = tag , { content , [ "," ] | style } , ( "->" , ( statement , [ IN , { viewline } , DE ] | block ) | NL , [ IN , { viewline } , DE ] ) ;
+content     = expr ;            (* after the first one, a word that names a style is that style and not a value,
+                                   unless that style needs a text and none follows: button name quiet *)
+viewcall    = viewname , [ arguments ] , { style } , ( "->" , ( statement | block ) | NL , [ IN , { viewline } , DE ] ) ;
+arguments   = "(" , [ argument , { "," , argument } , [ "," ] ] , ")" ;
+argument    = [ ident , ":" ] , expr ;
+style       = ( stylename , { path | range } | lookname | variant , "(" , { style } , ")" ) , [ "if" , or ] ;
+variant     = "hover" | "press" | "focus" | "phone" | "wide" | "dark" ;
+on          = "on" , ( event | "key" , words | "change" , "of" , expr ) , ( "->" , ( statement | block ) | block ) ;
+tick        = "every" , sum , block ;
+
+expr        = ident , "=>" , expr | params , "=>" , expr | clauses ;
+(* "by a, b" takes the commas after it: inside ( ) [ ] { } write such a query in its own brackets *)
+clauses     = or , { "where" , or | "by" , or , [ "desc" ] , { "," , or , [ "desc" ] } | ( "limit" | "skip" ) , range | "|>" , call , [ ( "==" | "!=" | "<" | ">" | "+" | "-" | "*" | "and" | "or" ) , or ] } ;
+or          = and , { "or" , and } ;
+and         = compare , { "and" , compare } ;
+compare     = fallback , { ( "==" | "!=" | "<" | "<=" | ">" | ">=" | [ "not" ] , "in" ) , fallback | "is" , [ "not" ] , pattern } ;
+fallback    = range , [ "??" , fallback ] ;
+range       = sum , [ ".." , [ sum ] ] ;
+sum         = product , { ( "+" | "-" ) , product } ;
+product     = unary , { ( "*" | "/" | "mod" ) , unary } ;
+unary       = "not" , compare | "-" , unary | ".." , sum | "try" , sum | "add" , ident , record | "visit" , ( path | range )
+            | "if" , or , "then" , or , "else" , or | call ;
+call        = primary , { ( "." | "?." ) , ident | arguments | "[" , expr , "]" } ;
+primary     = literal | valuename | "." , ident | "(" , expr , ")" | "[" , [ item , { "," , item } , [ "," ] ] , "]" | record ;
+item        = [ "..." ] , expr ;
+record      = "{" , [ entry , { "," , entry } , [ "," ] ] , "}" ;
+entry       = "..." , expr | ident , [ ":" , expr ] | string , ":" , expr ;          (* {name} is short for {name: name} *)
+arm         = pattern , { "|" , pattern } , [ "if" , or ] , "=>" , line ;
+
+literal     = number | words | color | "yes" | "no" | "none" ;
+words       = string | langstring , { langstring } ;                    (* one text, or one for each language *)
+
+(* Below: single tokens, made by the lexer from characters. No space may stand before the ( of a call, a case or a pattern, before a [ index ],
+   or before the < and . of a type. *)
+
+langstring  = string ;                                        (* a string that names its language: ar"مرحبا" *)
+string      = [ language ] , ( '"' , { character | escape | "{" , expr , "}" } , '"' | '"""' , { character | escape | "{" , expr , "}" } , '"""' ) ;
+language    = letter , letter , [ letter ] ;                  (* no space before the quote: ar"مرحبا" *)
+escape      = "\" , ( "n" | "t" | '"' | "\" | "{" | "}" | "u{" , hexdigit , { hexdigit } , "}" ) ;
+number      = ( digit , { digit | "_" } , [ "." , digit , { digit | "_" } ] | "." , digit , { digit | "_" } ) , [ unit ] ;
+unit        = "ms" | "s" | "m" | "h" | "d" | "w" | "%" | "rem" | "px" | "em" | "vw" | "vh" | "fr" | "deg" | "f" | "db" ;   (* f: frames of a film, db: loudness *)
+color       = "#" , hexdigit , hexdigit , hexdigit , { hexdigit } ;  (* 3, 4, 6 or 8 digits *)
+path        = "/" , { character | "{" , ident , [ type ] , "}" } ;    (* after page, to, go, visit, else and api methods *)
+ident       = ( unicodeletter | "_" ) , { unicodeletter | unicodemark | unicodedigit | "_" } ;
+valuename   = ident ;                                         (* not "not", "if", "try", "match" or "visit", and not "add" before a name *)
+typename    = ident ;                                         (* not "list", "map", "secret", "fn" or "needs" *)
+fieldname   = ident ;                                         (* not "when", "everyone" or "nobody" *)
+tag         = ident ;                                         (* one of the elements in section 10 *)
+stylename   = ident ;                                         (* one of the styles in section 13, which also says how many values it takes *)
+lookname    = ident ;                                         (* the name of a look *)
+(* in the values of a style, "-" with a space before it and none after it starts a new value: shift 4 -2 *)
+viewname    = ident ;                                         (* the name of a view: not a tag and not a word that starts a line in a view *)
+event       = ident ;                                         (* one of the events in section 11 *)
+digit       = "0" … "9" | "٠" … "٩" ;
+comment     = "--" , { character } , NL ;

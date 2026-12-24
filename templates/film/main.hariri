@@ -1,0 +1,46 @@
+app "Product film"
+
+-- The colours of the film. Change these, or add a theme of your own and choose it with --theme
+theme
+  brand #1f6f54
+  paper #f4f3ee
+  ink #16191b
+
+theme night
+  brand #d9a441
+  paper #15181a
+  ink #f1efe8
+
+motion settle
+  from shift 0 80px opacity 0
+  60% opacity 1
+  to shift 0 opacity 1
+
+motion draw
+  from scale 0 1
+  to scale 1
+
+-- What can be changed without touching the film:
+--   hariri film export --set name="Walnut lamp" --set price="310 SAR"
+-- For a film in Arabic, add the line: language ar
+film product(name text 1..40 = "Cedar desk lamp", price text = "240 SAR", points list text = ["Warm light, no glare", "One solid piece of wood", "Two year warranty"])
+  size 1080 1920
+  fps 30
+
+  -- The name is there from the first picture, so nobody sees an empty screen
+  scene 2s pad 8
+    h1 name size 3.6rem lead 1.15
+    box width 40% height 12px bg brand margin y 1 play draw 700ms ease soft after 250ms
+
+  -- To use a video you filmed, put it in the footage folder and write:
+  -- scene dissolve 200ms
+  --   footage "footage/lamp.mp4" from 1s to 4s zoom 1 1.1
+
+  for point, i in points
+    scene 1500ms dissolve 200ms pad 8 bg brand
+      text "{i + 1}" size 7rem weight 700 color paper lead 1 play settle 450ms ease soft
+      h2 point size 2.8rem lead 1.2 color paper play settle 450ms ease soft after 120ms
+
+  scene 2500ms dissolve 300ms pad 8
+    h2 name size 2.4rem lead 1.2 play settle 500ms ease soft
+    text price size 4rem weight 700 color brand lead 1.1 play settle 500ms ease soft after 200ms

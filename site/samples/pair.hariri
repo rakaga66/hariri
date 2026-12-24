@@ -1,0 +1,18 @@
+store Task
+  title text 1..80
+  done flag = no
+  read, create, change everyone
+
+page /
+  title "Tasks"
+  var name = ""
+  form
+    field name "New task"
+    button "Add" primary
+    on submit
+      add Task {title: name}
+      name = ""
+  for t in Task by title
+    check t.done t.title
+  else
+    text "Nothing yet" muted

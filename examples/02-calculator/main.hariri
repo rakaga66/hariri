@@ -1,0 +1,74 @@
+app "Calculator"
+  description "A pocket calculator"
+
+theme
+  brand #b4451f dark #ff9a6b
+  radius 14px
+
+shape Calc
+  shown text = "0"
+  held num? = none
+  op text = ""
+  fresh flag = yes
+
+-- What one key does to the calculator. No screen needed, so every rule is checked while compiling
+fn press(c Calc, key text) Calc
+  if key == "C" or c.shown == "Cannot divide by 0"
+    return if key in "0123456789".split("") then Calc(shown: key, fresh: no) else Calc()
+  if key == "."
+    return if c.fresh then {...c, shown: "0.", fresh: no} else if c.shown.has(".") then c else {...c, shown: c.shown + "."}
+  if key == "±"
+    return {...c, shown: tidy(0 - value(c))}
+  if key == "%"
+    return {...c, shown: tidy(value(c) / 100), fresh: yes}
+  if key in ["+", "−", "×", "÷", "="]
+    if key != "=" and c.fresh and c.op != ""
+      return {...c, op: key}
+    if c.op == "÷" and value(c) == 0
+      return Calc(shown: "Cannot divide by 0")
+    let result = work(c.held ?? 0, c.op, value(c))
+    return Calc(shown: tidy(result), held: if key == "=" then none else result, op: if key == "=" then "" else key, fresh: yes)
+  return if c.fresh or c.shown == "0" then {...c, shown: key, fresh: no} else {...c, shown: (c.shown + key).slice(0, 15)}
+
+fn value(c Calc) num = c.shown.number ?? 0
+
+fn tidy(n num) text = n.round(10).text
+  expect tidy(0.1 + 0.2) == "0.3"
+
+fn work(a num, op text, b num) num = match op
+  "+" => a + b
+  "−" => a - b
+  "×" => a * b
+  "÷" => a / b
+  _ => b
+
+fn run(keys text) text = keys.split(" ").reduce(Calc(), (c, k) => press(c, k)).shown
+  expect run("1 2 + 3 =") == "15"
+  expect run("2 + 3 × 4 =") == "20"
+  expect run("7 ÷ 0 =") == "Cannot divide by 0"
+  expect run("7 ÷ 0 = 5") == "5"
+  expect run("5 + × 3 =") == "15"
+  expect run("0 . 1 + . 2 =") == "0.3"
+  expect run("5 0 %") == "0.5"
+  expect run("9 ± C") == "0"
+
+page /
+  title "Calculator"
+  var calc = Calc()
+  let rows = [["C", "±", "%", "÷"], ["7", "8", "9", "×"], ["4", "5", "6", "−"], ["1", "2", "3", "+"], ["0", ".", "="]]
+  let names map text = {"÷": "Divide", "×": "Multiply", "−": "Subtract", "+": "Add", "=": "Equals", "±": "Change sign", "%": "Percent", "C": "Clear", ".": "Point"}
+
+  center tall pad 4
+    column width 20rem gap 2
+      h1 "Calculator" size 1rem weight 400 muted
+      text calc.shown size 2.75rem weight 600 align end display spoken "Result {calc.shown}"
+      for keys in rows
+        grid columns 4 gap 2
+          for key in keys
+            button key size 1.35rem pad y 3 span 2 if key == "0" primary if key == "=" quiet if key in ["C", "±", "%"] spoken (names.get(key) ?? key) -> calc = press(calc, key)
+
+test "the keys work"
+  let p = visit /
+  for key in ["8", "Multiply", "7", "Equals"]
+    p.click(key)
+  expect p.sees("56")

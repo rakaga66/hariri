@@ -1,0 +1,56 @@
+-- expect … fails مع كل نوع أوامر، وأول حساب، وكل رفض هنا يجي من الخادم وقت الاختبار
+app "Refused"
+store User
+  email email unique
+  password password
+  boss flag = User.count == 0
+  login by email
+  read when it == me
+
+store Note
+  title text 1..60
+  likes int = 0
+  owner User = me
+  read when yes
+  create, delete when owner == me
+  change title when owner == me
+
+store Log
+  line text
+  read when yes
+
+page /
+  title "T"
+  h1 "T"
+
+test "a stranger cannot touch a note"
+  let sam = add User {email: "s@a.co", password: "long-enough-1"}
+  let ali = add User {email: "a@a.co", password: "long-enough-1"}
+  as sam
+    add Note {title: "Mine"}
+  let n = Note.first
+  if n
+    as ali
+      expect delete n fails
+      expect n.title = "Theirs" fails
+      expect n.likes += 1 fails
+      expect add Log {line: "x"} fails
+      expect ali.boss = yes fails "allowed"
+    as sam
+      expect n.likes = 3 fails
+      n.title = "Still mine"
+      expect n.title = "" fails
+    as none
+      expect delete n fails
+    expect n.title == "Still mine"
+    expect n.likes == 0
+  expect Note.count == 1
+  expect Log.count == 0
+  expect (User where boss).map(u => u.email).join(" ") == "s@a.co"
+
+test "the first account by default, though a visitor sees no accounts"
+  as none
+    signup({email: "one@a.co", password: "long-enough-1"})
+  as none
+    signup({email: "two@a.co", password: "long-enough-1"})
+  expect (User where boss).map(u => u.email).join(" ") == "one@a.co"

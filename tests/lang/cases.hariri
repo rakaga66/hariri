@@ -1,0 +1,53 @@
+-- نوعان فيهما حالة بنفس الاسم: المكان هو اللي يحدد أي وحدة
+kind Pay = cash | card(n int) | later
+kind Till = open | cash | card(n int) | shut
+
+store Bill
+  pay Pay = cash
+  till Till = cash
+  read, create everyone
+
+fn a() Pay = cash
+fn b() Till = cash
+fn c(x flag) Till = if x then cash else shut
+fn d(x int) Till = match x
+  1 => cash
+  _ => open
+fn e(p Pay) text = match p
+  cash => "pay cash"
+  card(n) => "card {n}"
+  later => "later"
+fn g(p Till) text = match p
+  cash => "till cash"
+  _ => "other"
+fn h() list Till = [cash, open, card(3)]
+fn i(x Till?) Till = x ?? cash
+fn j(m map Till) int = m.count
+fn k(p Till = cash) text = g(p)
+
+test "same case in two kinds"
+  let v Till = cash
+  expect g(v) == "till cash"
+  expect e(cash) == "pay cash"
+  expect g(cash) == "till cash"
+  expect e(a()) == "pay cash"
+  expect g(b()) == "till cash"
+  expect g(c(yes)) == "till cash"
+  expect c(yes) == cash
+  expect d(1) == Till.cash
+  expect h().count == 3
+  expect g(h().first ?? open) == "till cash"
+  expect g(i(none)) == "till cash"
+  expect j({a: cash}) == 1
+  expect k() == "till cash"
+  expect cash in h()
+  expect b() in [cash, shut]
+  expect card(3) in h()
+  expect cash == b()
+  add Bill {pay: cash, till: cash}
+  expect (Bill where till == cash).count == 1
+  expect (Bill where pay == cash and till != shut).count == 1
+
+page /
+  title "x"
+  h1 "x"

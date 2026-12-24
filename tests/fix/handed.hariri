@@ -1,0 +1,56 @@
+use js "./handed.js"
+  client fn pad(save fn(text), ask fn() text)
+
+store A
+  k text = ""
+  read, create, delete everyone
+
+seed
+  add A {k: "one"}
+  add A {k: "two"}
+  add A {k: "three"}
+
+fn rm(a A)
+  delete a
+
+fn bad(a A)
+  if a.k == "three"
+    fail "not this one"
+  delete a
+
+fn put(t text)
+  add A {k: t}
+
+server fn say() text needs everyone = "The server says {A.count}"
+
+view Row(a A, gone fn(A), more fn(text))
+  row
+    text a.k
+    button "Drop {a.k}" -> gone(a)
+    button "More {a.k}" -> more(a.k + "!")
+
+view Out(a A, gone fn(A))
+  Row(a, gone, t => add A {k: t})
+
+page /
+  title "x"
+  h1 "Rows {A.count}"
+  for a in A
+    if a.k == "one"
+      Row(a, rm, t => add A {k: t})
+    else
+      Out(a, x => bad(x))
+  native pad(put, say)
+
+page /all
+  title "All"
+  h1 "All"
+  link "Nowhere" to /p/nope
+  for a in A
+    link "Open {a.k}" to /p/{a.id}
+
+page /p/{id}
+  let a = A(id) else go /all
+  title a.k
+  h1 "Item {a.k}"
+  button "Erase" -> rm(a)

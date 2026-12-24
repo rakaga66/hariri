@@ -1,0 +1,19 @@
+# Hariri
+
+> Hariri is a small language for whole websites and for films. Its files end in .hariri. No model has seen it in training, so do not guess a word of it: everything that exists is in this file.
+
+## The language
+
+- [The whole language in one file](llms-full.txt): read this if you can read only one thing
+- [Writing Hariri](skills/hariri/SKILL.md): how to work, whole programs, and what is easy to guess wrong
+- [The Hariri language](skills/hariri/language.md): the specification
+- [Every word of Hariri](skills/hariri/words.md): elements, styles, motions, functions, commands and settings
+- [Short recipes](skills/hariri/recipes.md): small complete programs
+- [Films in Hariri](skills/hariri/films.md): videos written as code
+- [Every message of the compiler](skills/hariri/errors.md): each with its fix
+
+## Optional
+
+- [GRAMMAR.ebnf](GRAMMAR.ebnf): the formal grammar
+- [examples](examples): ten complete projects
+- [AGENTS.md](AGENTS.md): how to change the language itself

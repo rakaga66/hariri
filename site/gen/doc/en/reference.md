@@ -1,0 +1,825 @@
+## 1. A program
+
+A program is one `.hariri` file, or several joined with `use`. One file holds the interface, its style, the data, the rules about who may touch the data, and the server code. The compiler decides what runs in the browser and what runs on the server.
+
+```hariri
+app "Notes"
+
+store Note
+  body text 1..200
+  at time = now
+  read, create, delete everyone
+
+page /
+  title "Notes"
+  var draft = ""
+  form
+    field draft "New note"
+    button "Add" primary
+    on submit
+      add Note {body: draft}
+      draft = ""
+  for n in Note by at desc
+    row between
+      text n.body
+      button "Delete" quiet -> delete n
+  else
+    text "Nothing yet" muted
+```
+
+## 2. Text of a program
+
+* Blocks are made with indentation: two spaces a level. `hariri format` makes them even. A line that fits no level, or is one space too deep, is an error that says how many spaces would fit, and nothing is guessed.
+* `--` starts a comment. `---` starts a documentation comment that editors show.
+* A line that starts with `~` or `|>` continues the line above.
+* Names may use any script. Every keyword has an Arabic twin (section 19) with exactly the same meaning.
+* `،` `؟` and the digits `٠` to `٩` are read as `,` `?` and `0` to `9`.
+
+### Values
+
+```hariri act
+let a = 12
+let b = 3.5
+let c = "text with {a + 1} inside"
+let d = yes
+let e = none
+let f = [1, 2, 3]
+let g = {name: "Sam", age: 30}
+let h = 1h + 30m
+let i = """
+  several
+  lines
+  """
+let j = money(19.99)
+let k = time(2025, 3, 9)
+let l = #0a6b52
+print [a, b, f.count, g.age, i.length]
+print [c, j.format, k.iso, h.text]
+print d and e == none and l == l
+```
+
+Inside quotes, `{…}` holds an expression, and `\n \t \" \\ \{ \u{1F600}` are escapes. Text tagged with a language, `en"Hello" ar"مرحبا"`, picks the visitor's language.
+
+### Types
+
+| Type | Meaning |
+|---|---|
+| `text`, `text 1..80` | text, optionally with a length range |
+| `int`, `num`, `int 0..10` | whole and decimal numbers, optionally with a range |
+| `money` | an exact amount in the currency of the app |
+| `flag` | `yes` or `no` |
+| `time`, `duration` | a moment, a length of time |
+| `email`, `url`, `password`, `image`, `video`, `file`, `color`, `json` | text and files that are checked for you |
+| `list T`, `map T`, `{name text, age int}` | collections and records |
+| `T?` | a `T` or `none` |
+| `secret T` | a value that must never reach a browser |
+| `fn(int) text` | a function |
+
+Types are inferred. You write them for function parameters, store fields and view parameters, and anywhere else you like.
+
+The limit in a type, like `int 0..10`, is checked by the compiler for a value written in the code, and while running for whatever comes from a browser and for every value that is stored. A number your own code works out and passes between its own functions is not checked again.
+
+## 3. Variables
+
+`let` names a value. `var` names a value that changes. In a page, a `let` that reads something changing is always up to date, so there is no separate word for derived values.
+
+```hariri view
+var price = 10
+let withTax = price * 1.15
+text "{withTax}"
+button "Raise" -> price += 1
+```
+
+A `var` at the top of a file is shared by all pages. Add `saved` and it stays in the visitor's browser after the page is closed, and in step between open tabs:
+
+```hariri
+var cart map int = {} saved
+
+page /
+  title "Cart"
+  button "Add" -> cart.set("tea", (cart.get("tea") ?? 0) + 1)
+  text "{cart.count} products"
+```
+
+## 4. Functions
+
+```hariri
+fn area(w num, h num) num = w * h
+  expect area(2, 3) == 6
+
+fn initials(name text) text
+  let parts = name.words
+  return parts.map(p => p.slice(0, 1)).join("")
+  expect initials("Ada Lovelace") == "AL"
+
+fn first<T>(items list T, other T) T = items.first ?? other
+  expect first([], 7) == 7
+```
+
+`expect` lines under a function are examples. They run while compiling, so a wrong example is a compile error and costs nothing at run time.
+A function value is written `x => x * 2` or `(a, b) => a + b`. `.name` is short for `x => x.name`. `a |> f(b)` means `f(a, b)`. Arguments may be named: `area(h: 2, w: 3)`. The default of a parameter cannot use another parameter. After `|>` comes one call, so `5 |> inc(1) == 6` compares its result.
+A function can be handed to a view or to `native`, and one that runs on the server then sends its request when it is called. On the server itself, a function that waits cannot be handed around as a value: call it.
+
+## 5. Conditions, loops, matching
+
+```hariri act
+let n = 7
+if n > 5 and n mod 2 == 1
+  print "odd and big"
+else if n == 0
+  print "zero"
+else
+  print "other"
+
+for i in 1..3
+  if i == 2
+    skip
+  print i
+for word, at in ["a", "b"]
+  if at > 5
+    stop
+  print "{at}: {word}"
+
+var left = 3
+while left > 0
+  left -= 1
+
+let size = if n > 5 then "big" else "small"
+let grade = match n
+  0 => "none"
+  1..5 => "few"
+  6 | 7 => "some"
+  x if x > 100 => "huge {x}"
+  _ => "many"
+print size + grade
+```
+
+Operators, loosest first: `or`, `and`, `not`, comparison (`== != < <= > >= in is`), `??`, `..`, `+ -`, `* / mod`, unary `-`, then calls and fields. An amount of `money` is a number: `price * count` and `price + 5` are amounts too.
+
+`is` asks whether a value fits a pattern, the same patterns that `match` takes: `n is 1..5`, `answer is got(_)`, `x is not none`. It only answers yes or no: to use what a case holds, write `match`. A range may be open at the top: `5..` is five and up. In the limits of a type it may be open at either end: `int 5..`, `text ..80`.
+
+Dividing by zero, with `/` or `mod`, is a failure with the message `division by zero`. It is never an infinite or an empty number.
+
+```hariri act
+let a = [1, 2]
+let name = "Sam"
+print [0, ...a, 3]
+print {name, "full name": "Sam Lee"}
+print 7 is 5.. and not (7 is 1..5)
+print (try 7 / a.count) ?? 0
+```
+
+`[...a, 3]` puts the items of a list inside another. In a record, `{name}` is short for `{name: name}`, and a key with a space goes in quotes.
+
+## 6. Kinds and shapes
+
+A `kind` is a choice between named cases, which may carry values. `match` on a kind must cover every case. A `shape` is a named record. Both can be generic, and both can hold themselves: `shape Node` with a field `kids list Node` is a tree. The default of a field in a shape is a plain value: it cannot read data or the time. Two kinds may have a case of the same name: the place decides which one is meant, and `Payment.cash` says it outright.
+
+```hariri
+kind Payment
+  cash
+  card(last4 text)
+  later "Pay later"
+
+shape Line
+  name text
+  qty int = 1
+
+kind Answer<T>
+  got(value T)
+  nothing
+
+fn say(p Payment) text = match p
+  cash => "Cash"
+  card(last4) => "Card ending {last4}"
+  later => p.label
+  expect say(card("4242")) == "Card ending 4242"
+  expect say(later) == "Pay later"
+
+fn open<T>(a Answer<T>, other T) T = match a
+  got(v) => v
+  nothing => other
+  expect open(got(3), 0) == 3
+```
+
+A shape is built by its name, `Line("Milk", qty: 2)`, or written as a record where the type is known, `let l Line = {name: "Milk"}`. Fields with a default may be left out, and `{...l, qty: 3}` copies with a change.
+
+A case is written by its name, `got(3)`, or with its kind in front, `Answer.got(3)`. The longer form is needed when two kinds share a case name and the place does not say which kind it wants. `Payment.all` lists the cases that carry nothing. `.label` is the text for people, `.name` the word in the code.
+
+## 7. Nothing, and failure
+
+A value of type `T?` may be `none`. Using it without checking is a compile error:
+
+```hariri wrong
+store Post
+  title text
+  read everyone
+
+page /
+  title "X"
+  text Post.first.title
+```
+
+```hariri act
+let names = ["Sam", "Lee"]
+let found = names.find(n => n == "Zed")
+print found ?? "nobody"
+print found?.length ?? 0
+if found
+  print found.length
+```
+
+What an `if` found out holds until the value may have changed: after an assignment to it or to its row, in a loop that changes it, after a call that may change it, after `delete`, `login` or `logout`, and in a function kept for later, the value is optional again. A `let` never changes, so what is known about it stays.
+
+`fail "message"` stops the current work and undoes its database changes. The message reaches the person who caused it. `try` turns a failure into `none`, and a `try` block catches it. What was changed inside the `try` before the failure is undone, in the database and in the rows you hold, and what was changed before the `try` stays.
+
+```hariri
+fn half(n int) int
+  if n mod 2 == 1
+    fail "{n} is odd"
+  return (n / 2).floor
+
+test "failure"
+  expect half(3) fails "odd"
+  expect (try half(3)) ?? 0 == 0
+  try
+    half(5)
+  catch e
+    expect e.message == "5 is odd"
+```
+
+## 8. Data
+
+A `store` is a table that stays on disk. Every field has a type, and the type is enforced four times from this one line: while compiling, in the form, on the server, and inside the database.
+
+```hariri
+store User
+  email email unique
+  password password
+  name text 1..40
+  role member | editor | admin = member
+  login by email
+  read when it == me or me.role == admin
+  change name when it == me
+  change role when me.role == admin
+
+store Post
+  title text 1..80
+  body text = ""
+  author User = me
+  price money 0.. = 0
+  tags list text = []
+  open flag = no
+  at time = now
+  read when open or author == me
+  create when me
+  change, delete when author == me
+```
+
+Field words: `= value` default, `unique` (not on `json` or a map, whose order is not fixed), `index`, `secret`, `?` optional. A field whose type is a store is a relation. When the other store lets everyone read, the relation is always there. When it does not, the row may be hidden from the person who asks, so the relation may be none: `b.by?.name`. A default may read data, and it is worked out by the app itself, not under the rules of the visitor: `owner flag = User.count == 0` makes the first account the owner. A field cannot have a name that JavaScript gives to every object, such as `constructor`.
+
+**Rules.** `read`, `create`, `change`, `delete`, or a list of them, then `everyone`, `nobody` or `when condition`. A field name after the verb makes a rule for that field only: the plain `read` rule decides which rows a person can see at all, and `read email when it == me` then narrows one field of them. A store without a rule for a verb allows nobody. The verbs may be followed by several fields: `change title, stage when …`. A `change` rule must hold twice, for the row as it was and for the row as it would become, so nobody can hand a row to a place they have no right to. Rules run on the server for every request, and reading rules become part of the SQL. A rule that asks about `me`, itself or through a function it calls, never applies to a visitor who is not signed in. The one exception is a question about signing in itself: `not me`, `me == none`, `me != none`. The `needs` of a function, a page and an `api` follow the same rule. A rule only answers yes or no: it cannot wait for the network and cannot change data. Where a plain record is wanted, a row is cut to the fields the record names, so nothing else travels with it. If one of those fields has its own read rule, the row is refused there, because the record would carry the field without its rule: write the fields you need. Inside a list, turn the rows into records yourself with `map`. `seed` and `every` are the app itself, so no rule stops them.
+
+**Accounts.** `login by field` makes a store the account store. That gives you `me`, `signup({…})`, `login(email, password)` and `logout()`. Passwords are stored as scrypt hashes, and their type is secret. A browser may ask to sign in, sign up or sign out only where a page of yours does it. When only a server function does, the function and its `needs` are the one way in. `signup` is the app's own door, so the `create` rule of the account store does not stop it.
+
+**What an answer gives away.** `unique` has to say that a value is taken, even when the field is hidden. The row that `add` gives back carries the fields your code uses, even if the store hides the row afterwards; a field with its own read rule stays hidden. Deleting a row empties the optional relations that point at it, whoever owns those rows, and a row that a required relation points at is not deleted. The message says how many rows and of which store only to a person who may read them.
+
+**Reading.** The words `where`, `by`, `desc`, `limit` and `skip` work on stores and on lists. Inside `where`, names are the fields; `it` is the row.
+
+```hariri act
+let open = Post where open and price > money(5) by at desc limit 10
+let total = Post.count
+let one = Post("some-id")
+let mine = (Post where title.has("news")).map(.title)
+print [total, open.count, mine.count]
+print one?.title ?? "gone"
+```
+
+**Writing.**
+
+```hariri
+fn rename(p Post, title text)
+  p.title = title
+
+fn write(title text) Post
+  let p = add Post {title: title}
+  p.tags.add("new")
+  return p
+
+fn erase(p Post)
+  delete p
+```
+
+A function that runs on the server is one transaction: all of its changes are saved, or none. The same goes for a job (`every`), for `seed`, and for an `api`. A function that waits for something (`http`, `wait`, `together`, `signup`, `login`, `logout`, or a server function from JavaScript) is not: other visitors are served while it waits, so each change is saved as it happens. A `try` follows the same rule: when it fails, everything in it is undone, unless something in it waits, and then nothing is. A sign-in or a sign-out is never undone. Put changes that belong together in a function of their own, which does not wait, and call it: that call is saved whole or not at all. Work inside `background` is not waited for: it starts after the changes are saved, does not start if they failed, and is a step of its own by the same rule. `trusted fn` skips the rules, so if a page can call it, it must say who may: `trusted fn like(p Post) needs me`, or `needs everyone`. What it returns is sent as it is, so return what the page needs and not the whole row. Fields of a secret type stay behind even then.
+
+Drawing a page only reads. A function that changes data cannot be called while a page is drawn, since opening the page would change it: call it from an event such as `on click` or `on start`.
+
+**Files.** A field of type `image`, `video` or `file` holds a file that was uploaded to this app and nothing else, so a made-up address is refused. The server reads the kind of the file from its first bytes and its size from what arrived. An app without such a field takes no uploads, in an app with accounts only a signed-in visitor can upload, and a file that no row uses is removed after an hour: one that was never saved, one whose row was deleted, and one that was replaced. A browser that already showed it may keep its own copy. The address of a file holds a long random name and is sent only with its row, so a visitor who may not read the row never gets it. The file itself has no rule: anyone who was given the address can open it without signing in, so do not keep there what must stay closed to a person who has the link.
+
+**First data.** `seed` runs once for each database, before the first visitor. If it fails, nothing of it stays.
+
+```hariri
+store City
+  name text unique
+  read everyone
+
+seed
+  for name in ["Riyadh", "Jeddah", "Abha"]
+    add City {name: name}
+```
+
+**Changing a store.** Edit the fields and start the app again. Rows stay, a new field takes its default in the old rows, and a field you removed goes. A default that is worked out, such as `now`, is worked out once for all of them. Before any change Hariri copies the database file next to the old one. If old rows have no value for a required field, or break a new limit, the app does not start, says which field, and leaves the data as it was.
+
+**Live.** A list shown on a page updates by itself in every open window when the data changes.
+
+## 9. Pages
+
+```hariri
+app "Shop"
+
+page /
+  title "Home"
+  description "What we sell"
+  link "Product 7" to /product/7
+
+page /product/{id int}
+  title "Product {id}"
+  text "Number {id}"
+
+page /account needs me else /
+  title "Account"
+  text me.name
+
+store User
+  email email unique
+  password password
+  name text
+  login by email
+  read when it == me
+
+layout
+  header
+    nav
+      link "Shop" to /
+  main
+    slot
+```
+
+`needs` guards a page on the server and in the browser. It is asked before any data arrives, so it uses `me`, the address and what is fixed, and data in it is an error (S021): for a row, ask inside the page. `layout` wraps every page, and a page marked `bare` skips it. `let x = Post(id) else missing` shows the 404 page, and `else go /` sends the visitor somewhere else, also when the row is deleted while the page is open. Links to a page that does not exist are compile errors. An address made from what a visitor sent, such as `else go /{next}`, never leads to another site.
+
+A page with nothing interactive is sent as plain HTML with no JavaScript.
+
+A page gets a readable frame: 48rem wide with space around it. A page that has its own `main` or `section`, or whose only element has both `hcenter` and `pad`, draws its own frame.
+
+`page /city/{name text} for ["riyadh", "jeddah"]` gives `build --static` the addresses to write as files.
+
+## 10. Elements
+
+`tag content style… -> action`, then an indented block of children.
+
+| Group | Elements |
+|---|---|
+| Boxes | `column row grid stack center box card spacer divider` |
+| Parts of a page | `header nav main section article aside footer` |
+| Words | `h1 h2 h3 h4 text span small strong em quote code pre badge markdown` |
+| Actions | `button link` |
+| Media | `image video audio icon svg` |
+| Lists | `list item table tr th td fold` |
+| Forms | `form field area check toggle choice pick slider progress` |
+| Over the page | `dialog` |
+
+```hariri view
+var name = ""
+var agree = no
+var open = no
+var volume = 3
+form
+  field name "Name" hint "As on your card"
+  check agree "I agree"
+  slider volume "Volume" within 0..10
+  button "Save" primary disabled if not agree
+  on submit
+    notice "Saved {name}" good
+button "More" -> open = yes
+dialog open "Details"
+  text "Volume {volume}"
+```
+
+An input is tied to a `var` or to a field of a row. Its kind, limits and required state come from the type, so `field user.email "Email"` is an email box that refuses bad addresses, and a `var due time? = none` gets a box for a date and an hour. A `var` that is plain text takes its kind from where it goes: when its value reaches a password, what is typed is hidden, and so is the box it is compared with. `choice` lists the cases of a kind, or the items of `from`. `pick` shows the same choices side by side, all visible. On a picture, video or file it takes one from the visitor's device and uploads it. The second value is the label, which screen readers use. Leaving it out is an error.
+
+Conditions, loops and `match` work between elements as they do in functions. `for … else` draws the `else` part when the list is empty.
+
+## 11. Events
+
+```hariri view
+var q = ""
+var log list text = []
+button "Go" -> log.add("click")
+box
+  text "Point at me"
+  on hover -> log.add("in")
+  on leave -> log.add("out")
+field q "Search"
+  on enter -> log.add("search {q}")
+on key "ctrl+k" -> focus("q")
+on change of q -> log.add(q)
+every 5s
+  log.clear()
+text "{log.count}"
+```
+
+Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes.
+
+## 12. Views
+
+A `view` is an element of your own. `var` parameters are two-way. `slot` is where its children go.
+
+```hariri
+view Panel(heading text, tone color = brand)
+  card
+    h3 heading color tone
+    slot
+
+view Stepper(var value int, step int = 1)
+  row
+    button "Less" -> value -= step
+    text "{value}"
+    button "More" -> value += step
+
+page /
+  title "Views"
+  var n = 1
+  Panel("Amount")
+    Stepper(n, step: 5)
+```
+
+## 13. Style
+
+Style words follow the content. There are no class names and no separate file. Numbers are steps of 0.25rem; `px`, `rem`, `%`, `vw` and `fr` work too.
+
+| Group | Words |
+|---|---|
+| Space | `gap pad margin width height tall` with sides `x y top bottom start end` |
+| Words | `size weight bold italic mono display upper strike underline plain nowrap prewrap asis balance track lead align ltr rtl` |
+| Colour | `color bg border edge radius round shadow opacity blurred` |
+| Placing | `middle centered items between push self hcenter tight grow fixed min columns span ratio cover contain sticky pin relative layer scroll clip hide` |
+| Ready looks | `primary quiet danger big little muted` |
+
+```hariri
+theme
+  brand #0a6b52 dark #55d6b0
+  radius 10px
+
+look panel = pad 6 bg surface radius 3 border
+
+page /
+  title "Style"
+  box panel width 20rem..60rem phone(pad 3) hover(shadow 2) dark(border line)
+    h1 "Big" size 1.5rem..3rem
+    text "Red when late" color bad if 2 > 1
+```
+
+* `20rem..60rem` is a range that follows the screen, for a width or a text size.
+* A style value that is worked out goes in brackets: `width (step * 2rem)`, `color (if late then bad else ink)`. Sizes can be added and multiplied, also when their units differ: `(100% - 4rem)`.
+* Rows wrap by themselves, and `grid min 16rem` fits as many columns as there is room for. `phone(…)`, `wide(…)`, `hover(…)`, `press(…)`, `focus(…)` and `dark(…)` cover the rest.
+* `font "Name" from "/fonts/a-400.woff2", "/fonts/a-700.woff2"` loads your own files from `public`. The weight is read from the name, and a file with `arabic` or `latin` in its name is only downloaded by pages that need that script.
+* Colours: `brand ink paper surface muted line good bad warn white black`. Each has a dark version. A pair that is hard to read is a compile warning.
+* `start` and `end` replace left and right, so Arabic pages mirror without extra work.
+
+## 14. Motion
+
+```hariri
+motion wobble
+  from rotate 0
+  50% rotate 3
+  to rotate 0
+
+page /
+  title "Motion"
+  var show = yes
+  h1 "Hello" enter rise
+  button "Toggle" -> show = not show
+  if show
+    card enter pop exit fade
+      text "Bye"
+  list stagger 60ms
+    for n in 1..4
+      item "Row {n}" reveal rise
+  box loop wobble 3s
+    text "Wobble"
+```
+
+`enter` plays when an element appears, `exit` before it leaves, `reveal` when it scrolls into view, `loop` always, and `move` glides rows to their new place. Ready motions: `fade rise drop slide pop blur flip draw float pulse spin sway marquee blink grow`. Visitors who ask for less motion get none. A `look` and a `motion` are written into the stylesheet, so they cannot read data (S022): choose the look in the page.
+
+## 15. Server work
+
+```hariri
+secret MAIL_KEY
+
+server fn send(to email, body text)
+  let r = http.post("https://mail.example/send", {to: to, body: body}, {headers: {authorization: "Bearer {MAIL_KEY}"}})
+  if not r.ok
+    fail "Mail was not sent"
+
+store Visit
+  at time = now
+  read, create everyone
+
+every 1h
+  for v in Visit where at < now - 30d
+    delete v
+
+api GET /api/visits(limit int = 10)
+  return {count: Visit.count, limit: limit}
+
+page /
+  title "Mail"
+  button "Send" -> send("a@b.co", "Hi")
+```
+
+`secret` reads an environment variable on the server. A secret, or anything made from one, cannot flow into a page, a reply or a log: that is a compile error, not a warning:
+
+```hariri wrong
+secret KEY
+
+server fn leak() text = KEY
+
+page /
+  title "X"
+  text leak()
+```
+
+`sign`, `hash` and `same` use secrets without revealing them, and `http` may send one to the service it belongs to.
+
+The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. It does not follow a fact about it: a comparison, a length, or which way an `if` went may be shown. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
+
+An `api GET` only reads: browsers, search engines and link previews open such addresses on their own, so a change in one is an error (S023). Use `api POST`. A row in the parameters is looked up by its `id`, under the store's read rule, and an unknown one answers 404.
+
+**Limits.** Each address gets a number of requests a minute: 6000 reads, 1200 calls to an `api`, 600 changes and 60 uploads. The key `limits` in `hariri.json` changes them or turns them off. A function with `needs` always runs on the server, even when it touches no data, so nobody can go around the question. Signing up is held to 20 accounts from one address in 10 minutes. A number that a visitor sends cannot hold the server either: a range has at most a million numbers, `repeat` and `pad` make at most ten million characters, and JSON goes at most 500 levels deep.
+
+Calling a server function from a page looks like any other call. The compiler writes the request, the checks and the error handling. `together` runs its lines at the same time, and `background` starts work without waiting.
+
+## 16. Languages
+
+```hariri
+app "مرحبا"
+  languages ar en
+  currency SAR
+
+page /
+  title ar"الرئيسية" en"Home"
+  text ar"أهلًا" en"Welcome"
+  button "English" -> lang = "en"
+```
+
+The first language lives at `/`, the others at `/en/…`. Direction, dates, numbers, money and the links search engines read all follow the language. Text missing in one language is a compile error.
+
+`here("en")` is the address of the same page in another language, so a language link needs no JavaScript: `link "English" to here("en")`.
+
+## 17. Modules, packages and JavaScript
+
+`use Panel, Stepper from "./ui"` takes names from another file, and `use "./ui"` takes them all. `use Panel from "my-kit"` takes them from a package listed in `hariri.json`.
+
+`include("./about.md")` is the content of a text file, read while compiling. `include("./docs/{lang}.md")` has one file for each language. With `markdown` it becomes a page: `markdown include("./about.md")`. Files outside the project folder cannot be included, unless `"include": ["../shared"]` in `hariri.json` names their folder, and a package can include only its own files. Files that hold settings, keys or data, such as `.env`, `server.key`, `id_rsa`, `credentials.json` or `app.db`, can never be included.
+
+A `let` at the top of a file is the same for every visitor, so it may use fixed values and functions that only work with them. Data, the visitor, the network, the time, `uid()` and `random()` are errors there (S014), also when a function it calls uses them. When it can, the compiler works the value out while building. The same files always build to the same bytes, unless a page that is drawn while building shows something new each time, such as `uid()`, `random()` or `now`.
+
+A JavaScript library is described by its types, and its functions are then checked like any other:
+
+```
+use js "./chart.js"
+  client fn draw(json) text
+  server fn render(text) text
+```
+
+`native` gives a library its own box on the page. Every value arrives as a function that returns the current value, a `var` also has `.set(value)`, and `box.watch(f)` runs `f` again when a value it read changes. A function returned from the library runs when the box goes away:
+
+```
+use js "./map.js"
+  client fn map(place text, zoom int)
+
+page /
+  title "Map"
+  var place = "Riyadh"
+  field place "City"
+  native map(place, 12)
+```
+
+```js
+export function map(box, place, zoom) {
+  const m = new SomeMap(box)
+  box.watch(() => m.show(place(), zoom()))
+  return () => m.remove()
+}
+```
+
+## 18. Tests
+
+```hariri
+store Item
+  name text 1..50
+  read, create everyone
+
+page /
+  title "Items"
+  var name = ""
+  form
+    field name "Name"
+    button "Add"
+    on submit -> add Item {name: name}
+  for i in Item
+    text i.name
+
+test "adding an item"
+  let p = visit /
+  p.fill("Name", "Milk")
+  p.click("Add")
+  expect p.sees("Milk")
+  expect Item.count == 1
+  expect add Item {name: ""} fails
+```
+
+`visit` opens a real page over the real server code and a new empty database: `seed` does not run in a test. A row in a `let` is what was read at that moment, so after a page has changed it, read it again: `expect Order(o.id)?.ready == yes`, or `expect (Order where ready).count == 1`. Pages answer `click fill check pick press submit go sees count text path title status`. `as user` runs its block as that user, and `as none` as a visitor. Outside `as`, a test acts as the app itself, like `seed`, so no rule stops what it writes: test a rule inside `as`. `fails` follows a call, an `add`, a `delete` or a change, and says that it has to be refused: `expect delete note fails`, `expect note.title = "x" fails`. With a text, the message has to contain it: `fails "taken"`.
+
+## 19. Arabic keywords
+
+| عربي | English | عربي | English | عربي | English |
+|---|---|---|---|---|---|
+| تطبيق | `app` | لغات | `languages` | عملة | `currency` |
+| هوية | `theme` | تعبئة | `seed` | استخدم | `use` |
+| من | `from` | مخزن | `store` | شكل | `shape` |
+| نوع | `kind` | دالة | `fn` | مكون | `view` |
+| صفحة | `page` | إطار | `layout` | مظهر | `look` |
+| حركة | `motion` | اختبار | `test` | سر | `secret` |
+| موثوقة | `trusted` | يتطلب | `needs` | ثابت | `let` |
+| متغير | `var` | إذا | `if` | ثم | `then` |
+| وإلا | `else` | لكل | `for` | في | `in` |
+| طالما | `while` | طابق | `match` | أرجع | `return` |
+| أضف | `add` | احذف | `delete` | اذهب | `go` |
+| نبه | `notice` | حيث | `where` | حسب | `by` |
+| تنازلي | `desc` | حد | `limit` | عند | `on` |
+| توقع | `expect` | معا | `together` | و | `and` |
+| أو | `or` | ليس | `not` | نعم | `yes` |
+| لا | `no` | فارغ | `none` | أنا | `me` |
+| الآن | `now` | اقرأ | `read` | أنشئ | `create` |
+| غير | `change` | امسح | `remove` | الجميع | `everyone` |
+| متى | `when` | عمود | `column` | صف | `row` |
+| شبكة | `grid` | بطاقة | `card` | قسم | `section` |
+| عنوان | `h1` | عنوان٢ | `h2` | عنوان٣ | `h3` |
+| نص | `text` | زر | `button` | رابط | `link` |
+| إلى | `to` | صورة | `image` | حقل | `field` |
+| خانة | `check` | نموذج | `form` | إرسال | `submit` |
+| رئيسي | `primary` | هادئ | `quiet` | خطر | `danger` |
+| فجوة | `gap` | حشوة | `pad` | عرض | `width` |
+| خلفية | `bg` | لون | `color` | عريض | `bold` |
+| وسط | `center` | مقاس | `size` | عدد | `int` |
+| رقم | `num` | مال | `money` | علامة | `flag` |
+| وقت | `time` | قائمة | `list` | اليوم | `today` |
+| عنصر | `item` | خيار | `choice` | شارة | `badge` |
+| صغير | `little` | خافت | `muted` | ينمو | `grow` |
+| بين | `between` | يظهر | `enter` | يختفي | `exit` |
+| ضغطة | `click` | كتابة | `input` | مفتاح | `key` |
+| مرور | `hover` | خروج | `leave` | تركيز | `focus` |
+| بداية | `start` | نهاية | `end` | فوق | `top` |
+| تحت | `bottom` | أفقي | `x` | عمودي | `y` |
+| توقف | `stop` | هبوط | `drop` | تلاش | `fade` |
+| صعود | `rise` | انزلاق | `slide` | بروز | `pop` |
+| ضباب | `blur` | انقلاب | `flip` | رسم | `draw` |
+| طفو | `float` | نبض | `pulse` | دوران | `spin` |
+| تمايل | `sway` | شريط | `marquee` | وميض | `blink` |
+| هامش | `margin` | ارتفاع | `height` | بطول_الشاشة | `tall` |
+| سماكة | `weight` | مائل | `italic` | خط_الكود | `mono` |
+| خط_العناوين | `display` | خط_الكتابة | `font` | أحرف_كبيرة | `upper` |
+| مشطوب | `strike` | مسطر | `underline` | سادة | `plain` |
+| سطر_واحد | `nowrap` | بأسطره | `prewrap` | كما_هو | `asis` |
+| متوازن | `balance` | تباعد | `track` | تباعد_الأسطر | `lead` |
+| محاذاة | `align` | برواز | `border` | حافة | `edge` |
+| تدوير | `radius` | دائري | `round` | ظل | `shadow` |
+| شفافية | `opacity` | مغبش | `blurred` | بالنص | `middle` |
+| متوسط | `centered` | العناصر | `items` | دفع | `push` |
+| نفسه | `self` | وسط_أفقي | `hcenter` | متراص | `tight` |
+| ثابت_الحجم | `fixed` | أدنى | `min` | أعمدة | `columns` |
+| امتداد | `span` | نسبة | `ratio` | يغطي | `cover` |
+| يحتوي | `contain` | ملتصق | `sticky` | مثبت | `pin` |
+| نسبي | `relative` | طبقة | `layer` | تمرير | `scroll` |
+| قص | `clip` | مخفي | `hide` | لف | `rotate` |
+| تكبير | `scale` | إزاحة | `shift` | ارفع | `lift` |
+| ناعم | `smooth` | يكشف | `reveal` | باستمرار | `loop` |
+| بعد | `after` | تسارع | `ease` | تتابع | `stagger` |
+| ينتقل | `move` | يتبع | `follow` | كبير | `big` |
+| وصف | `alt` | تلميح | `hint` | مثال | `placeholder` |
+| معرف | `id` | اسم | `name` | منطوق | `spoken` |
+| معطل | `disabled` | مطلوب | `required` | جاهز | `autofocus` |
+| تبويب_جديد | `newtab` | أسطر | `rows` | ضمن | `within` |
+| تسمية_مخفية | `hidelabel` | أزرار | `controls` | تلقائي | `autoplay` |
+| غلاف | `poster` | تنزيل | `download` | يقبل | `accept` |
+| معلن | `live` | يسار_يمين | `ltr` | يمين_يسار | `rtl` |
+| زينة | `decorative` | فورا | `eager` | طبقات | `stack` |
+| صندوق | `box` | فراغ | `spacer` | رأس | `header` |
+| تذييل | `footer` | محتوى | `main` | تنقل | `nav` |
+| جانب | `aside` | مقال | `article` | عنوان٤ | `h4` |
+| نص_صغير | `small` | مهم | `strong` | تشديد | `em` |
+| اقتباس | `quote` | كود | `code` | نص_خام | `pre` |
+| فاصل | `divider` | فيديو | `video` | صوت | `audio` |
+| أيقونة | `icon` | جدول | `table` | سطر | `tr` |
+| رأس_عمود | `th` | خلية | `td` | مساحة | `area` |
+| تبديل | `toggle` | منزلق | `slider` | انتقاء | `pick` |
+| نافذة | `dialog` | طية | `fold` | تقدم | `progress` |
+| ماركداون | `markdown` | أصلي | `native` | رسمة | `svg` |
+| مجموعة | `g` | مسار | `path` | دائرة | `circle` |
+| مستطيل | `rect` | خط | `line` | خط_منكسر | `polyline` |
+| تسمية | `label` | عنوان_الصفحة | `title` | وصف_الصفحة | `description` |
+| مدة | `duration` | بريد | `email` | عنوان_ويب | `url` |
+| كلمة_سر | `password` | ملف | `file` | بيانات_حرة | `json` |
+| قاموس | `map` | ضغط | `press` | جوال | `phone` |
+| شاشة_عريضة | `wide` | داكن | `dark` | خادم | `server` |
+| متصفح | `client` | محل_المحتوى | `slot` | كل | `every` |
+| واجهة | `api` | افشل | `fail` | حاول | `try` |
+| التقط | `catch` | اطبع | `print` | تخط | `skip` |
+| قف_هنا | `pause` | بالخلفية | `background` | يفشل | `fails` |
+| بصفة | `as` | افتح | `visit` | بدون_إطار | `bare` |
+| غير_موجود | `missing` | فريد | `unique` | مفهرس | `index` |
+| لا_أحد | `nobody` | دخول | `login` | هو | `it` |
+| اللغة | `lang` | العنوان_الحالي | `route` | باقي_القسمة | `mod` |
+| فيلم | `film` | مشهد | `scene` | فوق_المشاهد | `over` |
+| لقطة | `footage` | كابشن | `captions` | تعليق_صوتي | `voice` |
+| مؤثر_صوتي | `sound` | شغل | `play` | حتى | `until` |
+| موضع | `place` | تداخل | `dissolve` | تقريب | `zoom` |
+| توجيه | `aim` | سرعة | `speed` | مستوى_الصوت | `volume` |
+| صامت | `mute` | كلمات | `words` | لحظة | `at` |
+| تمييز | `mark` | فريمات | `fps` | جهارة | `loudness` |
+| لغة | `language` | ساعة | `clock` | إضاءة | `bright` |
+| تباين | `contrast` | تشبع | `saturate` | رمادي | `gray` |
+| معكوس | `invert` | صبغة | `tint` | منحنى | `curve` |
+| امزج | `blend` | خلفه | `backdrop` | تنعيم_الأطراف | `feather` |
+| اقتطع | `crop` | لف_بعمق | `turn` | ميلان | `skew` |
+| درجة_اللون | `hue` | نقش | `pattern` | تعتيم_الأطراف | `vignette` |
+| يسعه | `fit` | عبر | `via` | يقول | `says` |
+| قبلها | `early` | اخفض | `duck` | كلام_المشهد | `said` |
+| لحظة_قول | `moment` | قبل_النهاية | `ending` | أساسي | `brand` |
+| حبر | `ink` | ورق | `paper` | سطح | `surface` |
+| ناجح | `good` | سيئ | `bad` | تحذير | `warn` |
+| أبيض | `white` | أسود | `black` |  |  |
+
+## 20. Standard library
+
+**text** `length int` `upper text` `lower text` `trim text` `empty flag` `has(text) flag` `starts(text) flag` `ends(text) flag` `split(text) list text` `replace(text, text) text` `slice(int, int=) text` `lines list text` `words list text` `repeat(int) text` `pad(int, text=) text` `number num?` `int int?` `reverse text` `capital text` `slug text` `index(text) int`
+
+**num** `round(int=) num` `floor int` `ceil int` `abs num` `clamp(num, num) num` `format text` `text text` `percent text` `sqrt num` `power(num) num`
+
+**int** `round(int=) num` `floor int` `ceil int` `abs int` `clamp(int, int) int` `format text` `text text` `percent text` `pad(int) text` `sqrt num` `power(num) num` `odd flag` `even flag`
+
+**money** `format text` `num num` `abs money`
+
+**time** `ago text` `date text` `clock text` `year int` `month int` `day int` `weekday int` `hour int` `minute int` `iso text` `startofday time` `monthname text`
+
+**duration** `seconds num` `minutes num` `hours num` `days num` `text text`
+
+**list** `count int` `empty flag` `first a?` `last a?` `map(fn(a) b) list b` `keep(fn(a) flag) list a` `drop(fn(a) flag) list a` `find(fn(a) flag) a?` `any(fn(a) flag) flag` `all(fn(a) flag) flag` `sum(fn(a) b=) b` `avg(fn(a) b=) num` `min(fn(a) b=) b?` `max(fn(a) b=) b?` `sort(fn(a) b=) list a` `sortdesc(fn(a) b=) list a` `join(text) text` `has(a) flag` `index(a) int` `take(int) list a` `skip(int) list a` `reverse list a` `unique list a` `group(fn(a) b) list {key b, items list a}` `plus(a) list a` `at(int) a?` `chunks(int) list list a` `reduce(b, fn(b, a) b) b` `add(a)` `remove(a)` `removeat(int)` `clear` `insert(int, a)` `toggle(a)`
+
+**map** `get(text) a?` `has(text) flag` `keys list text` `values list a` `count int` `set(text, a)` `remove(text)` `clear`
+
+**kind** `label text` `name text`
+
+**json** `get(text) json?` `text text?` `num num?` `list list json`
+
+**file** `url text` `name text` `size int` `type text`
+
+**functions** `uid() text` `include(text) text` `here(text) text` `random(int, int) int` `noise(num, num=) num` `said(text=) list {text text, at duration, until duration}` `moment(text) duration` `ending(duration=) duration` `min(a, a) a` `max(a, a) a` `percent(num) size` `rem(num) size` `px(num) size` `mix(color, color, num) color` `fade(color, num) color` `json(a) text` `parse(text) json?` `money(num) money` `map() map a` `rgb(int, int, int) color` `wait(duration)` `hash(secret text) text` `sign(text, secret text) text` `same(secret text, secret text) flag` `copy(text)` `download(text, text)` `scrollto(text)` `focus(text)` `confirm(text) flag` `reload()` `login(text, text)` `logout()` `time(int, int, int) time`
+
+**http** `http.get(text, {headers map secret text}=) {status int, ok flag, text text, json json}` `http.post(text, secret json, {headers map secret text}=) {status int, ok flag, text text, json json}`
+
+`a`, `b` stand for any type. `=` after a type marks an argument you may leave out. `now`, `today`, `me`, `lang`, `dark` and `route` are always available.
+
+## 21. What the compiler promises
+
+1. A secret never reaches the browser, neither by itself nor inside something that holds it.
+2. A page receives only the fields it uses.
+3. The server accepts only the queries and changes that the pages contain.
+4. `none` is always handled, and a `match` on a kind is complete.
+5. The same source always gives the same bytes, unless a `let` at the top of a file asks for a new value each time.
+
+## 22. Films
+
+```hariri
+film sale(name text = "Desk lamp", price text = "240 SAR")
+  size 1080 1920
+  fps 30
+  over
+    small "example.com" pin bottom 60px
+  scene 2s
+    h1 name enter rise
+    text "{(clock * 10).floor}" until 1500ms
+  scene 1500ms via push 7f
+    text price size 6rem after 200ms play pop 300ms
+```
+
+A film is drawn frame by frame, and each frame depends only on its number. It holds, in this order: its settings (`size`, `fps`, `language`, `theme`, `loudness`), then `voice`, `sound`, `over` and `scene`. What stands between the brackets is given with `--set`.
+
+`scene` takes a length, or the length of its `footage`, or the time it takes to say the words in `says`. `dissolve D` and `via push | blinds | blocks D` lay its beginning over the end of the scene before it, so two scenes of 2 seconds with `dissolve 8f` between them last 4 seconds less 8 frames. Inside a scene, `after`, `until`, `enter`, `exit` and `play` count from its start, `clock` is the seconds that passed and `duration` its length, and `ending(4f)` counts back from its end. `6f` is six frames, and has a meaning only in a film (F018).
+
+`footage "file"` takes `from to speed volume mute zoom aim words`, and a place. `captions N` shows its words, N at a time. With `voice "file" words "file.json"`, `said()` gives the words of the scene with their times, and `moment("word")` the time of one.
+
+A film cannot read stores, `me`, the network, the time or a random number (S024). `noise(a, b)` gives a number from 0 to 1 that is always the same for the same two numbers.
+
+`theme NAME` changes some colours of the main `theme`. Choose it with `theme NAME` in the film or with `--theme NAME`. The [films guide](/films) shows all of this at work.

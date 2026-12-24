@@ -1,0 +1,101 @@
+kind Tree = leaf(v int) | fork(a Tree, b Tree)
+kind Box<t> = got(v t) | nope
+kind Pine<t> = tip(v t) | twig(a Pine<t>, b Pine<t>)
+
+shape Node
+  name text
+  kids list Node = []
+
+store Wood
+  t Tree
+  n Node
+  read, create, delete everyone
+
+store Odd
+  a Box<int>
+  l list Box<text>
+  p Pine<int>
+  made text = "c"
+  tone int = 3
+  fact flag = no
+  read, create, delete everyone
+
+fn sum(t Tree) int
+  match t
+    leaf(v) => return v
+    fork(a, b) => return sum(a) + sum(b)
+
+fn pines(t Pine<int>) int
+  match t
+    tip(v) => return v
+    twig(a, b) => return pines(a) + pines(b)
+
+fn size(n Node) int = 1 + n.kids.map(k => size(k)).sum
+
+server fn total(t Tree) int needs everyone = sum(t)
+
+server fn back(n Node) Node needs everyone = n
+
+server fn plant(t Tree, n Node) needs everyone
+  add Wood {t, n}
+
+server fn len(a Box<int>) int needs everyone
+  match a
+    got(v) => return v
+    nope => return 0
+
+server fn odd(n int) list Odd? needs everyone = [Odd.first, (Odd where made == "zz").first, if n > 1 then Odd.first else none]
+
+test "types that hold themselves are stored, sent and read back"
+  let t = Tree.fork(Tree.leaf(1), Tree.fork(Tree.leaf(2), Tree.leaf(3)))
+  let n = Node(name: "a", kids: [Node(name: "b"), Node(name: "c", kids: [Node(name: "d")])])
+  plant(t, n)
+  expect total(t) == 6
+  expect size(back(n)) == 4
+  let p = Wood.first
+  expect sum(p?.t ?? Tree.leaf(0)) == 6
+  expect p?.n.kids.count == 2
+
+test "a kind of any type is stored and sent, and fields may have any name"
+  add Odd {a: Box.got(4), l: [Box.got("x"), Box.nope], p: Pine.twig(Pine.tip(1), Pine.tip(2))}
+  let o = Odd.first
+  expect o?.made == "c"
+  expect o.tone == 3
+  expect o.fact == no
+  expect len(o.a) == 4
+  expect pines(o.p) == 3
+  expect (Odd where made == "c").count == 1
+  expect (Odd where made == "d").count == 0
+
+view Branch(n Node)
+  column
+    text "node {n.name}"
+    for k in n.kids
+      Branch(k)
+
+var held Tree = Tree.fork(Tree.leaf(7), Tree.leaf(8)) saved
+
+page /
+  title "Nested"
+  var n = 1
+  h1 "Total {total(held)}"
+  for p in Wood
+    Branch(p.n)
+  for o in odd(n)
+    text "item {o?.made ?? "nothing"}"
+  button "More" -> n = 2
+  button "Less" -> n = 0
+
+test "a list with nothing in some places is drawn and redrawn"
+  let p = visit /
+  expect p.sees("Total 15")
+  expect p.count("item nothing") == 3
+  add Odd {a: Box.nope, l: [], p: Pine.tip(1)}
+  expect p.sees("item c")
+  expect p.count("item nothing") == 2
+  p.click("More")
+  expect p.count("item nothing") == 1
+  p.click("Less")
+  expect p.count("item nothing") == 2
+  plant(Tree.leaf(1), Node(name: "root", kids: [Node(name: "twig")]))
+  expect p.sees("node twig")

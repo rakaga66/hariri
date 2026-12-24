@@ -1,0 +1,313 @@
+-- Ready parts for story films, for a picture of 1080 x 1920. All of it is plain Hariri: change any number,
+-- or copy a part and make your own.
+-- A line stands on its y, the way letters stand on a ruled page. Words sit around x 510, clear of the app buttons
+
+shape Word
+  text text
+  at duration
+  until duration
+
+shape Box
+  x size
+  y size
+  w size
+  h size
+
+motion Land
+  from scale 1.42 blurred 48px
+  70% blurred 0px
+  to scale 1 blurred 0px
+motion Drift
+  from scale 1
+  to scale 1.045
+motion AwayRight
+  from shift 254px 0px opacity 0
+  40% opacity .26
+  to shift 724px 0px opacity .18
+motion AwayLeft
+  from shift -254px 0px opacity 0
+  40% opacity .26
+  to shift -724px 0px opacity .18
+motion Uncover
+  from crop 0 0 0 0
+  17% crop 0 0 0 0
+  to crop 0 100% 0 0
+motion UncoverRight
+  from crop 0 0 0 0
+  17% crop 0 0 0 0
+  to crop 0 0 0 100%
+motion Pop
+  from scale 1.5 opacity 0
+  to scale 1 opacity 1
+motion Open
+  from crop 0 50%
+  to crop 0 0
+motion Go
+  from opacity 1
+  to opacity 0
+motion Draw
+  from crop 0 0 0 100%
+  to crop 0 0 0 0
+motion Arrive
+  from scale 1.1
+  to scale 1
+motion ArriveFar
+  from scale 1.25
+  to scale 1
+motion ArriveFarther
+  from scale 1.5
+  to scale 1
+motion Rise
+  from scale 1.04
+  to scale 1.12
+motion RowsLeft
+  from shift 170px 0px
+  to shift -170px 0px
+motion RowsRight
+  from shift -170px 0px
+  to shift 170px 0px
+
+look full = place 0px 0px width 100% height 100%
+look out = ease curve .07 0 .12 1
+look calm = ease curve .3 0 .7 1
+look heavy = weight 900 lead 1.25 nowrap
+
+-- Colours for footage and photos. Put one on a picture: footage "city.mp4" steel. Each is a curve of 17 points, dark to bright
+look mid = saturate .9 curve 0 .051 .11 .173 .235 .302 .365 .435 .502 .565 .635 .698 .765 .827 .89 .949 1
+look dim = saturate .78 curve 0 .039 .086 .141 .196 .251 .31 .373 .439 .498 .569 .635 .706 .776 .847 .922 1
+look night = saturate .8 curve 0 .027 .059 .094 .129 .169 .212 .255 .306 .353 .408 .467 .533 .608 .694 .796 1
+look bw = gray 1 curve 0 .035 .086 .141 .2 .259 .325 .396 .467 .537 .608 .682 .753 .82 .886 .945 1
+look negative = gray 1 curve 1 .914 .831 .757 .682 .608 .537 .467 .396 .337 .278 .22 .165 .118 .071 .031 0
+look red = gray 1 curve 0 .035 .082 .133 .192 .255 .322 .392 .467 .537 .612 .686 .757 .824 .89 .949 1 tint #080001 #ff1a1a
+look green = gray 1 curve 0 .039 .086 .141 .2 .263 .329 .396 .467 .541 .608 .678 .749 .816 .882 .945 1 tint #000803 #73ff8c
+look lamp = gray 1 curve 0 .027 .059 .098 .137 .18 .227 .278 .333 .388 .451 .518 .588 .667 .749 .847 1 tint #000803 #4cf26b
+look steel = saturate .5 curve 0 .043 .102 .165 .231 .298 .369 .443 .518 .584 .655 .725 .792 .851 .91 .961 1 tint #000509 #dbf5ff .45
+look amber = saturate .5 curve 0 .043 .102 .161 .227 .294 .365 .435 .51 .576 .647 .718 .784 .847 .906 .957 1 tint #0a0400 #ffc26b .55
+look lift = curve 0 .075 .161 .247 .333 .416 .502 .58 .655 .722 .784 .839 .89 .929 .965 .988 1
+look lift2 = saturate 1.1 curve 0 .118 .247 .373 .494 .6 .694 .773 .835 .882 .922 .953 .976 .988 .996 1 1
+
+-- One big word. It lands out of a blur with light behind it and two echoes, then drifts until the scene ends
+view Big(word text, at duration = 0s, y size = 960px, size size = 320px, glow color = #e6121a, tone color = white, hold duration = 1s, echo flag = yes, slant num = 0)
+  if echo
+    box place 0px (y - size) width 1020px height (size * 1.25) play AwayRight 10f out after at
+      box full items center
+        text word heavy size (size * .94) skew (slant) color tone blurred (size * .026)
+    box place 0px (y - size) width 1020px height (size * 1.25) play AwayLeft 10f out after at
+      box full items center
+        text word heavy size (size * .94) skew (slant) color tone blurred (size * .026)
+  box place 0px (y - size) width 1020px height (size * 1.25) play Drift (hold) calm after at
+    box full play Land 7f out after at
+      box full items center
+        text word heavy size (size) skew (slant) color glow blurred (size * .13) blend add opacity .62
+      box full items center
+        text word heavy size (size) skew (slant) color glow blurred (size * .028) blend add opacity .7
+      box full items center
+        text word heavy size (size) skew (slant) color tone
+
+-- Splits a line into words and gives each one its time, for a film with no voice
+fn spread(line text, first duration = 0s, gap duration = 200ms) list Word
+  var out list Word = []
+  for w, i in line.words
+    out.add({text: w, at: first + gap * i, until: first + gap * (i + 1)})
+  return out
+
+-- Words that are on screen from the first frame, before the voice says them
+fn ready(line text) list Word
+  return line.words.map(w => Word(text: w, at: 0s - 1s, until: 1s))
+
+-- A line of words. Each one comes out from under a block at its own time.
+-- With a voice: Line(said(), 820px). Without one: Line(spread("Your words here"), 820px)
+view Line(words list Word, y size, size size = 150px, tone color = white, block color = white, glow color = white, shine num = .45, marks flag = no, accented text = "", accent color = white)
+  row place 0px (y - size) width 1020px push center
+    row gap (size * .26) nowrap
+      if marks
+        Marks(words.first?.at ?? 0s)
+      for w in words
+        box after w.at
+          if shine > 0
+            box full
+              text w.text heavy size (size) color (if w.text == accented then accent else glow) blurred (size * .066) blend add opacity shine
+          text w.text heavy size (size) color (if w.text == accented then accent else tone)
+          -- Letters that have capitals are read from left to right
+          if w.text.lower != w.text.upper
+            box full
+              box place 0px 14% width 100% height 78% bg block play UncoverRight 6f out after w.at
+          else
+            box full
+              box place 0px 14% width 100% height 78% bg block play Uncover 6f out after w.at
+
+-- Four squares on the corners of whatever it is in, and a dashed frame
+view Marks(at duration = 0s, tone color = white)
+  box place -26px 4% width (100% + 52px) height 96% after at
+    box full border 2px tone dashed opacity .7
+    box place -13px -13px width 26px height 26px bg tone
+    box place (100% - 13px) -13px width 26px height 26px bg tone
+    box place -13px (100% - 13px) width 26px height 26px bg tone
+    box place (100% - 13px) (100% - 13px) width 26px height 26px bg tone
+
+-- Blurs and darkens what is behind a line, so it can be read over any picture
+view Band(y size, h size, dark num = .52)
+  box place 0px (y - 110px) width 100% height (h + 220px) backdrop blur 13px feather 0px 110px
+  box place 0px (y - 130px) width 100% height (h + 260px) bg black feather 0px 130px opacity dark
+
+-- A layer over a picture: dots and dark edges
+view Texture(dots num = .62, edge num = .85)
+  box full color black pattern dots 8px 1.75px opacity dots
+  if edge > 0
+    box full vignette (edge) .45
+
+-- A frame with a name, like a camera that found something
+view Detect(b Box, label text, at duration = 0s, tone color = brand)
+  box place (b.x) (b.y) width (b.w) height (b.h) border 4px tone play Pop 5f out after at
+    text label mono size 38px weight 700 lead 1.1 nowrap color white bg tone pad 5px 14px place -4px -56px
+
+-- A label that opens from its middle
+view Tag(label text, y size, size size = 46px, at duration = 0s, tone color = brand, x size = 0px, w size = 1020px)
+  row place (x) (y) width (w) push center
+    box bg tone pad 14px 28px play Open 5f out after at
+      row gap 16px middle ltr
+        Warning(size)
+        text label mono size (size) weight 700 lead 1.1 nowrap color white
+view Warning(size size)
+  svg viewbox "0 0 32 30" decorative width (size * 1.05) height (size)
+    path d "M16 1 L31.5 29 H.5 Z" fill white
+    path d "M14.4 10 H17.6 L17 20 H15 Z M14.4 22.4 H17.6 V25.6 H14.4 Z" fill brand
+
+-- The word again and again behind the scene. Rows move against each other for as long as you say
+view Tile(word text, long duration, tone color = white, amount num = .15, size size = 150px)
+  box full opacity amount
+    for i in 0..12
+      if i.even
+        box place -260px (i * 168px - 100px) width 1600px play RowsLeft (long)
+          text "{word}   {word}   {word}   {word}" heavy asis size (size) color tone
+      else
+        box place -260px (i * 168px - 100px) width 1600px play RowsRight (long)
+          text "{word}   {word}   {word}   {word}" heavy asis size (size) color tone
+
+-- Small squares that jump around for a moment. Give it clock and the second it starts
+view Pixels(t num, at num, long num = .2, n int = 9, seed num = 1)
+  if t >= at and t < at + long
+    let f = (t * 30).floor()
+    for i in 0..n
+      let s = [18px, 26px, 40px, 62px][(noise(i, seed) * 4).floor()] ?? 26px
+      if noise(i, seed + f + 200) < .6
+        box place (noise(i, seed + 40) * 1040px) (200px + noise(i, seed + 80) * 1300px) width (if noise(i, seed + 9) < .35 then s * 2.4 else s) height (s) bg (if noise(i, seed + 120) < .62 then white else if noise(i, seed + 120) < .82 then brand else black)
+
+-- Boxes that turn the picture into its negative, one after the other, two frames each
+view Invert(at duration, boxes list Box, step duration = 2f)
+  for b, i in boxes
+    box place (b.x) (b.y) width (b.w) height (b.h) backdrop invert after (at + step * i) until (at + step * (i + 1))
+-- The same in one strange colour: 80 is violet, -60 is acid green
+view Strange(at duration, boxes list Box, step duration = 2f, turned num = 80)
+  for b, i in boxes
+    box place (b.x) (b.y) width (b.w) height (b.h) backdrop invert backdrop saturate 1.55 backdrop hue (turned) after (at + step * i) until (at + step * (i + 1))
+
+-- One bright moment. Keep them rare: never more than three in one second
+view Flash(at duration, amount num = .45, long duration = 3f)
+  box full opacity amount blend add after at until (at + long)
+    box full bg white play Go (long) after at
+
+-- The picture tears sideways in strips
+view Tear(at duration, frames int = 4, far size = 60px)
+  for f in 0..frames
+    for i in 0..7
+      if noise(i, f + 3) < .7
+        box place 0px (i * 274px + noise(i, f) * 60px) width 100% height (60px + noise(i, f + 9) * 200px) backdrop split 16px shift ((noise(i, f + 20) - .5) * far) 0px after (at + 1f * f) until (at + 1f * (f + 1))
+
+-- The word breaks into slices and its colours come apart. Give it clock and the second it starts
+view Glitch(word text, t num, at num, long num = .14, y size = 960px, size size = 320px)
+  if t >= at and t < at + long
+    let f = (t * 30 + .5).floor()
+    for i in 0..6
+      let d = (noise(i, f) - .5) * (if noise(i, f + 7) < .4 then 44px else 280px)
+      let torn = noise(i, f + 11) < .5
+      box place (d) (y - size) width 1020px height (size * 1.25) crop (i * 16.67%) 0 ((5 - i) * 16.67%) 0
+        if torn
+          box full items center
+            text word heavy size (size) color #ff0d1f blend screen shift (-8px - noise(i, f + 3) * 14px) 0px
+          box full items center
+            text word heavy size (size) color #00f2ff blend screen shift (8px + noise(i, f + 5) * 14px) 0px
+        else
+          box full items center
+            text word heavy size (size) color white
+
+-- A line drawn through a word
+view Strike(y size, at duration, w size = 760px, lean num = -3)
+  box place (510px - w / 2) (y) width (w) height 32px rotate (lean)
+    box full bg brand play Draw 4f out after at
+
+-- A bright wall, for the moments that break the dark
+view Wall(long duration)
+  box pin cover clip
+    box full bg #b9b6af play Rise (long)
+      for i in 0..40
+        box place (noise(i, 1) * 1200px - 200px) (noise(i, 2) * 2000px - 200px) width (200px + noise(i, 3) * 300px) height (120px + noise(i, 4) * 300px) round bg (if noise(i, 5) < .5 then #cfccc6 else #a19e97) blurred 60px opacity .5
+
+-- A big word that breaks a moment after it lands
+view Broken(word text, t num, at duration, y size, size size, glow color = #e6121a, tone color = white, hold duration = 1s)
+  let g = at.seconds + .133
+  if t < g - .01 or t >= g + .13
+    Big(word, at, y, size, glow, tone, hold)
+  Glitch(word, t, g - .01, .14, y, size)
+
+motion Throw
+  from shift -930px 0px rotate -14 turn 0 70
+  to shift 0px 0px rotate 0 turn 0 0
+motion Grow
+  from scale .12
+  to scale 1
+motion Closer
+  from scale 1.18
+  to scale 1.02
+motion FromBelow
+  from shift 0px 900px
+  to shift 0px 0px
+motion FromAbove
+  from shift 0px -900px
+  to shift 0px 0px
+
+-- A thousand squares. Send it a number that grows, and that many turn red
+view Machines(dead int)
+  box full bg #050607
+    for i in 0..1000
+      box place (-10px + (i mod 25) * 44px) (80px + (i / 25).floor * 44px) width 36px height 36px bg (if i * 617 mod 1000 < dead then #c4101a else #23282b) border 3px (if i * 617 mod 1000 < dead then #5e0a0f else #3f484c)
+
+-- A map of screens. Red spreads through it
+view Network(spread num)
+  box full bg #050607
+    for i in 0..264
+      let sick = noise(i, 4) < spread
+      box place ((i mod 12) * 90px + 21px) ((i / 12).floor * 90px + 16px - 30px) width 48px height 46px
+        box place 0px 0px width 48px height 34px border 4px (if sick then #f0c8cb else #9fb4ba) bg (if sick then #c4101a else #0c1113)
+        box place 14px 38px width 20px height 5px bg (if sick then #f0c8cb else #9fb4ba)
+
+-- A strip of lights with moving letters, turned in depth
+view Led(line text, long duration, y size, lean num = 0, side num = 0, tone color = #ff4c3d, size size = 125px)
+  box place -300px (y) width 1680px height 258px rotate (lean)
+    box full turn 0 (side) bg #050505 clip
+      box place 0px 34px width 6000px play LedMove (long)
+        text "{line}   /   {line}   /   {line}   /   {line}" decorative mono asis size (size) weight 700 lead 1.4 color tone
+      box full color #050505 pattern holes 10px 4px
+motion LedMove
+  from shift -600px 0px
+  to shift -1500px 0px
+
+-- A still photo behind a scene. Give its real size, how much bigger to draw it, and the point of it that sits in the middle
+view Photo(file text, w size, h size, zoom num, x size, y size, tone text = "mid")
+  box full clip play Arrive 8f out
+    if tone == "steel"
+      image file decorative place (540px - x * zoom) (960px - y * zoom) width (w * zoom) height (h * zoom) steel
+    else if tone == "red"
+      image file decorative place (540px - x * zoom) (960px - y * zoom) width (w * zoom) height (h * zoom) red
+    else if tone == "none"
+      image file decorative place (540px - x * zoom) (960px - y * zoom) width (w * zoom) height (h * zoom)
+    else
+      image file decorative place (540px - x * zoom) (960px - y * zoom) width (w * zoom) height (h * zoom) mid
+
+-- A number that runs. Give it the text of this moment
+view Count(value text, y size, size size, tone color = white, glow color = brand)
+  box place 0px (y - size) width 1020px height (size * 1.25)
+    box full items center
+      text value heavy asis ltr size (size) color glow blurred (size * .1) blend add opacity .7
+    box full items center
+      text value heavy asis ltr size (size) color tone

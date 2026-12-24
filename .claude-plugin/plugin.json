@@ -1,0 +1,8 @@
+{
+  "name": "hariri",
+  "version": "0.1.0",
+  "description": "Teaches Claude the Hariri language: how to write, check and fix .hariri files, for websites and for films.",
+  "author": { "name": "Hariri" },
+  "license": "MIT",
+  "keywords": ["hariri", "language", "full-stack", "arabic", "video", "motion-graphics"]
+}

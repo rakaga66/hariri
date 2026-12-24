@@ -1,0 +1,23 @@
+-- رابط ينضغط قبل ما يجهز الاتصال الحي
+app "Early"
+
+store Note
+  body text 1..80
+  read, create everyone
+
+server fn ping() int = 1
+
+page /
+  title "Home"
+  h1 "Home"
+  text "{Note.count} notes"
+  link "List" to /list
+  button "Ping" -> ping()
+
+page /list
+  title "List"
+  h1 "All {Note.count}"
+  link "Home" to /
+  for note in Note
+    text note.body
+  button "Add" -> add Note {body: "fresh"}

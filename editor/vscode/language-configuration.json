@@ -1,0 +1,12 @@
+{
+  "comments": { "lineComment": "--" },
+  "brackets": [["{", "}"], ["[", "]"], ["(", ")"]],
+  "autoClosingPairs": [{ "open": "{", "close": "}" }, { "open": "[", "close": "]" }, { "open": "(", "close": ")" }, { "open": "\"", "close": "\"", "notIn": ["string", "comment"] }],
+  "surroundingPairs": [["{", "}"], ["[", "]"], ["(", ")"], ["\"", "\""]],
+  "folding": { "offSide": true },
+  "wordPattern": "[\\p{L}_][\\p{L}\\p{M}\\p{N}_]*",
+  "onEnterRules": [
+    { "beforeText": { "pattern": "^\\s*(app|theme|store|shape|page|view|layout|motion|test|every|together|background|form|row|column|grid|card|box|center|stack|section|header|footer|main|nav|aside|article|list|table|tr|item|svg|g|if|else|for|while|match|try|catch|as|on|تطبيق|مخزن|صفحة|عرض|إذا|وإلا|لكل|طالما|نموذج|صف|عمود|بطاقة|عند|اختبار)(\\s[^\"]*|\\s.*\"[^\"]*\"[^\"]*)?$|->\\s*$|=>\\s*$" }, "action": { "indent": "indent" } },
+    { "beforeText": { "pattern": "^\\s*--- .*$" }, "action": { "indent": "none", "appendText": "--- " } }
+  ]
+}

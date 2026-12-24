@@ -1,0 +1,310 @@
+-- A lending library: books, members and loans, with search, pages, covers, reports and a CSV export
+app "Shelf"
+
+theme
+  brand #8a3324 dark #f0a894
+  radius 4px
+
+kind Subject = fiction | history | science | poetry | reference
+
+store Staff
+  email email unique
+  password password
+  name text 1..40
+  login by email
+  read when me
+
+store Book
+  title text 1..200 index
+  author text 1..120
+  year int 0..2100
+  subject Subject
+  copies int 1..99 = 1
+  cover image? = none
+  read everyone
+  create, change, delete when me
+
+store Member
+  name text 1..80
+  phone text 9..15 unique
+  read, create, change when me
+
+store Loan
+  book Book index
+  member Member index
+  out time = now
+  due time
+  back time? = none
+  read when me
+
+fn on_loan(b Book) int = (Loan where book == b and back == none).count
+
+trusted fn left(b Book) int needs everyone = b.copies - on_loan(b)
+
+trusted fn lend(b Book, m Member, days int 1..90) needs me
+  if left(b) < 1
+    fail "Every copy of {b.title} is out"
+  if (Loan where member == m and back == none).count >= 3
+    fail "{m.name} already has three books"
+  if (Loan where book == b and member == m and back == none).count > 0
+    fail "{m.name} already has this book"
+  add Loan {book: b, member: m, due: now + days * 1d}
+
+trusted fn give_back(l Loan) needs me
+  if l.back
+    fail "This book is already back"
+  l.back = now
+
+fn cell(t text) text = "\"" + t.replace("\"", "\"\"") + "\""
+  expect cell("a \"b\", c") == "\"a \"\"b\"\", c\""
+
+trusted fn export() text needs me
+  var out = "book,member,out,due,back"
+  for l in Loan by out desc
+    out = out + "\n" + [cell(l.book.title), cell(l.member.name), l.out.iso, l.due.iso, l.back?.iso ?? ""].join(",")
+  return out
+
+seed
+  let shelf = [
+    ["Muqaddimah", "Ibn Khaldun", "1377", "history"], ["The Book of Healing", "Ibn Sina", "1027", "science"],
+    ["Pride and Prejudice", "Jane Austen", "1813", "fiction"], ["Frankenstein", "Mary Shelley", "1818", "fiction"],
+    ["On the Origin of Species", "Charles Darwin", "1859", "science"], ["The Rihla", "Ibn Battuta", "1355", "history"],
+    ["Moby-Dick", "Herman Melville", "1851", "fiction"], ["Leaves of Grass", "Walt Whitman", "1855", "poetry"],
+    ["Middlemarch", "George Eliot", "1871", "fiction"], ["Elements", "Euclid", "300", "science"],
+    ["The Conference of the Birds", "Attar of Nishapur", "1177", "poetry"], ["Walden", "Henry David Thoreau", "1854", "reference"],
+    ["Hayy ibn Yaqdhan", "Ibn Tufayl", "1160", "fiction"], ["The Canon of Medicine", "Ibn Sina", "1025", "reference"]
+  ]
+  for b in shelf
+    add Book {title: b.at(0) ?? "", author: b.at(1) ?? "", year: (b.at(2) ?? "").int ?? 0, subject: subject_of(b.at(3) ?? ""), copies: 2}
+
+fn subject_of(t text) Subject = Subject.all.find(s => s.name == t) ?? reference
+  expect subject_of("poetry") == poetry
+
+layout
+  header edge bottom
+    row between items center width..72rem hcenter pad x 5 pad y 4
+      link to / plain
+        strong "Shelf" size 1.35rem
+      nav
+        row gap 5 items center
+          link "Books" to /
+          if me
+            link "Loans" to /loans
+            link "Members" to /members
+            button "Sign out" quiet
+              on click
+                logout()
+                go /
+          else
+            link "Staff" to /staff
+  main width..72rem hcenter pad x 5 pad y 8
+    slot
+
+page /
+  title "Books"
+  description "Find a book and see if a copy is on the shelf"
+  var q = ""
+  var kind_of Subject? = none
+  var sheet = 0
+  let size = 12
+  let found = Book where (title.has(q) or author.has(q)) and (kind_of == none or subject == kind_of) by title
+  let total = found.count
+  on change of q -> sheet = 0
+  on change of kind_of -> sheet = 0
+  column gap 6
+    row between items end
+      h1 "Books"
+      if me
+        link "Add a book" to /add
+    row gap 4 items end
+      field q "Search" hint "Title or author" grow
+      choice kind_of "Subject"
+    text "{total} books" muted live
+    grid min 11rem gap 6
+      for b in found skip (sheet * size) limit size
+        article enter fade
+          link to /book/{b.id} plain
+            Cover(b)
+            strong b.title
+            text "{b.author}, {b.year}" muted
+    if total > size
+      row gap 4 items center push center
+        button "Previous" disabled if sheet == 0 -> sheet -= 1
+        text "Page {sheet + 1} of {(total / size).ceil}"
+        button "Next" disabled if (sheet + 1) * size >= total -> sheet += 1
+
+view Cover(b Book)
+  box ratio 0.7 clip radius 4px margin bottom 2
+    if b.cover
+      image b.cover alt "Cover of {b.title}" cover
+    else
+      svg viewbox "0 0 70 100" width 100% decorative
+        rect w 70 h 100 fill brand opacity (0.55 + (b.year mod 5) * 0.1)
+        rect x 6 w 1 h 100 fill white opacity 0.5
+        rect x 16 y (18 + b.year mod 30) w 44 h 2 fill white
+        rect x 16 y (24 + b.year mod 30) w (20 + b.year mod 24) h 2 fill white
+
+page /book/{which}
+  let b = Book(which) else missing
+  title b.title
+  var who Member? = none
+  var days = 21
+  let free = left(b)
+  grid columns 1 2 gap 8 phone(columns 1)
+    Cover(b)
+    column gap 5
+      h1 b.title
+      text "{b.author}, {b.year}. {b.subject.label}."
+      text (if free > 0 then "{free} of {b.copies} on the shelf" else "Every copy is out") bold live
+      if me
+        card
+          h2 "Lend" size 1.15rem
+          form
+            choice who "Member" from (Member by name) required
+            slider days "Days" within 1..90
+            button "Lend for {days} days" primary disabled if free < 1 or who == none
+            on submit
+              if who
+                lend(b, who, days)
+                notice "Lent to {who.name}" good
+        pick b.cover "Cover picture"
+
+page /add needs me else /staff
+  title "Add a book"
+  var title = ""
+  var author = ""
+  var year = 2000
+  var subject Subject = fiction
+  var copies = 1
+  var cover image? = none
+  column width..30rem
+    h1 "Add a book"
+    form
+      field title "Title"
+      field author "Author"
+      field year "Year"
+      choice subject "Subject"
+      field copies "Copies"
+      pick cover "Cover picture"
+      button "Add to the shelf" primary
+      on submit
+        let b = add Book {title: title, author: author, year: year, subject: subject, copies: copies, cover: cover}
+        go /book/{b.id}
+
+page /loans needs me else /staff
+  title "Loans"
+  var all = no
+  column gap 5
+    row between items center
+      h1 "Loans"
+      row gap 5 items center
+        toggle all "Show returned"
+        button "Download CSV"
+          on click
+            download("loans.csv", export())
+    table
+      tr
+        th "Book"
+        th "Member"
+        th "Due"
+        th ""
+      for l in Loan where all or back == none by due
+        tr
+          td l.book.title
+          td l.member?.name ?? "Unknown"
+          td
+            text l.due.date color bad if l.back == none and l.due < now
+          td
+            if l.back
+              text "Back {l.back.date}" muted
+            else
+              button "Returned" little spoken "{l.book.title} returned" -> give_back(l)
+    if (Loan where all or back == none).empty
+      text "No loans to show." muted
+
+page /members needs me else /staff
+  title "Members"
+  var name = ""
+  var phone = ""
+  column gap 6 width..40rem
+    h1 "Members"
+    form
+      row gap 4 items end
+        field name "Name" grow
+        field phone "Mobile" grow
+        button "Add member" primary
+      on submit
+        add Member {name: name, phone: phone}
+        name = ""
+        phone = ""
+    list plain
+      for m in Member by name
+        item
+          row between pad y 2 edge bottom
+            text m.name
+            text m.phone muted
+
+page /staff needs not me else /loans
+  title "Staff"
+  var name = ""
+  var email = ""
+  var password = ""
+  let first = no_staff()
+  card width..26rem
+    h1 (if first then "Set up the library" else "Staff sign-in") size 1.6rem
+    form
+      if first
+        field name "Name"
+      field email "Email"
+      field password "Password"
+      button (if first then "Create the first account" else "Sign in") primary
+      on submit
+        if first
+          set_up(name, email, password)
+        else
+          login(email, password)
+        go /loans
+
+trusted fn no_staff() flag needs everyone = Staff.count == 0
+
+trusted fn set_up(name text 1..40, email email, password password) needs everyone
+  if Staff.count > 0
+    fail "The library already has staff"
+  signup({name: name, email: email, password: password})
+
+test "a book goes out and comes back"
+  let s = add Staff {name: "Huda", email: "h@example.com", password: "password-h"}
+  let b = add Book {title: "Elements", author: "Euclid", year: 300, subject: science}
+  let m = add Member {name: "Omar", phone: "0500000001"}
+  as s
+    lend(b, m, 14)
+    expect left(b) == 0
+    expect lend(b, m, 14) fails "Every copy"
+    let p = visit /loans
+    expect p.sees("Omar")
+    p.click("Elements returned")
+    expect p.sees("No loans to show")
+    expect export().has("\"Elements\",\"Omar\"")
+  expect left(b) == 1
+
+test "search, subjects and pages"
+  for i in 1..30
+    add Book {title: "Book {i.pad(2)}", author: (if i <= 5 then "Ann" else "Ben"), year: 1900 + i, subject: (if i.odd then poetry else history)}
+  let p = visit /
+  expect p.sees("30 books")
+  expect p.sees("Page 1 of 3")
+  expect not p.sees("Book 13")
+  p.click("Next")
+  expect p.sees("Book 13")
+  p.fill("Search", "Ann")
+  expect p.sees("5 books")
+  p.pick("Subject", "Poetry")
+  expect p.sees("3 books")
+
+test "visitors see books and nothing else"
+  let b = add Book {title: "Elements", author: "Euclid", year: 300, subject: science}
+  let m = add Member {name: "Omar", phone: "0500000001"}
+  as none
+    expect Book.count == 1
+    expect Member.count == 0
+    expect lend(b, m, 14) fails

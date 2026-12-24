@@ -1,0 +1,7 @@
+{
+  "hariri": {
+    "command": "hariri",
+    "args": ["lsp"],
+    "extensionToLanguage": { ".hariri": "hariri" }
+  }
+}

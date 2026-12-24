@@ -1,0 +1,35 @@
+// إعدادات hariri.json وملفات include وعناوين اللغات، على نسخة مبنية تشتغل كعملية مستقلة مثل ما تنشرها
+import assert from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+const BIN = path.resolve('bin/hariri.js'), D = fs.mkdtempSync(path.join(os.tmpdir(), 'hariri-conf-')); let n = 0; const ok = (v, m) => { n++; assert.ok(v, m) }, is = (a, b, m) => { n++; assert.deepEqual(a, b, m) }, w = (f, s) => { fs.mkdirSync(path.dirname(path.join(D, f)), { recursive: true }); fs.writeFileSync(path.join(D, f), s) }
+const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)) }) }); let kid
+try {
+  w('hariri.json', JSON.stringify({ name: 'conf', headers: { '/*': { 'X-Team': 'blue' }, '/about': { 'Referrer-Policy': 'no-referrer' } }, csp: { 'img-src': ['https://pictures.example'] }, limits: { api: 5 }, timezone: 'Pacific/Kiritimati' }))
+  w('words/ar.md', '# أهلًا\n\nنص **مهم** و[رابط](/about)\n'); w('words/en.md', '# Hello\n\nAn **important** text and a [link](/about)\n'); w('plain.txt', 'a < b & c')
+  w('main.hariri', `app ar"تجربة" en"Trial"\n  languages ar en\n\nstore Hit\n  at time = now\n  read, create everyone\n\nfn hit()\n  add Hit {}\n\napi POST /hit\n  hit()\n  return Hit.count\n\npage /\n  title "T"\n  let name = "Save it"\n  h1 "T" size (.5rem * 4)\n  text include("./plain.txt")\n  markdown include("./words/{lang}.md")\n  link "other" to here(if lang == "ar" then "en" else "ar")\n  text "CODE" asis\n  text "12:30" ltr\n  text "نص" rtl\n  button name quiet -> hit()\n\npage /about\n  title "A"\n  h1 "A"\n  text "zone {time(2026, 1, 2).iso}"\n  link "other" to here(if lang == "ar" then "en" else "ar")\n`)
+  const b = spawnSync(process.execPath, [BIN, 'build', D], { encoding: 'utf8' }); is(b.status, 0, b.stdout + b.stderr)
+  kid = spawn(process.execPath, [path.join(D, 'dist/start.js')], { env: { ...process.env, TZ: '', PORT: port, HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'] }); let log = ''; kid.stdout.on('data', x => { log += x }); kid.stderr.on('data', x => { log += x })
+  const U = `http://127.0.0.1:${port}`; for (let i = 0; ; i++) { try { await fetch(U); break } catch { if (i > 80) throw Error('did not start: ' + log); await new Promise(r => setTimeout(r, 60)) } }
+  const g = async u => { const r = await fetch(U + u); return { r, t: await r.text() } }, ar = await g('/'), en = await g('/en'), ab = await g('/en/about')
+  const about = await g('/about'); is([ar.r.headers.get('x-team'), ar.r.headers.get('referrer-policy'), about.r.headers.get('x-team'), about.r.headers.get('referrer-policy')], ['blue', 'strict-origin-when-cross-origin', 'blue', 'no-referrer'], 'own headers'); const csp = ar.r.headers.get('content-security-policy'); ok(/img-src [^;]*https:\/\/pictures.example/.test(csp), csp); ok(/default-src|script-src/.test(csp) && !/unsafe-eval/.test(csp), 'the rest of the policy stays')
+  ok(ar.t.includes('<strong>مهم</strong>') && ar.t.includes('dir="rtl"') && !ar.t.includes('important'), 'the Arabic file'); ok(en.t.includes('<strong>important</strong>') && en.t.includes('lang="en"') && !en.t.includes('مهم'), 'the English file'); ok(ar.t.includes('a &lt; b &amp; c'), 'an included text is text, not HTML')
+  ok(/href="\/about"/.test(ar.t) && /href="\/en\/about"/.test(en.t), 'links inside markdown stay in their language'); ok(/<a[^>]*href="\/en\/?"/.test(ar.t), 'here() gives the same page in English'); ok(/<a[^>]*href="\/about"/.test(ab.t), 'here() on another page')
+  ok(/>Save it<\/button>/.test(ar.t), 'button name quiet shows the variable'); const css = ar.t + (await Promise.all([...ar.t.matchAll(/href="([^"]+.css)"/g)].map(m => g(m[1])))).map(x => x.t).join(''); ok(/font-size:2rem/.test(css), '.5rem * 4 is 2rem'); ok(/dir="?ltr"?[^>]*>12:30/.test(ar.t) && /dir="?rtl"?[^>]*>نص</.test(ar.t), 'ltr and rtl'); ok(/white-space:pre\b/.test(css), 'asis')
+  { // خريطة المصدر: مكان النص في app.js لازم يرجع لسطره في main.hariri
+    const o = path.join(D, 'mapped'); is(spawnSync(process.execPath, [BIN, 'build', D, '--out', o, '--maps']).status, 0); const A = path.join(o, 'assets'), js = fs.readdirSync(A).find(f => f.endsWith('.js')), t = fs.readFileSync(path.join(A, js), 'utf8'), m = JSON.parse(fs.readFileSync(path.join(A, fs.readdirSync(A).find(f => f.endsWith('.js.map'))), 'utf8')), S = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', src = fs.readFileSync(path.join(D, 'main.hariri'), 'utf8').split('\n')
+    let v = [0, 0, 0, 0]; const pos = m.mappings.split(';').flatMap((l, y) => { v[0] = 0; return l ? l.split(',').map(g => { let i = 0; for (let k = 0; i < g.length; k++) { let x = 0, sh = 0, d; do { d = S.indexOf(g[i++]); x |= (d & 31) << sh; sh += 5 } while (d & 32); v[k] += x & 1 ? -(x >> 1) : x >> 1 } return [y, v[0], m.sources[v[1]], v[2], v[3]] }) : [] })
+    ok(/sourceMappingURL=/.test(t) && /main\.hariri$/.test(m.sources[0]) && pos.length > 3, 'a map with places'); const line = t.split('\n'); let hit = 0
+    for (const word of ['12:30', 'CODE']) { const y = line.findIndex(l => l.includes(word)), x = line[y].indexOf(word), p = pos.filter(q => q[0] === y && q[1] <= x).sort((a, b) => b[1] - a[1])[0]; if (p && src[p[3]].includes(word)) hit++; else console.log(word, p, p && src[p[3]]) } is(hit, 2, 'text in app.js maps to its own line')
+  }
+  const s = []; for (let i = 0; i < 8; i++) s.push((await fetch(U + '/hit', { method: 'POST' })).status); is(s.filter(x => x === 200).length, 5, 'limits.api is 5 a minute: ' + s); ok(s.at(-1) === 429)
+  { // التوقيت: أول يناير 2 في الجزيرة اللي تسبق العالم 14 ساعة. والمتغير TZ يغلب الملف، والاسم الغلط ينقال
+    const zone = /zone [^<]*/.exec(about.t)?.[0]; ok(zone?.includes('2026-01-01T10:00:00.000Z'), 'the server lives in the zone of hariri.json: ' + zone)
+    const Z = path.join(D, 'zone'), z = (tz, env) => { fs.mkdirSync(Z, { recursive: true }); fs.writeFileSync(path.join(Z, 'hariri.json'), JSON.stringify({ name: 'z', timezone: tz })); fs.writeFileSync(path.join(Z, 'main.hariri'), 'page /\n  title "z"\n\ntest "z"\n  print time(2026, 1, 2).iso\n'); const e = { ...process.env, ...env }; if (!env) delete e.TZ; const r = spawnSync(process.execPath, [BIN, 'test', Z], { encoding: 'utf8', env: e }); return r.stdout + r.stderr }
+    ok(z('Pacific/Kiritimati').includes('2026-01-01T10:00'), 'tests too'); ok(z('Pacific/Kiritimati', { TZ: 'UTC' }).includes('2026-01-02T00:00'), 'the variable TZ wins'); const no = z('Mars/Base'); ok(/not a known zone: Mars\/Base/.test(no) && !/^\s+at /m.test(no), 'a zone that does not exist: ' + no)
+  }
+  console.log(`PASS ${n} configuration checks`)
+} catch (e) { console.log('FAIL', String(e.stack).slice(0, 900)); process.exitCode = 1 } finally { if (kid) { kid.kill(); await new Promise(r => kid.exitCode !== null || kid.signalCode ? r() : kid.once('exit', r)) } fs.rmSync(D, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }

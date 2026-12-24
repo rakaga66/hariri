@@ -1,0 +1,13 @@
+view Panel(heading text, tone color = brand)
+  card
+    h3 heading color tone
+    slot
+
+view Counter(var value int, step int = 1)
+  row
+    button "Less" -> value -= step
+    text "{value}"
+    button "More" -> value += step
+
+fn shout(t text) = t.upper + "!"
+  expect shout("a") == "A!"

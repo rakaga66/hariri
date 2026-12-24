@@ -1,0 +1,132 @@
+-- A landing page with motion graphics: a real star map drawn from coordinates, and a sign-up that knows how many places are left
+app ar"ليلة البرشاويات" en"Perseid Night"
+  languages ar en
+
+theme
+  brand #f2c35b
+  paper #0f1a33
+  surface #18264a
+  ink #eef2ff
+  muted #a9b6d9
+  line #2c3d6b
+  radius 4px
+
+store Guest
+  name text 1..60
+  contact email unique
+  create everyone
+
+fn seats() int = 40
+
+trusted fn left() int needs everyone = seats() - Guest.count
+
+trusted fn book(name text 1..60, mail email) needs everyone
+  if left() <= 0
+    fail ar"اكتمل العدد" en"All places are taken"
+  if Guest.any(g => g.contact == mail)
+    fail ar"هذا البريد مسجل من قبل" en"This email is already on the list"
+  add Guest {name: name, contact: mail}
+
+-- The Plough. Right ascension in hours, declination in degrees, brightness as magnitude
+shape Star
+  name text
+  ra num
+  dec num
+  mag num
+
+let plough = [
+  Star(ar"الدبة" en"Dubhe", 11.062, 61.75, 1.79), Star(ar"المراق" en"Merak", 11.031, 56.38, 2.37),
+  Star(ar"الفخذ" en"Phecda", 11.897, 53.69, 2.44), Star(ar"المغرز" en"Megrez", 12.257, 57.03, 3.31),
+  Star(ar"الجون" en"Alioth", 12.9, 55.96, 1.77), Star(ar"المئزر" en"Mizar", 13.399, 54.93, 2.04),
+  Star(ar"القائد" en"Alkaid", 13.792, 49.31, 1.86)
+]
+
+fn px_of(s Star) num = (330 - (s.ra - 12.3) * 230).round(1)
+fn py_of(s Star) num = (40 + (62 - s.dec) * 17).round(1)
+fn join_all(at list int) text = at.map(i => plough.at(i)).map(s => if s then "{px_of(s)},{py_of(s)}" else "").join(" ")
+
+motion streak
+  from opacity 0 shift 40 -30
+  2% opacity 1
+  9% opacity 0 shift -60 45
+  to opacity 0 shift -60 45
+
+view Sky()
+  svg viewbox "0 0 660 330" width 100% spoken ar"خريطة نجوم الدب الأكبر" en"Star map of the Plough"
+    for m, i in [[520, 40], [300, 20], [610, 120]]
+      g loop streak 14s after (i * 4s + 3s)
+        line x1 (m.first ?? 0) y1 (m.last ?? 0) x2 ((m.first ?? 0) + 70) y2 ((m.last ?? 0) - 52) stroke white thick 1.5 caps
+    polyline points join_all([0, 1, 2, 3, 0]) stroke brand thick 1.2 fill clear enter draw 1800ms
+    polyline points join_all([3, 4, 5, 6]) stroke brand thick 1.2 fill clear enter draw 1800ms after 900ms
+    for s, i in plough
+      g enter fade 600ms after (i * 180ms)
+        circle cx px_of(s) cy py_of(s) r ((4.6 - s.mag) * 2.1) fill white
+        label s.name x px_of(s) y (py_of(s) + 26) anchor middle fill muted size 13px
+
+view Fact(figure text, words text)
+  column gap 1 reveal rise
+    text figure size 2.25rem..3.5rem weight 700 color brand display lead 1.1
+    text words muted width..18rem
+
+look wrap = width..70rem hcenter pad x 5
+
+page /
+  title ar"رصد شهب البرشاويات في الصحراء" en"Watch the Perseids from the desert"
+  description ar"ليلة رصد في الصحراء وقت ذروة شهب البرشاويات، أربعون مقعدًا" en"One night in the desert at the peak of the Perseid meteor shower. Forty places."
+  var name = ""
+  var contact = ""
+  var done = no
+  let free = left()
+
+  header wrap pad y 5
+    row between
+      strong ar"ليلة البرشاويات" en"Perseid Night"
+      button ar"English" en"العربية" quiet -> lang = if lang == "ar" then "en" else "ar"
+
+  main
+    section wrap pad y 6
+      grid columns 6 5 items center gap 8 phone(columns 1)
+        column gap 5
+          h1 ar"اطفِ الأنوار، وارفع راسك" en"Lights off. Look up." size 2.5rem..4.5rem lead 1.15
+          text ar"ليلة وحدة في الصحراء وقت ذروة شهب البرشاويات، 12 أغسطس. تلسكوبان، وفرشة، وسماء بلا إنارة." en"One night in the desert at the peak of the Perseids, 12 August. Two telescopes, a mat, and no city lights." size 1.15rem muted width..34rem
+          button ar"احجز مكانك" en"Book a place" primary big self start -> scrollto("book")
+        Sky
+
+    section wrap pad y 14
+      h2 ar"وش بتشوف" en"What you will see" size 1.75rem..2.5rem
+      grid min 14rem gap 8 margin top 8
+        Fact(ar"100 في الساعة" en"100 an hour", ar"أعلى معدل للشهب في سماء مظلمة تمامًا وقت الذروة." en"The peak rate under a perfectly dark sky.")
+        Fact(ar"59 كم/ث" en"59 km/s", ar"سرعة دخول الحبيبات للغلاف الجوي." en"How fast the grains hit the atmosphere.")
+        Fact(ar"133 سنة" en"133 years", ar"مدة دورة المذنب سويفت-تتل حول الشمس، ومنه يجي الغبار." en"One orbit of comet Swift–Tuttle, which left the dust behind.")
+
+    section bg surface pad y 14 id "book"
+      grid wrap columns 1 1 gap 10 phone(columns 1)
+        column gap 4
+          h2 ar"احجز مكانك" en"Book a place" size 1.75rem..2.5rem
+          text (if free > 0 then ar"باقي {free} من {seats()} مكان" en"{free} of {seats()} places left" else ar"اكتمل العدد" en"All places are taken") size 1.15rem color brand live
+          text ar"جيب معك جاكيت، وماء، وكرسي لو تحب. وخلّ الجوال على الإضاءة الحمراء." en"Bring a jacket, water, and a chair if you like one. Keep your phone on red light." muted
+        if done
+          card enter pop
+            h3 ar"مكانك محجوز يا {name}" en"You are in, {name}"
+            text ar"نشوفك يوم 12 أغسطس." en"See you on 12 August."
+        else
+          form
+            field name ar"الاسم" en"Name"
+            field contact ar"البريد" en"Email"
+            button ar"احجز" en"Book" primary disabled if free <= 0
+            on submit
+              book(name, contact)
+              done = yes
+
+  footer wrap pad y 8
+    small ar"إحداثيات النجوم من كتالوج هيباركوس." en"Star positions from the Hipparcos catalogue." muted
+
+test "booking takes a place, once for each email"
+  let p = visit /en
+  expect p.sees("40 of 40 places left")
+  p.fill("Name", "Noura")
+  p.fill("Email", "noura@example.com")
+  p.click("Book")
+  expect p.sees("You are in, Noura")
+  expect p.sees("39 of 40 places left")
+  expect book("Again", "noura@example.com") fails "البريد"

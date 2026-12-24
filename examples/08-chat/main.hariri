@@ -1,0 +1,181 @@
+-- Rooms, messages that arrive by themselves, and who is here right now
+app "Majlis"
+
+theme
+  brand #0b6e6e dark #6fd0cf
+  radius 10px
+
+store User
+  email email unique
+  password password
+  name text 1..30
+  login by email
+  read when me
+  read email when it == me
+
+store Room
+  name text 1..30 unique
+  by User? = me
+  read, create when me
+
+store Message
+  room Room index
+  from User = me
+  text text 1..2000
+  at time = now
+  read when me
+  create when me
+  delete when from == me
+
+store Seat
+  who User unique
+  room Room
+  seen time = now
+  read when me
+
+seed
+  add Room {name: "general"}
+
+trusted fn sit(room Room) needs me
+  let mine = Seat.find(s => s.who == me)
+  if mine
+    mine.room = room
+    mine.seen = now
+  else
+    add Seat {who: me, room: room}
+
+-- A window that stops answering leaves its seat
+every 10s
+  for s in Seat where seen < now - 30s
+    delete s
+
+fn say(room Room, text text 1..2000)
+  add Message {room: room, text: text}
+
+page / needs me else /login
+  title "Majlis"
+  var name = ""
+  column gap 6 width..34rem hcenter pad 6
+    row between
+      h1 "Majlis"
+      button "Sign out" quiet
+        on click
+          logout()
+          go /login
+    list plain
+      for r in Room by name
+        item enter rise
+          link r.name to /room/{r.id}
+    form
+      field name "New room"
+      button "Open room" primary
+      on submit
+        let r = add Room {name: name}
+        go /room/{r.id}
+
+page /room/{which} needs me else /login
+  let place = Room(which) else missing
+  title place.name
+  var draft = ""
+  var shown = 50
+  let recent = (Message where room == place by at desc limit shown).reverse
+  let here = Seat where room == place
+  on start -> sit(place)
+  every 10s
+    sit(place)
+
+  grid columns 1 3 gap 0 phone(columns 1)
+    aside edge end pad 5 phone(edge end 0 edge bottom pad 4)
+      column gap 5
+        nav spoken "Rooms" phone(hide)
+          list plain
+            for r in Room by name
+              item
+                link r.name to /room/{r.id} plain bold if r == place
+        section phone(hide)
+          h2 "Here now" size 1rem
+          list plain
+            for s in here
+              item enter fade exit fade
+                row gap 2 items center
+                  icon "check" little decorative
+                  text s.who?.name ?? ""
+        link "All rooms" to /
+    main pad 0 width 100%
+      column height 100vh pad 5 gap 4 phone(height (100vh - 4rem))
+        h1 place.name size 1.5rem
+        box grow scroll follow live
+          if recent.count == shown
+            button "Earlier messages" quiet -> shown += 50
+          if recent.empty
+            text "Nothing here yet. Say something." muted
+          list plain
+            for m in recent
+              item enter rise exit fade
+                column gap 0 pad y 2
+                  row gap 3 items baseline
+                    strong m.from?.name ?? "Someone who left"
+                    small m.at.clock muted
+                    if m.from == me
+                      button "Delete" quiet little spoken "Delete message: {m.text}" -> delete m
+                  text m.text prewrap
+        form
+          row gap 3 items end tight
+            field draft "Message" grow
+            button "Send" primary disabled if draft.trim == ""
+          on submit
+            say(place, draft.trim)
+            draft = ""
+
+page /login needs not me else /
+  title "Sign in"
+  var name = ""
+  var email = ""
+  var password = ""
+  var fresh = no
+  center tall pad 5
+    card width..24rem
+      h1 (if fresh then "Join Majlis" else "Majlis") size 1.75rem
+      form
+        if fresh
+          field name "Name"
+        field email "Email"
+        field password "Password"
+        button (if fresh then "Join" else "Sign in") primary
+        on submit
+          if fresh
+            signup({name: name, email: email, password: password})
+          else
+            login(email, password)
+          go /
+      button (if fresh then "I have an account" else "I am new here") quiet -> fresh = not fresh
+
+test "two people talk without reloading"
+  let a = add User {name: "Aziz", email: "a@example.com", password: "password-a"}
+  let b = add User {name: "Badr", email: "b@example.com", password: "password-b"}
+  let r = add Room {name: "lab", by: a}
+  as a
+    let one = visit /room/{r.id}
+    as b
+      let two = visit /room/{r.id}
+      two.fill("Message", "salam")
+      two.click("Send")
+      expect two.sees("salam")
+    expect one.sees("salam")
+    expect one.sees("Badr")
+
+test "you delete your own messages only"
+  let a = add User {name: "Aziz", email: "a@example.com", password: "password-a"}
+  let b = add User {name: "Badr", email: "b@example.com", password: "password-b"}
+  let r = add Room {name: "lab", by: a}
+  let m = add Message {room: r, from: a, text: "mine"}
+  as b
+    expect wipe(m) fails
+  as a
+    wipe(m)
+  expect Message.count == 0
+  as none
+    expect say(r, "hello") fails
+
+fn wipe(m Message)
+  delete m

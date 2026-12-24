@@ -1,0 +1,35 @@
+app "My site"
+
+store Note
+  body text 1..120
+  at time = now
+  read, create, delete everyone
+
+page /
+  title "Home"
+  var draft = ""
+  let notes = Note by at desc limit 20
+
+  h1 "Hello from Hariri"
+  text "Edit main.hariri and save. This page updates by itself."
+
+  form
+    field draft "Write a note"
+    button "Add" primary
+    on submit
+      add Note {body: draft}
+      draft = ""
+
+  for note in notes
+    row between
+      text note.body
+      button "Delete" quiet -> delete note
+  else
+    text "No notes yet." muted
+
+test "a visitor adds a note"
+  let home = visit /
+  home.fill("Write a note", "Buy bread")
+  home.click("Add")
+  expect home.sees("Buy bread")
+  expect Note.count == 1

@@ -1,0 +1,34 @@
+app "Sheet"
+
+store Note
+  body text 1..80
+  at time = now
+  read, create, delete everyone
+
+fn shout(t text) text
+  expect shout("hi") == "HI!"
+  return t.upper + "!"
+
+page /
+  title "Sheet"
+  var n = 0
+  var draft = ""
+  let twice = n * 2
+
+  h1 "Count {n}"
+  text "Twice {twice}, {shout("ok")}"
+  button "Add one" -> n += 1
+
+  form
+    field draft "Note"
+    button "Save" primary
+    on submit
+      add Note {body: draft}
+      draft = ""
+
+  for note in Note by at desc
+    row
+      text note.body
+      button "Remove {note.body}" -> delete note
+  else
+    text "Nothing yet"

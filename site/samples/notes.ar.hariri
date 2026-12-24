@@ -1,0 +1,26 @@
+app "ملاحظات"
+
+store Note
+  body text 1..120
+  at time = now
+  read, create, delete everyone
+
+page /
+  title "ملاحظات"
+  var draft = ""
+
+  h1 "ملاحظات"
+  form
+    row items end tight
+      field draft "ملاحظة جديدة" grow
+      button "أضف" primary
+    on submit
+      add Note {body: draft}
+      draft = ""
+
+  for n in Note by at desc
+    row between enter rise exit fade
+      text n.body
+      button "احذف" quiet -> delete n
+  else
+    text "ما فيه شي للحين" muted

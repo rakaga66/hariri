@@ -1,0 +1,8 @@
+{
+  "name": "hariri",
+  "description": "The Hariri language for Claude Code.",
+  "owner": { "name": "Hariri" },
+  "plugins": [
+    { "name": "hariri", "source": "./", "description": "Teaches Claude the Hariri language: how to write, check and fix .hariri files, for websites and for films." }
+  ]
+}

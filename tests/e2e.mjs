@@ -1,0 +1,101 @@
+// المشاريع العشرة في متصفح حقيقي: نستخدمها مثل الناس، ونفحص كل صفحة على الجوال وسطح المكتب
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { project, build, load, externs } from '../src/cli/project.js'
+import { serve } from '../src/runtime/node.js'
+import { sqlite } from '../src/runtime/sqlite.js'
+import { launch } from './cdp.mjs'
+const [kind = 'chrome', only = ''] = process.argv.slice(2), SHOTS = process.env.SHOTS, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hariri-ex-'))
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true })
+const b = await launch(kind), quiet = l => l.filter(x => !/Failed to load resource|ERR_|favicon/.test(x)); let bad = 0, n = 0
+// كل صفحة: عنوان واحد، بدون تمرير أفقي، كل حقل له اسم، وكل زر له اسم
+const CHECK = () => { const out = [], D = document, vis = e => e.getClientRects().length; const w = D.documentElement.scrollWidth - innerWidth; if (w > 0) out.push('page is wider than the screen by ' + w); if ([...D.querySelectorAll('h1')].filter(vis).length !== 1) out.push('h1 count ' + D.querySelectorAll('h1').length); if (!D.title) out.push('no title'); for (const e of D.querySelectorAll('button,a[href]')) if (vis(e) && !(e.getAttribute('aria-label') || e.textContent).trim()) out.push('unnamed ' + e.outerHTML.slice(0, 80)); for (const e of D.querySelectorAll('input,select,textarea')) if (vis(e) && !e.labels?.length && !e.getAttribute('aria-label')) out.push('unlabelled ' + e.outerHTML.slice(0, 80)); const ids = [...D.querySelectorAll('[id]')].map(e => e.id); if (new Set(ids).size !== ids.length) out.push('repeated id'); if (!D.querySelector('main')) out.push('no main'); return out }
+const wait = ms => new Promise(r => setTimeout(r, ms))
+async function look(p, name, { skipMain = false } = {}) {
+  const at = await p.eval('location.pathname'); for (const [w, h, t] of [[1280, 800, 'wide'], [375, 760, 'phone']]) {
+    await p.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 }); await wait(120)
+    const r = (await p.eval(CHECK)).filter(x => !(skipMain && x === 'no main')); if (r.length) { bad++; console.log(`FAIL ${name} ${at} ${t}: ${r.join('; ')}`) }
+    if (SHOTS) { await p.eval(`(async()=>{for(let y=0;y<document.documentElement.scrollHeight;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,60))}scrollTo(0,0)})()`); await wait(900); await p.shot(path.join(SHOTS, `${name}-${t}.png`), true) }
+  }
+  await p.cmd('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+}
+const queue = [], app = (dir, run) => { if (!only || dir.includes(only)) queue.push([dir, run]) }
+async function one([dir, run]) {
+  n++; const t0 = Date.now(), P = project('examples/' + dir), o = build(P, { dev: true }), db = sqlite(path.join(tmp, dir + '.db')); let s
+  try {
+    if (!o.ok) throw Error('does not build'); s = await serve({ ...load(o, P), meta: o.meta, assets: o.assets, publicDir: P.public, uploadDir: path.join(tmp, dir + '-files'), ext: await externs(o, P.root), db, port: 0, log: e => { bad++; console.log(`FAIL ${dir} on the server: ${e?.stack || e}`) } })
+    const pages = [], open = async (u = '/', x) => { const p = await b.page(x); pages.push(p); await p.goto(s.url + u.replace(/^\//, s.url.endsWith('/') ? '' : '/')); return p }
+    await run({ open, url: s.url }); for (const p of pages) assert.deepEqual(quiet(p.log), [], 'messages in the console'); console.log(`ok   ${dir} ${Date.now() - t0}ms`)
+  } catch (e) { bad++; console.log(`FAIL ${dir}: ${String(e.stack || e).split('\n').slice(0, 9).join('\n     ')}`) } finally { if (s) await s.close(); else db.close?.() }
+}
+
+app('01-hello', async ({ open }) => { const p = await open(); await look(p, '01-hello') })
+
+app('02-calculator', async ({ open }) => {
+  const p = await open(); for (const k of ['7', 'Multiply', '8']) await p.click(k); await p.click('Equals'); await p.sees('56'); await look(p, '02-calculator')
+})
+
+app('03-tasks', async ({ open }) => {
+  const p = await open(), q = await open(); assert.equal(await p.eval('document.documentElement.dir'), 'rtl'); await look(p, '03-tasks-empty')
+  await p.fill('المهمة', 'أكتب التقرير'); await p.press('Enter'); await p.sees('أكتب التقرير'); await q.sees('أكتب التقرير')
+  await p.fill('المهمة', 'أتصل بالمورد'); await p.press('Enter'); await q.sees('أتصل بالمورد'); await look(p, '03-tasks')
+})
+
+app('04-landing', async ({ open }) => {
+  const p = await open('/', { height: 800 }); assert.equal(await p.eval('document.documentElement.dir'), 'rtl'); await p.sees('40'); await look(p, '04-landing-ar')
+  await p.click('English'); await p.sees('Lights off'); assert.equal(await p.eval('document.documentElement.dir + location.pathname'), 'ltr/en'); await p.fill('Name', 'Noura'); await p.fill('Email', 'noura@example.com'); await p.click('Book')
+  await p.sees('You are in, Noura'); await p.sees('39 of 40'); await look(p, '04-landing-en')
+  const q = await open('/en', { reduced: true }); await q.sees('Lights off'); await q.until(`document.getAnimations().every(a=>a.playState!=='running')`, 1000, 'no motion with reduced motion')
+})
+
+app('05-shop', async ({ open }) => {
+  const p = await open('/en'); await look(p, '05-shop'); await p.click('Add Dunes to cart'); await p.sees('Cart (1)'); await p.click('Cart (1)'); await p.click('More Dunes'); await p.sees('280'); await look(p, '05-shop-cart')
+  await p.goto((await p.eval('location.origin')) + '/en/cart'); await p.sees('Cart (2)'); await p.sees('280') // السلة باقية بعد إعادة الفتح
+  await p.fill('Name', 'Sara'); await p.fill('Mobile', '0500000000'); await p.click('Place the order'); await p.sees('We have your order, Sara'); await p.sees('Cart (0)'); await look(p, '05-shop-order')
+  const q = await open('/'); await q.sees('نفود'); await look(q, '05-shop-ar')
+})
+
+app('06-dashboard', async ({ open }) => {
+  const p = await open(); const a = await p.eval(`document.querySelectorAll('table tr').length`); await p.until(`document.querySelectorAll('table tr').length>${a}`, 6000, 'a new reading'); await p.choose('Show', '30'); await look(p, '06-dashboard')
+  const d = await open('/', { dark: true }); if (SHOTS) await d.shot(path.join(SHOTS, '06-dashboard-dark.png'), true)
+})
+
+app('07-accounts', async ({ open }) => {
+  const p = await open('/people'); assert.equal(await p.eval('location.pathname'), '/'); await look(p, '07-accounts-home')
+  await p.click('Join'); await p.sees('Create account'); await look(p, '07-accounts-join'); await p.fill('Name', 'Noura'); await p.fill('Email', 'noura@example.com'); await p.fill('Password', 'correct horse'); await p.click('Create account')
+  await p.until(`location.pathname==='/profile'`); await p.sees('Close account'); assert.equal(await p.eval(`(document.cookie+JSON.stringify({...localStorage})).includes('sid')`), false)
+  await p.fill('About you', 'I like tea'); await p.press('Tab'); await wait(300); await p.goto((await p.eval('location.origin')) + '/profile'); assert.equal(await p.eval(p.field('About you') + '.value'), 'I like tea'); await look(p, '07-accounts-profile')
+  await p.click('People'); await p.sees('noura@example.com'); await look(p, '07-accounts-people')
+  const q = await open('/join'); await q.fill('Name', 'Badr'); await q.fill('Email', 'badr@example.com'); await q.fill('Password', 'password-b'); await q.click('Create account'); await q.sees('Close account'); assert.equal((await q.text()).includes('People'), false); await p.sees('badr@example.com')
+  await p.choose('Role of Badr', 'Admin'); await q.sees('People', 8000)
+  await p.click('Sign out'); await p.sees('One account'); await p.goto((await p.eval('location.origin')) + '/profile'); assert.equal(await p.eval('location.pathname'), '/login')
+})
+
+app('08-chat', async ({ open }) => {
+  const join = async (p, name) => { await p.click('I am new here'); await p.fill('Name', name); await p.fill('Email', name + '@example.com'); await p.fill('Password', 'password-' + name); await p.click('Join'); await p.sees('New room') }
+  const p = await open(), q = await open(); await look(p, '08-chat-login'); await join(p, 'Aziz'); await join(q, 'Badr'); await p.click('general'); await q.click('general'); await p.sees('Badr'); await q.sees('Aziz')
+  await p.fill('Message', 'salam'); await p.press('Enter'); await q.sees('salam'); await q.fill('Message', 'wa alaykum as-salam'); await q.press('Enter'); await p.sees('wa alaykum'); assert.equal(await p.eval(p.field('Message') + '.value'), ''); await look(p, '08-chat-room')
+  await p.click('Delete message: salam'); await q.gone('\nsalam')
+})
+
+app('09-library', async ({ open }) => {
+  const p = await open(); await p.sees('14 books'); await look(p, '09-library'); await p.fill('Search', 'ibn'); await p.sees('5 books'); await p.click('Staff'); await p.sees('Set up the library'); await p.fill('Name', 'Huda'); await p.fill('Email', 'h@example.com'); await p.fill('Password', 'password-h'); await p.click('Create the first account')
+  await p.sees('Loans'); await p.click('Members'); await p.fill('Name', 'Omar'); await p.fill('Mobile', '0500000001'); await p.click('Add member'); await p.sees('0500000001')
+  await p.click('Books'); await p.until(`location.pathname==='/'`); await p.click('css:article a'); await p.sees('on the shelf'); const { root } = await p.cmd('DOM.getDocument'), { nodeId } = await p.cmd('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' })
+  await p.cmd('DOM.setFileInputFiles', { nodeId, files: [path.resolve('site/public/icon-180.png')] }); await p.until(`(()=>{const i=document.querySelector('main img');return i&&i.complete&&i.naturalWidth===180})()`, 6000, 'the uploaded cover')
+  await p.choose('Member', 'Omar'); await p.click('Lend for 21 days'); await p.sees('1 of 2 on the shelf'); await look(p, '09-library-book'); await p.click('Loans'); await p.sees('Omar'); await look(p, '09-library-loans')
+  await p.eval(`(()=>{const c=URL.createObjectURL;window.$csv=null;URL.createObjectURL=b=>{b.text().then(t=>window.$csv=t);return c.call(URL,b)}})()`); await p.click('Download CSV'); await p.until('window.$csv'); assert.match(await p.eval('window.$csv'), /^book,member,out,due,back\n".+","Omar",\d{4}-/)
+})
+
+app('10-teams', async ({ open }) => {
+  const join = async (p, name, done) => { await p.click('I am new here'); await p.fill('Name', name); await p.fill('Email', name.toLowerCase() + '@example.com'); await p.fill('Password', 'password-' + name); await p.click('Create account'); await p.sees(done) }
+  const p = await open(); await join(p, 'Aziz', 'Your workspaces'); await p.fill('New workspace', 'Alpha'); await p.click('Open workspace'); await p.sees('To do (0)'); for (const t of ['Fix the door', 'Order paint', 'Call the plumber']) { await p.fill('New issue', t); await p.click('Add'); await p.sees(t) }
+  await p.click('Move Order paint to Doing'); await p.sees('Doing (1)'); await p.choose('Holder of Order paint', 'Aziz'); await look(p, '10-teams-board'); await p.click('People'); await p.fill('Email', 'badr@example.com'); await p.click('Create invite'); await p.sees('/join/'); await look(p, '10-teams-people')
+  const link = (await p.text()).match(/\/join\/\S+/)[0], q = await open(link); await join(q, 'Badr', 'Join the workspace'); await q.click('Accept the invite'); await q.sees('To do (2)'); await q.click('Move Fix the door to Done'); await p.sees('Badr'); await p.click('Back to the board'); await p.sees('Done (1)')
+  await p.click('People'); await p.click('Remove Badr'); await q.until(`!document.body.innerText.includes('Fix the door')`, 8000, 'the board is closed for someone removed')
+})
+
+await Promise.all([0, 1, 2].map(async () => { while (queue.length) await one(queue.shift()) }))
+await b.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(`${bad ? 'FAIL' : 'PASS'} ${n} projects in ${b.version}${bad ? ', ' + bad + ' problems' : ''}`); process.exit(bad ? 1 : 0)

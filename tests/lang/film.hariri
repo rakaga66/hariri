@@ -1,0 +1,48 @@
+-- فيلم مع مشاهد وهويتين ومدخلات. tests/film.mjs يرسمه ويقيسه، وهذا الملف يثبت إنه يترجم مع باقي البرنامج
+app "Film"
+  theme sea
+
+theme
+  brand #0a7d5a
+  paper #f7f5f0
+  ink #14181b
+
+theme sea
+  brand #1d5fa8
+
+look tag = pad 0.5 bg brand color white radius 3
+
+motion push
+  from shift 0 200px opacity 0
+  40% opacity .5
+  to shift 0 opacity 1
+
+shape Line
+  name text
+  price num
+
+film promo(price num = 5, name text = "Hariri", lines list Line = [{name: "a", price: 1}, {name: "b", price: 2.5}])
+  size 540 960
+  fps 30
+  language en
+  theme sea
+  loudness -16
+  scene 2s bg paper
+    h1 "Hello {name}" play push 600ms ease soft
+    text "{price}" tag place 40px 60px after 500ms enter rise until 1500ms
+    text "{clock.round(1)}"
+    if clock > 1
+      small "late"
+  for l in lines
+    scene 1s dissolve 200ms bg brand
+      h2 "{l.name} {l.price}" color white enter fade exit fade
+  over
+    small "Always here" pin top 20px color ink
+
+page /
+  title "Film"
+  h1 "Page"
+
+test "a page next to a film still works"
+  let p = visit /
+  expect p.sees("Page")

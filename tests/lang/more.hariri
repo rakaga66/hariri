@@ -1,0 +1,153 @@
+app "More"
+
+var picked map int = {} saved
+var theme_name = "plain" saved
+
+shape Box
+  name text
+  size int = 1
+  tags list text = []
+  note text? = none
+
+shape Pair<T>
+  a T
+  b T
+
+store Thing
+  name text unique
+  tint color = #112233
+  box Box = {name: "inner"}
+  read, create, change everyone
+
+seed
+  add Thing {name: "seeded"}
+
+fn make() Box = Box("x")
+  expect make().size == 1
+  expect make().tags.empty
+  expect make().note == none
+  expect Box("y", size: 3).size == 3
+  expect Box(size: 2, name: "z").name == "z"
+  expect Pair(1, 2).b == 2
+
+fn grow(b Box) Box = {...b, size: b.size + 1}
+  expect grow(make()).size == 2
+  expect grow(grow(make())).name == "x"
+
+page /
+  title "More"
+  let shown = Thing where picked.has(it.name) by name
+  button "Pick a" -> picked.set("a", 1)
+  button "Pick b" -> picked.set("b", 1)
+  for t in shown
+    text "shown {t.name} {t.box.name}{t.box.size}" color t.tint
+  else
+    text "none shown"
+
+test "tests start empty, without the seed"
+  expect Thing.count == 0
+
+test "a map from the page can filter a store"
+  add Thing {name: "a"}
+  add Thing {name: "b", tint: #ff0000, box: Box("own", 7)}
+  let p = visit /
+  expect p.sees("none shown")
+  p.click("Pick b")
+  expect p.sees("shown b own7")
+  expect not p.sees("shown a")
+  p.click("Pick a")
+  expect p.sees("shown a inner1")
+
+store Member
+  email email unique
+  password password
+  nick text
+  secret_note text = "do not send"
+  level basic | gold = basic
+  login by email
+  read when it == me or me.level == gold
+  change level when me.level == gold
+
+trusted fn enter_as(mail email, pass password) needs everyone
+  signup({email: mail, password: pass, nick: "n", level: if Member.count == 0 then gold else basic})
+
+page /members needs me else /
+  title "Members"
+  var nick = "n"
+  text me.nick
+  button "Leave" -> logout()
+  field nick "Nick"
+  for m in Member where secret_note.has("not") and level != basic by nick
+    choice m.level "Level of {m.nick}"
+
+test "a trusted function may decide a protected field, a kind inside a store works in a choice"
+  enter_as("one@example.com", "password-1")
+  enter_as("two@example.com", "password-2")
+  expect (Member where level == gold).count == 1
+  let one = Member.find(m => m.email == "one@example.com") else fail "no member"
+  as one
+    let p = visit /members
+    expect p.sees("Leave")
+    p.click("Leave")
+    expect p.path == "/"
+    expect p.sees("none shown")
+
+kind Size = small | big
+
+fn same_size(wanted Size?, like Thing?) list Thing = Thing where (wanted == none or box.size == size_no(wanted)) and (like == none or name == like.name) by name
+fn size_no(s Size) int = if s == big then 7 else 1
+
+page /filter
+  title "Filter"
+  var wanted Size? = none
+  var like Thing? = none
+  choice wanted "Size"
+  choice like "Like" from (Thing by box.size)
+  for t in Thing where (wanted == none or name.has(wanted.name)) and (like == none or name == like.name) by name
+    text "row {t.box.size}"
+  button "Only b" -> like = Thing.find(t => t.name == "big b")
+
+test "a filter that is not chosen yet does not filter"
+  add Thing {name: "small a"}
+  add Thing {name: "big b", box: Box("own", 7)}
+  expect same_size(none, none).count == 2
+  expect same_size(big, none).map(.name) == ["big b"]
+  expect same_size(none, Thing.find(t => t.name == "small a")).count == 1
+  let p = visit /filter
+  expect p.count("row ") == 2
+  p.pick("Size", "Small")
+  expect p.count("row ") == 1
+  expect p.sees("row 1")
+  p.click("Only b")
+  expect p.count("row ") == 0
+  p.pick("Size", "Big")
+  expect p.sees("row 7")
+  p.pick("Like", "small a")
+  expect p.count("row ") == 0
+
+test "sizes of one unit add up, different units become calc"
+  expect 2rem + 1rem == 3rem
+  expect 2rem * 3 == 6rem
+  expect 9rem / 3 == 3rem
+  let n = 2
+  expect 1rem * n + 2px == 2rem + 2px
+  expect "{100vh - 4rem}" == "calc(100dvh - 4rem)"
+
+kind Cup
+  short "Small"
+  large "Large"
+
+page /sizes
+  title "Sizes"
+  var size Cup = short
+  var colour = "red"
+  pick size "Size"
+  pick colour "Colour" from ["red", "green"]
+  text "{size.label} {colour}"
+
+test "pick shows every choice and changes the value"
+  let p = visit /sizes
+  expect p.sees("Small red")
+  p.pick("Size", "Large")
+  p.pick("Colour", "green")
+  expect p.sees("Large green")

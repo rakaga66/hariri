@@ -1,0 +1,49 @@
+تطبيق "ملاحظات"
+  لغات ar en
+
+مخزن ملاحظة
+  النص text 1..100
+  منجزة علامة = لا
+  read, create, change, delete everyone
+
+دالة مجموع(أ عدد، ب عدد) = أ + ب
+  توقع مجموع(2, 3) == 5
+
+صفحة /
+  title ar"الرئيسية" en"Home"
+  متغير جديدة = ""
+  ثابت الكل = ملاحظة حسب منجزة
+  عنوان ar"ملاحظاتي" en"My notes"
+  text ar"المجموع {الكل.count}" en"Total {الكل.count}"
+  نموذج
+    حقل جديدة ar"ملاحظة جديدة" en"New note"
+    زر ar"أضف" en"Add" رئيسي
+    عند إرسال
+      أضف ملاحظة {النص: جديدة}
+      جديدة = ""
+  لكل م في الكل
+    صف
+      نص م.النص
+      زر ar"احذف" en"Delete" -> احذف م
+  وإلا
+    نص ar"ما فيه شي" en"Nothing here"
+  button "English" -> lang = "en"
+  button "عربي" -> lang = "ar"
+  text (time(2025, 3, 9)).date
+  text 1234.5.format
+
+اختبار "إضافة بالعربي وتبديل اللغة"
+  ثابت ص = visit /
+  توقع ص.sees("ما فيه شي")
+  ص.fill("ملاحظة جديدة", "حليب")
+  ص.click("أضف")
+  توقع ص.sees("حليب")
+  توقع ص.sees("المجموع 1")
+  ص.click("English")
+  توقع ص.path == "/en"
+  توقع ص.sees("Total 1")
+  توقع ص.sees("حليب")
+  ص.click("Delete")
+  توقع ص.sees("Nothing here")
+  ثابت ب = visit /en
+  توقع ب.sees("My notes")

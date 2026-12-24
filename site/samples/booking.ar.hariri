@@ -1,0 +1,27 @@
+app "طاولة الليلة"
+
+store Booking
+  name text 2..40
+  seats int 1..8
+  create everyone
+
+trusted fn left() int needs everyone
+  return 40 - Booking.sum(.seats)
+
+trusted fn book(name text, seats int) needs everyone
+  if seats > left()
+    fail "باقي {left()} مقعد فقط"
+  add Booking {name: name, seats: seats}
+
+page /
+  title "الليلة"
+  var name = ""
+  var seats = 2
+  h1 "باقي {left()} مقعد الليلة"
+  form
+    field name "اسمك"
+    slider seats "عدد الأشخاص" within 1..8
+    button "احجز {seats}" primary
+    on submit
+      book(name, seats)
+      notice "نشوفك الليلة" good

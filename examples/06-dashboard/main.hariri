@@ -1,0 +1,98 @@
+-- A live dashboard of the computer it runs on
+app "Pulse"
+
+use js "./system.js"
+  server fn cpu() num
+  server fn memory() num
+  server fn app_memory() num
+  server fn machine() {cpu text, cores int, memory int, system text, up duration}
+
+theme
+  brand #2456c9 dark #8fb0ff
+  radius 8px
+
+store Reading
+  cpu num 0..100
+  memory num 0..100
+  app num 0..
+  at time = now
+  read everyone
+
+trusted fn sample()
+  add Reading {cpu: cpu(), memory: memory(), app: app_memory()}
+
+seed
+  sample()
+
+every 2s
+  sample()
+
+every 10m
+  for r in Reading where at < now - 1h
+    delete r
+
+-- Turns values into the points of a line, newest at the end
+fn spots(values list num, top num, wide int) text
+  var out = ""
+  for v, i in values
+    let x = if values.count < 2 then wide * 1.0 else i * wide / (values.count - 1)
+    out = out + "{x.round(1)},{(100 - v / max(top, 1.0) * 100).round(1)} "
+  return out.trim
+  expect spots([0.0, 50.0, 100.0], 100.0, 200) == "0,100 100,50 200,0"
+
+view Chart(name text, values list num, top num, unit text)
+  card gap 3
+    row between items baseline
+      h2 name size 1rem
+      text "{(values.last ?? 0).round(1)}{unit}" size 1.75rem weight 600
+    svg viewbox "0 0 600 100" width 100% spoken "{name}, now {(values.last ?? 0).round(1)}{unit}"
+      for y in [0, 50, 100]
+        line x1 0 y1 y x2 600 y2 y stroke line thick 1
+      polyline points spots(values, top, 600) stroke brand thick 2 fill clear caps
+    row between
+      small "lowest {(values.min() ?? 0).round(1)}{unit}" muted
+      small "highest {(values.max() ?? 0).round(1)}{unit}" muted
+
+server fn details() = machine()
+
+page /
+  title "Pulse"
+  description "Live processor and memory use"
+  var span = 60
+  let recent = (Reading by at desc limit span).reverse
+  let pc = details()
+
+  column width..72rem hcenter pad 6 gap 6
+    row between items center
+      column gap 1
+        h1 "Pulse" size 1.75rem
+        text "{pc.cpu}, {pc.cores} threads, {pc.memory} GB, {pc.system}" muted
+      choice span "Show" from [30, 60, 300]
+    grid min 20rem gap 5
+      Chart("Processor", recent.map(.cpu), 100.0, "%")
+      Chart("Memory", recent.map(.memory), 100.0, "%")
+      Chart("This program", recent.map(.app), (recent.map(.app).max() ?? 1.0) * 1.2, " MB")
+    section margin top 4
+      h2 "Latest readings" size 1.15rem
+      table
+        tr
+          th "Time"
+          th "Processor"
+          th "Memory"
+          th "This program"
+        for r in recent.reverse.take(8)
+          tr
+            td "{r.at.clock}"
+            td "{r.cpu}%"
+            td "{r.memory}%"
+            td "{r.app.round} MB"
+
+test "readings reach the page while it is open"
+  let p = visit /
+  add_reading(12.5)
+  expect p.sees("12.5%")
+  add_reading(80.0)
+  expect p.sees("80%")
+
+trusted fn add_reading(v num)
+  add Reading {cpu: v, memory: 40, app: 50}

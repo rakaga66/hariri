@@ -1,0 +1,172 @@
+-- try يرجّع كل اللي تغير داخله لو فشل: الصفوف، والقيم اللي بيد الكود، والخلفية
+app "Undo"
+
+store User
+  email email unique
+  password password
+  name text 1..20
+  login by email
+  read everyone
+  create everyone
+  change name, password when it == me
+
+store Item
+  name text 1..20 unique
+  stock int 0.. = 0
+  lines list text = []
+  read, create, change everyone
+  delete when it.stock == 0
+
+store Log
+  body text
+  read, create everyone
+
+fn put(name text, stock int)
+  add Item {name: name, stock: stock}
+  if stock > 5
+    fail "too many"
+
+server fn both() text needs everyone
+  add Log {body: "before"}
+  try
+    add Log {body: "inside"}
+    put("a", 1)
+    put("b", 9)
+  catch e
+    add Log {body: "caught {e.message}"}
+    return "caught"
+  return "fine"
+
+server fn memory() int needs everyone
+  let i = add Item {name: "m", stock: 3}
+  try
+    i.stock = 8
+    i.name = "changed"
+    fail "no"
+  catch e
+    print e.message
+  return i.stock
+
+server fn value() int? needs everyone
+  return try take("m")
+
+fn take(which text) int
+  let i = Item.find(it => it.name == which) else
+    fail "gone"
+  i.stock -= 1
+  if i.stock < 3
+    fail "low"
+  return i.stock
+
+server fn nested() text needs everyone
+  try
+    add Log {body: "one"}
+    try
+      add Log {body: "two"}
+      fail "in"
+    catch _
+      add Log {body: "three"}
+    if Log.count == 2
+      return "kept {Log.map(.body).join(" ")}"
+  catch _
+    return "outer"
+  return "count {Log.count}"
+
+server fn loops() int needs everyone
+  for n in [1, 9, 2]
+    try
+      put("n{n}", n)
+      if n == 2
+        stop
+    catch _
+      skip
+  return Item.count
+
+server fn rethrow() needs everyone
+  try
+    add Log {body: "x"}
+    fail "first"
+  catch _
+    fail "second"
+
+server fn later() needs everyone
+  try
+    background
+      add Log {body: "ran"}
+    fail "no"
+  catch e
+    print e.message
+
+server fn waits() int needs everyone
+  wait(1ms)
+  let _a = try many()
+  return Item.count
+
+fn many()
+  put("w1", 1)
+  put("w2", 9)
+
+server fn wipe() needs everyone
+  delete Item
+
+trusted fn bulk() needs everyone
+  add Log {body: "bulk"}
+  try
+    add Item {name: "same"}
+    add Item {name: "same"}
+  catch _
+    add Log {body: "twice"}
+
+test "a caught failure takes back everything inside try"
+  expect both() == "caught"
+  expect Item.count == 0
+  expect Log.map(.body) == ["before", "caught too many"]
+
+test "rows in hand go back too"
+  expect memory() == 3
+  expect Item.first?.stock == 3
+  expect Item.first?.name == "m"
+
+test "try as a value takes back its changes"
+  add Item {name: "m", stock: 3}
+  expect value() == none
+  expect Item.first?.stock == 3
+  let i = Item.first else
+    fail "gone"
+  i.stock = 5
+  expect value() == 4
+  expect Item.first?.stock == 4
+
+test "a try inside a try goes back only as far as itself"
+  expect nested() == "kept one three"
+  expect Log.count == 2
+
+test "stop and skip leave a try cleanly"
+  expect loops() == 2
+  expect Item.map(.name) == ["n1", "n2"]
+
+test "failing again in catch undoes the whole call"
+  expect rethrow() fails "second"
+  expect Log.count == 0
+
+test "background work inside a failed try never starts"
+  later()
+  wait(30ms)
+  expect Log.count == 0
+
+test "a waiting function gets all of a call or none of it"
+  expect waits() == 0
+  expect many() fails "too many"
+  expect Item.count == 0
+
+test "a broken unique rule inside try"
+  bulk()
+  expect Item.count == 0
+  expect Log.map(.body) == ["bulk", "twice"]
+
+test "deleting a list is all or nothing"
+  add Item {name: "a", stock: 0}
+  add Item {name: "b", stock: 2}
+  as none
+    expect wipe() fails
+  expect Item.count == 2

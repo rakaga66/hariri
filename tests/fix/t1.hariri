@@ -1,0 +1,105 @@
+app "Team"
+
+store User
+  email email unique
+  password password
+  name text 1..40
+  admin flag = no
+  login by email
+  read when it == me or me.admin
+  change name when it == me
+  create everyone
+
+kind Status = todo | doing | done
+
+store Task
+  title text 2..60
+  status Status = todo
+  owner User = me
+  at time = now
+  read, create, change, delete when owner == me
+
+fn rename(t Task, name text)
+  t.title = name.trim
+
+page /
+  title "Home"
+  if me
+    text "Hi {me.name}"
+    link "Tasks" to /tasks
+    button "Out" -> logout()
+  else
+    link "Join" to /join
+
+page /join
+  title "Join"
+  var email = ""
+  var pass = ""
+  var name = ""
+  form
+    field email "Email"
+    field pass "Password"
+    field name "Name"
+    button "Go" primary
+    on submit
+      signup({email: email, password: pass, name: name})
+      go /tasks
+
+page /tasks needs me else /join
+  title "Tasks"
+  var title = ""
+  let mine = Task where owner == me by at desc
+  let left = Task.count
+  text "{mine.count} tasks, {left} total"
+  form
+    field title "Title"
+    button "Add"
+    on submit
+      add Task {title: title}
+      title = ""
+  for t in mine
+    row
+      text t.title strike if t.status == done
+      choice t.status "Status of {t.title}"
+      button "Rename {t.title}" -> rename(t, t.title + "!")
+      button "Delete {t.title}" -> delete t
+  else
+    text "Empty"
+
+test "join, add, rename and isolate"
+  let p = visit /
+  p.click("Join")
+  p.fill("Email", "a@b.co")
+  p.fill("Password", "secret-123")
+  p.fill("Name", "Rana")
+  p.click("Go")
+  expect p.path == "/tasks"
+  expect p.sees("Empty")
+  p.fill("Title", "Milk")
+  p.click("Add")
+  expect p.sees("1 tasks, 1 total")
+  p.click("Rename Milk")
+  expect p.sees("Milk!")
+  p.pick("Status of Milk!", "Done")
+  expect Task.first?.status == done
+  let u = add User {email: "z@z.co", password: "secret-123", name: "Zed"}
+  as u
+    expect Task.count == 0
+    let q = visit /tasks
+    expect q.sees("Empty")
+    let t = Task.first
+    expect t == none
+  p.click("Delete Milk!")
+  expect p.sees("Empty")
+  expect Task.count == 0
+
+test "rules hold on the server"
+  let u = add User {email: "a@a.co", password: "secret-123", name: "A"}
+  let v = add User {email: "b@a.co", password: "secret-123", name: "B"}
+  let t = add Task {title: "Hers", owner: u}
+  as v
+    expect delete_it(t) fails "not allowed"
+  expect add Task {title: "x", owner: u} fails "at least 2"
+
+fn delete_it(t Task)
+  delete t

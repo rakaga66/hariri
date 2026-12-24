@@ -1,0 +1,36 @@
+--- Pieces shared by every page of the site
+
+view Mark()
+  svg viewbox "0 0 28 28" width 28px height 28px decorative
+    path d "M3 5h10l-3 18H3z" fill brand
+    path d "M15 5h10v18H12z" fill amber
+
+--- A colour and what it means: where a line of code runs
+view Side(words text, tone color)
+  row gap 2 items center tight
+    box width .75rem height .75rem bg tone radius 2px fixed
+    small words
+
+-- A number and its Latin unit stay in order inside an Arabic line
+fn unit(n num, word text) text = "\u{2066}{n} {word}\u{2069}"
+
+fn size_of(bytes num) text = if bytes < 1024 then unit(bytes, "B") else if bytes < 1048576 then unit((bytes / 1024).round(1), "KB") else unit((bytes / 1048576).round(1), "MB")
+  expect size_of(9368) == unit(9.1, "KB")
+  expect size_of(22460537) == unit(21.4, "MB")
+
+--- Two measurements next to each other. The shorter bar is better unless more is set
+view Versus(words text, ours num, theirs num, ours_text text, theirs_text text, more flag = no)
+  let top = max(max(ours, theirs), 0.001)
+  column gap 2
+    row between items baseline
+      strong words
+      small (if more then ar"الأعلى أفضل" en"higher is better" else ar"الأقل أفضل" en"lower is better") muted
+    column gap 1
+      row gap 3 items center tight
+        small "Hariri" width 4rem fixed
+        box height .875rem radius 2px bg brand width percent(max(ours / top * 60, 0.6))
+        small ours_text weight 600 nowrap
+      row gap 3 items center tight
+        small "React" width 4rem fixed muted
+        box height .875rem radius 2px bg line width percent(max(theirs / top * 60, 0.6))
+        small theirs_text muted nowrap

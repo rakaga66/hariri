@@ -1,0 +1,67 @@
+app "Secure"
+
+secret API_KEY
+
+store User
+  email email unique
+  password password
+  name text 1..40
+  admin flag = no
+  salary int? = none
+  login by email
+  read when it == me or me.admin
+  change name when it == me
+  change admin, salary when me.admin
+
+store Note
+  body text 1..200
+  owner User = me
+  stars int 0..5 = 0
+  pic image?
+  at time = now
+  read, create, change, delete when owner == me
+
+trusted fn boost(n Note, by int 1..5) needs me
+  if n.owner != me
+    fail "Not yours"
+  n.stars = by
+
+trusted fn wipe() needs me
+  for n in Note
+    delete n
+
+api GET /api/notes(limit int = 10)
+  return (Note limit limit).map(n => {body: n.body})
+
+api GET /api/key
+  return {signed: sign("hello", API_KEY)}
+
+page /
+  title "Secure"
+  var draft = ""
+  var email = ""
+  var pass = ""
+  var name = ""
+  if me
+    text "Hello {me.name}"
+    form
+      field draft "Note"
+      button "Add"
+      on submit
+        add Note {body: draft}
+        draft = ""
+    for n in Note by at
+      row
+        text n.body
+        button "Star" -> boost(n, 5)
+        button "Shout" -> n.body = n.body.upper
+        button "Delete" -> delete n
+    button "Out" -> logout()
+  else
+    form
+      field email "Email"
+      field pass "Password"
+      field name "Name"
+      button "Join"
+      on submit -> signup({email: email, password: pass, name: name})
+    button "Sign in" -> login(email, pass)

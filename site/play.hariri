@@ -1,0 +1,280 @@
+--- The playground. The editor and the sandbox window are JavaScript, everything around them is Hariri
+use examples from "./gen/examples"
+use Mark, Side, size_of from "./parts"
+
+use js "./play.js"
+  client fn editor(code text, problems list Problem, sides list text, label text, hint text, language text)
+  client fn preview(name text, heard fn(text, text, json))
+  client fn compile(code text, language text) Built
+  client fn tree(code text) text
+  client fn tidy(code text) text
+  client fn sample(id text) text
+  client fn calm(ms int) flag
+  client fn run(raw json?, path text, mode text)
+  client fn send(what text, path text)
+  client fn halt()
+  client fn jump(at int)
+  client fn share(code text) text
+  client fn shared() text?
+  client fn wanted() text?
+  client fn save(code text, readme text)
+  client fn rows(tables json) list Sheet
+
+shape Problem
+  line int
+  col int
+  at int
+  till int
+  bad flag
+  words text
+  fix text
+  code text
+
+shape Built
+  ok flag
+  ms num
+  problems list Problem
+  sides list text
+  js int
+  css int
+  jsz int
+  cssz int
+  page_code text
+  server_code text
+  style_code text
+  raw json?
+
+shape Sheet
+  name text
+  count int
+  columns list text
+  rows list list text
+
+shape Said
+  what text
+  words text
+  at time
+
+kind Tab
+  page ar"الصفحة" en"Page"
+  data ar"البيانات" en"Data"
+  browser ar"كود المتصفح" en"Browser code"
+  server ar"كود الخادم" en"Server code"
+  style ar"التنسيق" en"CSS"
+  syntax ar"الشجرة" en"Syntax tree"
+
+kind Skin
+  device ar"مثل جهازي" en"Like my device"
+  day ar"فاتح" en"Light"
+  night ar"داكن" en"Dark"
+
+var code = "" saved
+var loaded = "" saved
+var current = "" saved
+var picked = ""
+var skin Skin = device saved
+var built Built? = none
+var tab Tab = page
+var said list Said = []
+var sheets list Sheet = []
+var place = "/"
+var outline = ""
+var held = no saved
+var mine = "" saved
+var ran = ""
+var broken = ""
+
+fn mode() text = match skin
+  device => ""
+  day => "light"
+  night => "dark"
+
+fn start()
+  if built and built.ok
+    said = []
+    sheets = []
+    run(built.raw, place, mode())
+
+fn refresh()
+  ran = code
+  try
+    let b = compile(code, lang)
+    built = b
+    broken = ""
+    if tab == Tab.syntax and b.ok
+      outline = tree(code)
+    if not held
+      start()
+  catch e
+    broken = e.message
+
+fn edited()
+  if calm(300) and code != ran
+    refresh()
+
+fn open_example(id text)
+  if code != "" and code != loaded and not confirm(ar"بيروح التعديل اللي سويته. نكمل؟" en"Your changes will be lost. Go on?")
+    return
+  held = no
+  current = id
+  place = "/"
+  code = sample(id)
+  loaded = code
+  refresh()
+
+fn opened()
+  let link = shared()
+  let name = wanted()
+  if link and link != code
+    if not held and code != ""
+      mine = code
+    held = yes
+    code = link
+    loaded = link
+    current = ""
+  else if name
+    code = sample(name)
+    loaded = code
+    current = name
+  else if code == ""
+    code = sample("notes")
+    loaded = code
+    current = "notes"
+  picked = examples.find(x => x.id == current)?.name ?? ""
+  if code != ran
+    refresh()
+
+fn heard(what text, words text, more json)
+  match what
+    "path" => place = words
+    "data" => sheets = rows(more)
+    "log" | "warn" | "error" => said = said.plus(Said(what, words, now)).reverse.take(200).reverse
+    _ => said = said
+
+look bar = pad 2 4 edge bottom bg surface
+look tool = quiet little
+
+view Source(words text)
+  pre words size .8125rem pad 4 grow scroll
+
+view Problems(problems list Problem)
+  list plain
+    for p in problems
+      item
+        button plain align start pad 2 4 width 100% -> jump(p.at)
+          column gap 0
+            text "{p.words}" color bad if p.bad size .875rem
+            text ar"سطر {p.line}. {p.fix}" en"Line {p.line}. {p.fix}" muted size .8125rem
+
+view Console(said list Said)
+  list plain spoken ar"مخرجات البرنامج" en"Program output" live
+    for x in said
+      item pad 1 4
+        text x.words mono size .8125rem prewrap color bad if x.what == "error"
+
+page /play bare
+  title ar"جرّب حريري" en"Playground"
+  description ar"اكتب حريري في المتصفح وشف الصفحة والخادم وقاعدة البيانات تشتغل قدامك." en"Write Hariri in the browser and watch the page, the server and the database run."
+  let problems = built?.problems ?? []
+  on start -> opened()
+  on change of code -> edited()
+  on change of tab
+    if tab == Tab.syntax
+      outline = tree(code)
+  on change of picked
+    let e = examples.find(x => x.name == picked)
+    if e and e.id != current
+      open_example(e.id)
+  on change of skin
+    dark = skin == night
+    start()
+
+  main pad 0 gap 0 width 100% wide(height 100vh clip)
+    header pad 2 4 edge bottom
+      row between items center gap 3
+        row gap 3 items center
+          link plain spoken ar"حريري، الصفحة الرئيسية" en"Hariri home" to /
+            Mark
+          h1 ar"جرّب حريري" en"Playground" size 1rem
+          choice picked ar"مثال" en"Example" hidelabel from examples.map(.name)
+        row gap 1 items center
+          button ar"رتّب الكود" en"Format" quiet little
+            on click
+              code = tidy(code)
+          button ar"انسخ الرابط" en"Copy link" quiet little
+            on click
+              share(code)
+              notice ar"انتسخ الرابط، والكود كله داخله" en"Link copied. The code is inside it" good
+          button ar"نزّل المشروع" en"Download project" quiet little -> save(code, ar"شغّله بـ: hariri dev my-app" en"Run it with: hariri dev my-app")
+          choice skin ar"ألوان الصفحة" en"Page colours" hidelabel
+
+    grid columns 1 gap 0 grow wide(columns 1 1 clip)
+      section gap 0 pad 0 spoken ar"الكود" en"Code" wide(edge end clip)
+        box grow height 60vh
+          native editor(code, problems, built?.sides ?? [], ar"كود حريري" en"Hariri code", ar"Escape ثم Tab عشان تطلع من المحرر" en"Press Escape, then Tab, to leave the editor", lang)
+        row pad 2 4 edge top gap 4
+          Side(ar"في المتصفح" en"In the browser", amber)
+          Side(ar"في الخادم" en"On the server", brand)
+          small ar"المترجم هو اللي يقسم. ما تكتبها أنت." en"The compiler decides. You never mark it." muted phone(hide)
+      section gap 0 pad 0 spoken ar"الناتج" en"Result"
+        row pad 2 4 edge bottom gap 2 between
+          pick tab ar"وش تشوف" en"Show" hidelabel
+          if built and built.ok
+            small ar"انترجم في {built.ms} مللي ثانية. ينزل للزائر {size_of(built.jsz + built.cssz)}" en"Compiled in {built.ms} ms. A visitor downloads {size_of(built.jsz + built.cssz)}" muted
+        if broken != ""
+          text broken color bad pad 3 4 live
+        if held
+          row pad 3 4 bg surface edge bottom between
+            text ar"هذا الكود جاك من رابط. اقرأه قبل ما تشغله." en"This code came from a link. Read it before you run it." size .875rem grow
+            button ar"شغّله" en"Run it" primary little
+              on click
+                held = no
+                start()
+            if mine != ""
+              button ar"ارجع لكودي" en"Back to my code" quiet little
+                on click
+                  held = no
+                  code = mine
+                  loaded = ""
+                  mine = ""
+                  refresh()
+        stack grow height 70vh wide(height 100%)
+          box hide if tab != Tab.page
+            column gap 0 height 100%
+              row pad 2 4 edge bottom gap 2 tight
+                button quiet little spoken ar"رجوع" en"Back" -> send("back", "")
+                  icon "back" little
+                form grow
+                  field place ar"عنوان الصفحة" en"Page address" hidelabel mono
+                  on submit -> send("go", place)
+                button ar"أعد التشغيل" en"Restart" quiet little -> start()
+              box grow relative
+                native preview(ar"صفحتك شغّالة" en"Your page, running", heard)
+          if tab == data
+            column pad 4 gap 6 scroll
+              for t in sheets
+                column gap 2
+                  h2 "{t.name}" size 1rem mono
+                  small ar"{t.count} صف" en"{t.count} rows" muted
+                  table size .8125rem
+                    tr
+                      for c in t.columns
+                        th c
+                    for r in t.rows
+                      tr
+                        for v in r
+                          td v mono
+              else
+                text ar"ما فيه مخازن بيانات في هذا البرنامج" en"This program keeps no data" muted
+          if tab == browser
+            Source(built?.page_code ?? "")
+          if tab == server
+            Source(built?.server_code ?? "")
+          if tab == style
+            Source(built?.style_code ?? "")
+          if tab == Tab.syntax
+            Source(outline)
+        if problems.count > 0 or said.count > 0
+          box edge top height 9rem scroll
+            Problems(problems)
+            Console(said)

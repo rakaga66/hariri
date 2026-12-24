@@ -1,0 +1,200 @@
+-- Accounts from end to end: sign up, sign in, profile, password change, roles, and closing an account
+app "Doorway"
+
+theme
+  brand #7a3e9d dark #cfa6ea
+  radius 8px
+
+store User
+  email email unique
+  password password
+  name text 1..40
+  about text..280 = ""
+  role member | admin = member
+  joined time = now
+  login by email
+  read when it == me or me.role == admin
+  change name, about when it == me
+  change role when me.role == admin and it != me
+  delete when it == me
+
+-- The first person to join runs the place
+trusted fn join(name text 1..40, email email, password password) needs everyone
+  signup({name: name, email: email, password: password, role: if User.count == 0 then admin else member})
+
+trusted fn new_password(old text, fresh password) needs me
+  login(me.email, old)
+  me.password = fresh
+
+fn close_account() needs me
+  delete me
+  logout()
+
+layout
+  header edge bottom
+    row between items center width..56rem hcenter pad x 5 pad y 4
+      link to / plain
+        strong "Doorway" size 1.25rem
+      nav
+        row gap 5 items center
+          if me
+            link "Profile" to /profile
+            if me.role == admin
+              link "People" to /people
+            button "Sign out" quiet
+              on click
+                logout()
+                go /
+          else
+            link "Sign in" to /login
+            link "Join" to /join
+  main width..56rem hcenter pad x 5 pad y 10
+    slot
+
+page /
+  title "Doorway"
+  column gap 4 width..34rem
+    if me
+      h1 "Hello, {me.name}"
+      text "You joined on {me.joined.date}." muted
+      link "Edit your profile" to /profile
+    else
+      h1 "One account, and it is yours"
+      text "Your password is stored as a hash, you can change every detail, and closing the account really removes it."
+      row gap 4
+        link "Join" to /join
+        link "Sign in" to /login
+
+page /join needs not me else /profile
+  title "Join"
+  var name = ""
+  var email = ""
+  var password = ""
+  card width..26rem
+    h1 "Join" size 1.75rem
+    form
+      field name "Name"
+      field email "Email"
+      field password "Password" hint "8 characters or more"
+      button "Create account" primary
+      on submit
+        join(name, email, password)
+        go /profile
+    small "Already have an account?" muted
+    link "Sign in" to /login
+
+page /login needs not me else /profile
+  title "Sign in"
+  var email = ""
+  var password = ""
+  card width..26rem
+    h1 "Sign in" size 1.75rem
+    form
+      field email "Email"
+      field password "Password"
+      button "Sign in" primary
+      on submit
+        login(email, password)
+        go /profile
+
+page /profile needs me else /login
+  title "Profile"
+  var old = ""
+  var fresh = ""
+  var closing = no
+  column gap 8 width..34rem
+    h1 "Profile"
+    section
+      column gap 3
+        field me.name "Name"
+        area me.about "About you"
+        small "Changes are saved as you type." muted
+    section
+      h2 "Password" size 1.25rem
+      form
+        field old "Current password"
+        field fresh "New password"
+        button "Change password"
+        on submit
+          new_password(old, fresh)
+          old = ""
+          fresh = ""
+          notice "Password changed" good
+    section
+      button "Close account" danger -> closing = yes
+      dialog closing "Close your account?"
+        text "Your name, email and everything you wrote here are removed. This cannot be undone."
+        row gap 3
+          button "Keep it" -> closing = no
+          button "Close it for good" danger
+            on click
+              close_account()
+              go /
+
+page /people needs me?.role == admin else /
+  title "People"
+  var q = ""
+  column gap 5
+    h1 "People"
+    field q "Search" hint "Name or email"
+    table
+      tr
+        th "Name"
+        th "Email"
+        th "Joined"
+        th "Role"
+      for u in User where name.has(q) or email.has(q) by joined
+        tr
+          td u.name
+          td u.email
+          td u.joined.date
+          td
+            if u == me
+              text "admin (you)"
+            else
+              choice u.role "Role of {u.name}" hidelabel
+
+test "join, sign out, sign in"
+  let p = visit /join
+  p.fill("Name", "Noura")
+  p.fill("Email", "noura@example.com")
+  p.fill("Password", "correct horse")
+  p.click("Create account")
+  expect p.path == "/profile"
+  p.click("Sign out")
+  expect p.sees("One account, and it is yours")
+  p.go("/login")
+  p.fill("Email", "noura@example.com")
+  p.fill("Password", "wrong horse")
+  p.click("Sign in")
+  expect p.path == "/login"
+  p.fill("Password", "correct horse")
+  p.click("Sign in")
+  expect p.path == "/profile"
+
+test "only the first person is an admin, and nobody can promote themselves"
+  let a = add User {name: "A", email: "a@example.com", password: "password-a", role: admin}
+  let b = add User {name: "B", email: "b@example.com", password: "password-b"}
+  as b
+    expect User.count == 1
+    expect promote(b) fails
+  as a
+    expect User.count == 2
+    promote(b)
+  expect User(b.id)?.role == admin
+
+fn promote(u User)
+  u.role = admin
+
+test "changing the password needs the current one"
+  let a = add User {name: "A", email: "a@example.com", password: "password-a"}
+  as a
+    expect new_password("not it", "password-b") fails
+    new_password("password-a", "password-b")
+    expect new_password("password-a", "password-c") fails
+
+test "closing an account removes it"
+  let a = add User {name: "A", email: "a@example.com", password: "password-a"}
+  as a
+    close_account()
+  expect User.count == 0

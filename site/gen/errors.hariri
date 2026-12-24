@@ -1,0 +1,14 @@
+-- يولّده tools/site.mjs: ناتج المترجم الفعلي
+shape Refusal
+  id text
+  code text
+  line int
+  words text
+  fix text
+
+let refusals = [
+  Refusal("secret", "text \"Key: \{PAY_KEY}\"", 5, ar"«PAY_KEY» سر، والصفحات تشتغل في المتصفح" en"\"PAY_KEY\" is a secret; pages run in the browser", ar"استخدمه داخل دالة خادم ونادِ الدالة." en"Use it inside a server function and call that function."),
+  Refusal("none", "h1 Post.first.title", 7, ar"«Post.first» ممكن يكون none، فـ .title ممكن ما يكون موجود" en"\"Post.first\" may be none, so .title may not exist", ar"استخدم Post.first?.title، أو تأكد أول: if Post.first" en"Use Post.first?.title, or check first: if Post.first"),
+  Refusal("link", "link \"About us\" to /abuot", 3, ar"ما فيه صفحة على /abuot" en"No page answers /abuot", ar"تقصد «/about»؟ سوّ الصفحة أو صلّح الرابط. الزائر بيلقاه رابط ميت." en"Did you mean \"/about\"? Create the page, or fix the link. This would be a dead link for visitors."),
+  Refusal("example", "expect half(3) == 1", 2, ar"المثال غلط: الناتج 1.5" en"This example is wrong: got 1.5", ar"الخطأ في الدالة أو في المثال نفسه." en"Either the function or the example has a mistake.")
+]

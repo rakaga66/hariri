@@ -1,0 +1,227 @@
+{
+ "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+ "name": "Hariri",
+ "scopeName": "source.hariri",
+ "patterns": [
+  {
+   "include": "#line"
+  },
+  {
+   "include": "#expr"
+  }
+ ],
+ "repository": {
+  "line": {
+   "patterns": [
+    {
+     "match": "^\\s*((?<![\\p{L}\\p{N}_.])(?:trusted|client|server|موثوقة|متصفح|خادم)(?![\\p{L}\\p{N}_])\\s+)?((?<![\\p{L}\\p{N}_.])(?:motion|secret|look|view|حركة|دالة|مظهر|مكون|fn|سر)(?![\\p{L}\\p{N}_]))\\s+([\\p{L}_][\\p{L}\\p{M}\\p{N}_]*)",
+     "captures": {
+      "1": {
+       "name": "keyword.declaration.hariri"
+      },
+      "2": {
+       "name": "keyword.declaration.hariri"
+      },
+      "3": {
+       "name": "entity.name.function.hariri"
+      }
+     }
+    },
+    {
+     "match": "^((?<![\\p{L}\\p{N}_.])(?:shape|store|kind|مخزن|شكل|نوع)(?![\\p{L}\\p{N}_]))\\s+([\\p{L}_][\\p{L}\\p{M}\\p{N}_]*)",
+     "captures": {
+      "1": {
+       "name": "keyword.declaration.hariri"
+      },
+      "2": {
+       "name": "entity.name.type.hariri"
+      }
+     }
+    },
+    {
+     "match": "^((?<![\\p{L}\\p{N}_.])(?:واجهة|page|صفحة|api)(?![\\p{L}\\p{N}_]))\\s+((?:GET|POST|PUT|PATCH|DELETE)\\s+)?(/[^\\s(]*)",
+     "captures": {
+      "1": {
+       "name": "keyword.declaration.hariri"
+      },
+      "2": {
+       "name": "keyword.other.hariri"
+      },
+      "3": {
+       "name": "string.unquoted.path.hariri"
+      }
+     }
+    },
+    {
+     "match": "^\\s+((?<![\\p{L}\\p{N}_.])(?:عنوان_الصفحة|description|فوق_المشاهد|تعليق_صوتي|وصف_الصفحة|مؤثر_صوتي|captions|markdown|polyline|progress|خط_منكسر|رأس_عمود|ماركداون|article|divider|footage|section|نص_صغير|button|center|choice|circle|column|dialog|footer|header|native|slider|spacer|strong|toggle|أيقونة|اقتباس|امتداد|انتقاء|عنوان٢|عنوان٣|عنوان٤|مجموعة|مستطيل|نص_خام|aside|audio|badge|check|field|image|label|quote|scene|small|sound|stack|table|title|video|voice|بطاقة|تبديل|تذييل|تسمية|تشديد|دائرة|صندوق|طبقات|عنوان|فيديو|قائمة|كابشن|محتوى|مساحة|منزلق|نافذة|نموذج|area|card|code|fold|form|grid|icon|item|line|link|list|main|over|path|pick|rect|span|text|أصلي|تقدم|تنقل|جانب|جدول|خانة|خلية|خيار|رابط|رسمة|شارة|شبكة|صورة|عمود|عنصر|فاصل|فراغ|لقطة|مسار|مشهد|مقال|box|nav|pre|row|svg|حقل|رأس|سطر|صوت|طية|قسم|كود|مهم|وسط|em|h1|h2|h3|h4|td|th|tr|خط|زر|صف|نص|g)(?![\\p{L}\\p{N}_]))(?=\\s|$)(?!\\s*[=.])",
+     "captures": {
+      "1": {
+       "name": "entity.name.tag.hariri"
+      }
+     }
+    },
+    {
+     "match": "^\\s+(\\p{Lu}[\\p{L}\\p{M}\\p{N}_]*)(?=\\(|\\s|$)",
+     "captures": {
+      "1": {
+       "name": "entity.name.tag.view.hariri"
+      }
+     }
+    }
+   ]
+  },
+  "expr": {
+   "patterns": [
+    {
+     "name": "comment.line.documentation.hariri",
+     "match": "(?<!\\S)---.*$"
+    },
+    {
+     "name": "comment.line.double-dash.hariri",
+     "match": "(?<!\\S)--.*$"
+    },
+    {
+     "name": "string.quoted.triple.hariri",
+     "begin": "([a-z]{2,3})?\"\"\"",
+     "end": "\"\"\"",
+     "beginCaptures": {
+      "1": {
+       "name": "storage.modifier.language.hariri"
+      }
+     },
+     "patterns": [
+      {
+       "name": "constant.character.escape.hariri",
+       "match": "\\\\(?:u\\{[0-9a-fA-F]+\\}|.)"
+      },
+      {
+       "name": "meta.embedded.hariri",
+       "begin": "\\{",
+       "end": "\\}",
+       "beginCaptures": {
+        "0": {
+         "name": "punctuation.section.embedded.hariri"
+        }
+       },
+       "endCaptures": {
+        "0": {
+         "name": "punctuation.section.embedded.hariri"
+        }
+       },
+       "patterns": [
+        {
+         "include": "#expr"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "string.quoted.double.hariri",
+     "begin": "(?<![\\p{L}])([a-z]{2,3})?\"",
+     "end": "\"|$",
+     "beginCaptures": {
+      "1": {
+       "name": "storage.modifier.language.hariri"
+      }
+     },
+     "patterns": [
+      {
+       "name": "constant.character.escape.hariri",
+       "match": "\\\\(?:u\\{[0-9a-fA-F]+\\}|.)"
+      },
+      {
+       "name": "meta.embedded.hariri",
+       "begin": "\\{",
+       "end": "\\}",
+       "beginCaptures": {
+        "0": {
+         "name": "punctuation.section.embedded.hariri"
+        }
+       },
+       "endCaptures": {
+        "0": {
+         "name": "punctuation.section.embedded.hariri"
+        }
+       },
+       "patterns": [
+        {
+         "include": "#expr"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "constant.other.color.hariri",
+     "match": "#[0-9a-fA-F]{3,8}(?![\\p{L}\\p{N}])"
+    },
+    {
+     "name": "constant.numeric.hariri",
+     "match": "(?<![\\p{L}\\p{N}_])[0-9٠-٩][0-9٠-٩_]*(?:\\.[0-9٠-٩]+)?(ms|s|m|h|db|d|w|%|rem|px|em|vw|vh|fr|f|deg)?(?![\\p{L}\\p{N}_])",
+     "captures": {
+      "1": {
+       "name": "keyword.other.unit.hariri"
+      }
+     }
+    },
+    {
+     "match": "(?<=\\s)/[\\p{L}\\p{N}_/{}-]*",
+     "name": "string.unquoted.path.hariri"
+    },
+    {
+     "name": "constant.language.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:none|فارغ|yes|نعم|no|لا)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "variable.language.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:العنوان_الحالي|clock|route|today|اللغة|اليوم|lang|الآن|ساعة|now|أنا|it|me|هو)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "keyword.operator.word.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:باقي_القسمة|and|mod|not|ليس|or|أو|و)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "keyword.control.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:محل_المحتوى|background|غير_موجود|together|بالخلفية|missing|change|delete|expect|notice|return|قف_هنا|catch|every|fails|match|pause|print|visit|while|التقط|طالما|else|fail|skip|slot|stop|then|أرجع|احذف|اذهب|اطبع|افتح|افشل|بصفة|توقع|توقف|حاول|طابق|وإلا|يفشل|add|for|try|أضف|إذا|تخط|عند|غير|لكل|معا|نبه|as|go|if|in|of|on|ثم|في|كل)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "keyword.declaration.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:trusted|client|layout|motion|secret|server|اختبار|استخدم|موثوقة|shape|store|theme|تطبيق|تعبئة|متصفح|متغير|واجهة|film|kind|look|page|seed|test|view|إطار|ثابت|حركة|خادم|دالة|صفحة|فيلم|مخزن|مظهر|مكون|هوية|api|app|let|use|var|شكل|نوع|fn|سر)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "keyword.other.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:languages|بدون_إطار|currency|everyone|language|loudness|create|nobody|unique|الجميع|تنازلي|فريمات|لا_أحد|index|limit|login|needs|where|جهارة|مفهرس|يتطلب|bare|desc|from|read|when|أنشئ|اقرأ|دخول|عملة|فريد|لغات|fps|حسب|حيث|لغة|متى|by|js|حد|من)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "support.type.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:بيانات_حرة|عنوان_ويب|duration|password|كلمة_سر|color|email|money|علامة|قائمة|قاموس|file|flag|json|list|text|time|بريد|int|map|num|url|رقم|عدد|لون|مال|مدة|ملف|وقت|نص)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "match": "(?<![\\p{L}\\p{N}_.])(hover|press|focus|phone|wide|dark)(?=\\()",
+     "name": "support.type.property-name.hariri"
+    },
+    {
+     "match": "([\\p{L}_][\\p{L}\\p{M}\\p{N}_]*)(?=\\()",
+     "name": "entity.name.function.call.hariri"
+    },
+    {
+     "match": "(?<=\\.)([\\p{L}_][\\p{L}\\p{M}\\p{N}_]*)",
+     "name": "variable.other.property.hariri"
+    },
+    {
+     "name": "support.type.property-name.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:تعتيم_الأطراف|تنعيم_الأطراف|تباعد_الأسطر|placeholder|بطول_الشاشة|تسمية_مخفية|خط_العناوين|مستوى_الصوت|decorative|أحرف_كبيرة|تبويب_جديد|ثابت_الحجم|درجة_اللون|autofocus|hidelabel|underline|يسار_يمين|يمين_يسار|autoplay|backdrop|centered|contrast|controls|disabled|dissolve|download|relative|required|saturate|vignette|باستمرار|خط_الكود|سطر_واحد|وسط_أفقي|balance|between|blurred|columns|contain|display|feather|hcenter|opacity|pattern|prewrap|primary|stagger|العناصر|لف_بعمق|accept|border|bright|danger|follow|height|invert|italic|little|margin|middle|newtab|nowrap|poster|radius|reveal|rotate|scroll|shadow|smooth|spoken|sticky|strike|volume|weight|within|ارتفاع|امتداد|بأسطره|تلقائي|شفافية|كما_هو|متوازن|محاذاة|after|align|blend|color|cover|curve|eager|early|enter|fixed|items|layer|muted|place|plain|quiet|ratio|round|scale|shift|speed|tight|track|until|upper|width|words|أزرار|أعمدة|إزاحة|إضاءة|اقتطع|بالنص|برواز|تباعد|تباين|تتابع|تداخل|تدوير|تسارع|تقريب|تكبير|تلميح|تمرير|تمييز|تنزيل|توجيه|خلفية|دائري|رئيسي|رمادي|سماكة|قبلها|كلمات|متراص|متوسط|مشطوب|مطلوب|معكوس|ملتصق|منحنى|منطوق|ميلان|يحتوي|يختفي|ينتقل|asis|bold|clip|crop|duck|ease|edge|exit|from|gray|grow|hide|hint|lead|lift|live|loop|mark|mono|move|mute|name|play|push|rows|says|self|size|skew|span|tall|tint|turn|zoom|أدنى|أسطر|اخفض|ارفع|امزج|تشبع|جاهز|حافة|حشوة|خافت|خلفه|زينة|سادة|سرعة|صامت|صبغة|صغير|طبقة|عريض|غلاف|فجوة|فورا|كبير|لحظة|مائل|مثال|مثبت|مخفي|مسطر|معرف|معطل|معلن|مغبش|مقاس|موضع|ناعم|نسبة|نسبي|نفسه|هادئ|هامش|يتبع|يسعه|يظهر|يغطي|يقبل|يقول|يكشف|ينمو|aim|alt|big|fit|gap|hue|ltr|min|pad|pin|rtl|via|إلى|اسم|بعد|بين|حتى|خطر|دفع|شغل|ضمن|عبر|عرض|لون|نقش|وصف|at|bg|id|to|ظل|قص|لف|من)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "support.constant.color.hariri",
+     "match": "(?<![\\p{L}\\p{N}_.])(?:current|onbrand|surface|black|brand|clear|muted|paper|white|أساسي|تحذير|good|line|warn|أبيض|أسود|خافت|ناجح|bad|ink|حبر|سطح|سيئ|ورق|خط)(?![\\p{L}\\p{N}_])"
+    },
+    {
+     "name": "keyword.operator.hariri",
+     "match": "->|=>|\\|>|\\?\\?|\\?\\.|\\.\\.|[+\\-*/]=|==|!=|<=|>=|[=<>+*/|?~-]"
+    }
+   ]
+  }
+ }
+}

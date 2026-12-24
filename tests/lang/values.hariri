@@ -1,0 +1,289 @@
+app "Values"
+
+kind Size = small | medium "Middle" | large
+
+kind Result<T, E>
+  ok(value T)
+  bad(why E)
+
+shape Point
+  x num
+  y num = 0
+
+shape Pair<A, B>
+  left A
+  right B
+
+let RATE = 0.15
+
+fn area(w num, h num) = w * h
+  expect area(2, 3) == 6
+  expect area(0, 9) == 0
+
+fn tax(price money) = price * RATE
+  expect tax(money(100)) == money(15)
+
+fn first<T>(xs list T, other T) T = xs.first ?? other
+  expect first([1, 2], 9) == 1
+  expect first([], 9) == 9
+
+fn divide(a num, b num) Result<num, text>
+  if b == 0
+    return bad("no zero")
+  return ok(a / b)
+
+fn describe(r Result<num, text>) text = match r
+  ok(v) if v > 100 => "huge"
+  ok(v) => "got {v}"
+  bad(why) => "failed: {why}"
+
+fn fib(n int) int = if n < 2 then n else fib(n - 1) + fib(n - 2)
+  expect fib(10) == 55
+
+fn grade(n int) = match n
+  90..100 => "A"
+  80..89 | 70..79 => "B"
+  _ => "C"
+
+fn sumto(n int) int
+  var total = 0
+  for i in 1..n
+    if i mod 2 == 0
+      skip
+    if i > 90
+      stop
+    total += i
+  return total
+
+fn countdown(n int) list int
+  var out list int = []
+  var k = n
+  while k > 0
+    out.add(k)
+    k -= 1
+  return out
+
+fn risky(n int) int
+  if n > 3
+    fail "too big: {n}"
+  return n
+
+fn twice(f fn(num) num, x num) num = f(f(x))
+
+page /
+  title "Values"
+  text "ok"
+
+test "functions, kinds and matching"
+  expect describe(divide(10, 4)) == "got 2.5"
+  expect describe(divide(1, 0)) == "failed: no zero"
+  expect describe(divide(1000, 1)) == "huge"
+  expect grade(95) == "A"
+  expect grade(75) == "B"
+  expect grade(5) == "C"
+  expect sumto(10) == 25
+  expect sumto(500) == 2025
+  expect countdown(3) == [3, 2, 1]
+  expect twice(x => x * 3, 2) == 18
+  let s = Size.medium
+  expect s.label == "Middle"
+  expect Size.large.label == "Large"
+  expect Size.all.count == 3
+
+test "failures are values you can catch"
+  expect risky(9) fails "too big: 9"
+  expect (try risky(9)) == none
+  expect (try risky(2)) ?? 0 == 2
+  var seen = ""
+  try
+    risky(7)
+  catch e
+    seen = e.message
+  expect seen == "too big: 7"
+
+test "text"
+  let t = "  Hello World  "
+  expect t.trim.lower == "hello world"
+  expect t.trim.length == 11
+  expect "a-b-c".split("-") == ["a", "b", "c"]
+  expect "abc".has("b") and "abc".starts("a") and "abc".ends("c")
+  expect "abc".slice(1) == "bc"
+  expect "abc".replace("b", "x") == "axc"
+  expect "7".number == 7
+  expect "x".number == none
+  expect "Big News Today".slug == "big-news-today"
+  expect "ab".repeat(2) == "abab"
+  expect "one\ntwo".lines.count == 2
+  expect "é😀".length == 2
+  expect "abc".reverse == "cba"
+  expect "x{1 + 1}y" == "x2y"
+  expect """
+    two
+      lines
+    """ == "two\n  lines"
+
+test "numbers and money"
+  expect 7 / 2 == 3.5
+  expect 7 mod 3 == 1
+  expect (3.14159).round(2) == 3.14
+  expect 12.clamp(0, 10) == 10
+  expect 5.pad(3) == "005"
+  expect 1234567.format == "1,234,567"
+  expect money(0.1) + money(0.2) == money(0.3)
+  expect money(19.99) * 3 == money(59.97)
+  expect money(10) > money(9.99)
+  expect min(3, 2) == 2 and max(3, 2) == 3
+  expect 0.1 + 0.2 != 0.3
+  expect 0.25.percent == "25%"
+
+test "lists"
+  let xs = [3, 1, 2]
+  expect xs.sort == [1, 2, 3]
+  expect xs.sortdesc.first == 3
+  expect xs.map(x => x * 2) == [6, 2, 4]
+  expect xs.keep(x => x > 1).count == 2
+  expect xs.drop(x => x > 1) == [1]
+  expect xs.sum == 6 and xs.avg == 2 and xs.max == 3 and xs.min == 1
+  expect xs.find(x => x == 9) == none
+  expect xs.reduce(0, (a, b) => a + b) == 6
+  expect xs.take(2) == [3, 1] and xs.skip(2) == [2]
+  expect xs.at(5) == none
+  expect xs[0] == 3
+  expect [1, 2, 3, 4, 5].chunks(2).count == 3
+  expect ["b", "a", "b"].unique == ["b", "a"]
+  expect ["a", "b"].join("+") == "a+b"
+  expect [1, 2].plus(3) == [1, 2, 3]
+  expect 2 in xs
+  let people = [{name: "Sam", age: 30}, {name: "Ali", age: 20}, {name: "Zed", age: 20}]
+  expect people.map(.name).join(",") == "Sam,Ali,Zed"
+  expect people.sort(.age).first?.name == "Ali"
+  expect people.group(.age).count == 2
+  expect people.sum(.age) == 70
+  expect (people where age < 25 by name desc).map(.name) == ["Zed", "Ali"]
+  expect (people where it.age == 20 limit 1).count == 1
+  var ys = [1, 2]
+  ys.add(3)
+  ys.remove(1)
+  ys.toggle(9)
+  ys.insert(0, 7)
+  expect ys == [7, 2, 3, 9]
+
+test "maps, shapes and none"
+  var m map int = {a: 1}
+  m.set("b", 2)
+  expect m.keys == ["a", "b"]
+  expect m.get("z") ?? 5 == 5
+  expect m.values.sum == 3
+  let p Point = {x: 1, y: 2}
+  let q = {...p, y: 5}
+  expect q.y == 5 and p.y == 2
+  let pair Pair<text, int> = {left: "a", right: 1}
+  expect pair.left == "a"
+  var maybe text? = none
+  expect (maybe?.length ?? 0) == 0
+  maybe = "abc"
+  if maybe
+    expect maybe.length == 3
+  let got = 5 |> area(2)
+  expect got == 10
+
+test "time and durations"
+  let t = time(2025, 3, 9)
+  expect t.year == 2025 and t.month == 3 and t.day == 9
+  expect (t + 1d).day == 10
+  expect ((t + 36h) - t).hours == 36
+  expect 90m.hours == 1.5
+  expect now > t
+  expect json({a: 1}) == "\{\"a\":1}"
+  let j = parse("\{\"n\": [1, 2]}")
+  expect j?.get("n")?.list.count == 2
+
+kind Pay
+  cash
+  card(last text)
+  later
+
+test "the cases of a kind that carry nothing"
+  expect Pay.all.map(p => p.name) == ["cash", "later"]
+  expect Pay.all.count == 2
+
+fn share(total num, people num) num = total / people
+  expect share(9, 3) == 3
+
+test "division by zero is a failure, not a strange number"
+  var none2 = 1
+  none2 -= 1
+  expect share(1, none2) fails "division by zero"
+  expect 7 mod none2 fails "division by zero"
+  expect money(10) / none2 fails "division by zero"
+  expect 2h / none2 fails "division by zero"
+  expect (try share(1, none2)) == none
+  expect share(1, 4) == 0.25
+  expect -7 mod 3 == 2
+
+fn sign2(a int, b int) text = match a
+  1 => match b
+    2 => "one two"
+    _ => "one"
+  -5 => "minus five"
+  _ => "other"
+  expect sign2(-5, 0) == "minus five"
+
+shape Range2
+  low int -5..5 = -5
+
+test "a match inside a match, and limits below zero"
+  expect sign2(1, 2) == "one two"
+  expect sign2(-5, 1) == "minus five"
+  let r2 Range2 = {}
+  expect r2.low == -5
+
+fn guarded(n int, on flag) text = match n
+  1 if on => "on"
+  1 => "off"
+  _ => "none"
+  expect guarded(1, yes) == "on"
+  expect guarded(1, no) == "off"
+
+kind Reply2
+  sent(id text, tries int)
+  lost
+
+kind Parcel2
+  sent(weight int, note text?)
+  lost
+
+fn reply2(r Reply2) text = match r
+  sent(id, tries) => "{id} {tries}"
+  lost => "lost"
+  expect reply2(Reply2.sent("a", 2)) == "a 2"
+
+fn parcel2(p Parcel2) text = match p
+  sent(weight, note) => "{weight} {note ?? "-"}"
+  lost => "lost"
+  expect parcel2(Parcel2.sent(4)) == "4 -"
+
+test "two kinds may use the same word for a case"
+  expect reply2(Reply2.sent(tries: 3, id: "b")) == "b 3"
+  expect parcel2(sent(5, "x")) == "5 x"
+  expect parcel2(Parcel2.lost) == "lost"
+
+fn seen2(words list text) map int
+  var m map int = {}
+  for w in words
+    m[w] = (m[w] ?? 0) + 1
+  return m
+
+test "a map has only the keys that were put in it"
+  let m map int = {"a": 1}
+  for k in ["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf"]
+    expect m[k] == none
+    expect not m.has(k)
+  let c = seen2(["constructor", "a", "constructor", "__proto__", "toString"])
+  expect c["constructor"] == 2
+  expect c["__proto__"] == 1
+  expect c["a"] == 1
+  expect c.count == 4
+  let j json = parse("\{\"a\": 1}")
+  expect j["constructor"] == none
+  expect j["a"] == 1

@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.vsix binary
+*.zip binary
+site/gen/** linguist-generated
+site/public/play/worker.js linguist-generated
+GUIDE_AR.md linguist-generated
+docs/ar/reference.md linguist-generated
+docs/*/words.md linguist-generated
+skills/hariri/language.md linguist-generated
+skills/hariri/words.md linguist-generated
+skills/hariri/films.md linguist-generated
+skills/hariri/recipes.md linguist-generated
+skills/hariri/errors.md linguist-generated
+llms.txt linguist-generated
+llms-full.txt linguist-generated

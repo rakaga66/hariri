@@ -1,0 +1,108 @@
+--- The home page. Its centre is a real program that opens at the line where it is cut in two
+use above, below, sent, Row from "./gen/fold"
+use refusals from "./gen/errors"
+use b_size, b_page from "./gen/numbers"
+use pair_en, pair_ar from "./gen/pair"
+use Side, Versus, size_of from "./parts"
+
+fn tint(k text) color = match k
+  "k" => brand
+  "s" | "n" => warn
+  "c" => muted
+  _ => ink
+
+fn shade(side text) color = if side == "server" then brand else amber
+
+view Lines(rows list Row)
+  for r in rows
+    row gap 0 tight items stretch height 1.55rem
+      column gap 0 width 3px fixed
+        box grow bg (if r.used then shade(if r.side == "both" then "browser" else r.side) else clear)
+        if r.side == "both"
+          box grow bg brand
+      span "{r.n}" width 2.5rem fixed pad end 3 align end muted
+      code "" asis
+        for b in r.bits
+          span b.words color tint(b.tint) weight (if b.tint == "k" then 600 else 400)
+
+view Crossing(words text, value text, tone color)
+  row gap 3 items center tight
+    box width .75rem height .75rem bg tone radius 2px fixed
+    small words grow
+    code value size .8125rem ltr
+
+view Fold()
+  var open = no
+  on start
+    wait(900ms)
+    open = yes
+  column gap 3
+    column gap 0 size .75rem wide(size .8125rem) spoken ar"برنامج حجز كامل بلغة حريري" en"A complete booking program in Hariri"
+      box bg surface pad y 3 radius 6px gap 0 ltr scroll x
+        Lines(above)
+      box height (if open then 7.5rem else 0rem) clip smooth 600ms
+        column gap 2 pad 4 height 7.5rem push center
+          Crossing(ar"الخادم يرسل رقم واحد" en"The server sends one number", "40", brand)
+          Crossing(ar"المتصفح يرسل الحجز" en"The browser sends the booking", "book(\"Sara\", 4)", amber)
+          small ar"أسماء الحاجزين ما تطلع من الخادم." en"The names of the guests never leave the server." muted
+      box bg surface pad y 3 radius 6px gap 0 ltr scroll x
+        Lines(below)
+    row between items center gap 3
+      row gap 4
+        Side(ar"في الخادم" en"On the server", brand)
+        Side(ar"في المتصفح، {size_of(sent)}" en"In the browser, {size_of(sent)}", amber)
+      button (if open then ar"أرجعه ملف واحد" en"Back to one file" else ar"افتح الملف" en"Open the file") little quiet -> open = not open
+
+page /
+  title ar"لغة برمجة للويب" en"A programming language for the web"
+  description ar"حريري لغة برمجة للويب. الصفحة والبيانات والصلاحيات في ملف واحد، والمترجم يقسمها بين المتصفح والخادم." en"Hariri is a programming language for the web. The page, the data and the rules live in one file, and the compiler splits it between browser and server."
+  main width..76rem gap 24 wide(gap 32)
+    section pad 0 gap 0
+      grid columns 1 gap 10 wide(columns 9 11 gap 16)
+        column gap 6 wide(pad top 12)
+          h1 ar"اكتب الموقع كامل في ملف واحد" en"Write the whole site in one file" size 2.5rem..3.5rem lead 1.25 weight 700 balance
+          text ar"الصفحة والبيانات ومين يقدر يلمسها، كلها مع بعض. المترجم يفتح الملف من النص: جزء ينزل للزائر، وجزء ما يطلع من الخادم أبدًا." en"The page, the data and who may touch it, all together. The compiler opens the file in the middle: one part goes to the visitor, the other never leaves the server." size 1.125rem lead 1.85 width..34rem
+          row gap 3
+            link ar"جرّبها في المتصفح" en"Try it in the browser" primary to "/play?example=booking"
+            link ar"نزّلها على ويندوز" en"Get it for Windows" quiet to /download
+        Fold()
+
+    section pad 0 gap 8
+      column gap 3
+        h2 ar"يوقف الغلط قبل ما يوصل لأحد" en"Mistakes stop before anyone meets them" size 1.75rem..2.5rem lead 1.3 balance
+        text ar"هذي رسائل المترجم كما هي. كل وحدة تقول وش الغلط، وين، وكيف ينصلح." en"These are the compiler's own messages. Each says what is wrong, where, and how to fix it." muted
+      grid columns 1 gap 8 wide(columns 2 gap 12)
+        for r in refusals
+          column gap 2 edge top pad top 4
+            row gap 3 tight
+              small "{r.line}" mono muted
+              code r.code size .875rem prewrap
+            strong r.words color bad
+            text r.fix muted
+
+    section pad 0 gap 8
+      grid columns 1 gap 10 wide(columns 9 11 gap 16)
+        column gap 4
+          h2 ar"نفس التطبيق، انكتب مرتين" en"The same app, written twice" size 1.75rem..2.5rem lead 1.3 balance
+          text ar"تطبيق مهام فيه قاعدة بيانات وتحديث مباشر. مرة بحريري، ومرة بـ React وExpress. القياس على جوال بطيء، نسوّيه عندنا وتقدر تعيده عندك. نسخة React ترسم القائمة في المتصفح، وحريري ترسلها جاهزة من الخادم." en"A task app with a database and live updates. Once in Hariri, once in React and Express. Measured on a slow phone profile, with a script you can run yourself. The React version draws the list in the browser, and Hariri sends it ready from the server." lead 1.85
+          link ar"كل الأرقام، ومنها اللي خسرنا فيها" en"All the numbers, including the ones we lose" to /compare
+        column gap 6
+          Versus(ar"سطور الكود" en"Lines of code", b_size.hariri.lines, b_size.react.lines, "{b_size.hariri.lines}", "{b_size.react.lines}")
+          Versus(ar"القائمة ظاهرة وتستجيب" en"The list is there and answers", b_page.hariri.live, b_page.react.live, ar"{(b_page.hariri.live / 1000).round(1)} ثانية" en"{(b_page.hariri.live / 1000).round(1)} s", ar"{(b_page.react.live / 1000).round(1)} ثانية" en"{(b_page.react.live / 1000).round(1)} s")
+          Versus(ar"JavaScript اللي ينزل" en"JavaScript sent", b_size.hariri.js.br, b_size.react.js.br, size_of(b_size.hariri.js.br), size_of(b_size.react.js.br))
+
+    section pad 0 gap 8
+      column gap 3
+        h2 ar"تكتبها بالعربي لو تبي" en"It speaks Arabic too" size 1.75rem..2.5rem lead 1.3 balance
+        text ar"لكل كلمة في اللغة كلمة عربية بنفس المعنى. الملفين هذولي يطلعون نفس الناتج حرف بحرف." en"Every keyword has an Arabic twin with the same meaning. These two files compile to exactly the same bytes." muted
+      grid columns 1 gap 6 wide(columns 2)
+        markdown pair_ar
+        markdown pair_en
+
+    section pad 0 gap 5 pad bottom 12
+      h2 ar"ابدأ من جهازك" en"Start on your own machine" size 1.75rem..2.5rem lead 1.3
+      text ar"ثلاث أوامر وموقعك شغّال قدامك، ويتحدّث كل ما حفظت الملف." en"Three commands and your site is running. It updates every time you save."
+      markdown "```sh\nhariri new my-site\ncd my-site\nhariri dev\n```"
+      row gap 4
+        link ar"خطوات التركيب" en"How to install" to /start
+        link ar"تعلّمها من الصفر" en"Learn it from zero" to /learn

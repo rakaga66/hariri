@@ -1,0 +1,137 @@
+{
+ "size": {
+  "hariri": {
+   "files": 1,
+   "lines": 35,
+   "bytes": 843,
+   "js": {
+    "raw": 27722,
+    "br": 10652
+   },
+   "css": {
+    "raw": 5136,
+    "br": 1599
+   },
+   "packages": 0,
+   "installed": 850050
+  },
+  "react": {
+   "files": 4,
+   "lines": 252,
+   "bytes": 6837,
+   "js": {
+    "raw": 225338,
+    "br": 60147
+   },
+   "css": {
+    "raw": 1143,
+    "br": 476
+   },
+   "packages": 70,
+   "installed": 22460537
+  }
+ },
+ "machine": {
+  "cpu": "Intel(R) Core(TM) i5-14400F",
+  "memory": 16,
+  "system": "Windows 10.0.26300",
+  "node": "v24.21.0"
+ },
+ "versions": {
+  "react": "19.3.1",
+  "react-dom": "19.3.1",
+  "express": "5.3.0",
+  "esbuild": "0.28.2"
+ },
+ "when": "2026-12-24",
+ "build": {
+  "hariri": 230.7,
+  "react": 202.9,
+  "runs": 9
+ },
+ "rows": {
+  "rows": 1000,
+  "samples": 30,
+  "hariri": {
+   "create": 33,
+   "replace": 37.9,
+   "update": 12.7,
+   "swap": 3.4,
+   "choose": 0.7,
+   "remove": 3.1,
+   "clear": 3.5,
+   "heap": 2.4,
+   "js": {
+    "raw": 21797,
+    "br": 8466
+   }
+  },
+  "react": {
+   "create": 29.2,
+   "replace": 34.7,
+   "update": 13.5,
+   "swap": 31.1,
+   "choose": 0.7,
+   "remove": 3.2,
+   "clear": 4.8,
+   "heap": 3.4,
+   "js": {
+    "raw": 224726,
+    "br": 59959
+   }
+  }
+ },
+ "server": {
+  "rows": 100,
+  "connections": 32,
+  "hariri": {
+   "rps": 4884,
+   "p50": 6.02,
+   "p99": 11.25,
+   "bytes": 9257,
+   "bad": 0,
+   "idle": 69.6,
+   "busy": 223.5,
+   "spread": [
+    4012,
+    5075
+   ]
+  },
+  "react": {
+   "rps": 3612,
+   "p50": 7.97,
+   "p99": 16.02,
+   "bytes": 9257,
+   "bad": 0,
+   "idle": 69,
+   "busy": 195.5,
+   "spread": [
+    3390,
+    4117
+   ]
+  },
+  "page": {
+   "rps": 1122,
+   "p50": 27.77,
+   "bytes": 29089,
+   "bad": 0
+  }
+ },
+ "page": {
+  "network": "1.6 Mbps, 150 ms",
+  "cpu": "4x slower",
+  "runs": 6,
+  "hariri": {
+   "fcp": 528,
+   "seen": 236,
+   "live": 562,
+   "bytes": 15774
+  },
+  "react": {
+   "fcp": 876,
+   "seen": 1134,
+   "live": 1134,
+   "bytes": 70947
+  }
+ }
+}

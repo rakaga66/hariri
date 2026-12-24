@@ -1,0 +1,243 @@
+app "Data"
+  currency SAR
+
+secret TOKEN from "HARIRI_TEST_TOKEN"
+
+use js "./lib/tools.js"
+  server fn slugger(text) text
+  client fn shape(int) text
+  fn double(int) int
+
+store User
+  email email unique
+  password password
+  name text 1..40
+  role member | editor | admin = member
+  login by email
+  read when it == me or me.role == admin
+  change name when it == me
+  change role when me.role == admin
+
+store Post
+  title text 1..80
+  body text = ""
+  author User = me
+  likes int 0.. = 0
+  tags list text = []
+  open flag = no
+  price money 0.. = 0
+  at time = now
+  secretnote text? = none
+  read when open or author == me
+  read secretnote when author == me
+  create when me.role == editor or me.role == admin
+  change, delete when author == me
+
+store Comment
+  post Post
+  by User? = me
+  words text 1..200
+  read when post.open
+  create when me and post.open
+  delete when by == me
+
+fn publish(p Post)
+  expect_mine(p)
+  p.open = yes
+
+fn expect_mine(p Post)
+  if p.author != me
+    fail "Not yours"
+
+trusted fn like(p Post) needs me
+  p.likes += 1
+
+server fn token_length() int = TOKEN.length
+
+server fn slug_of(t text) text = slugger(t)
+
+trusted fn stats() {posts int, total money} needs everyone
+  return {posts: Post.count, total: Post.sum(.price)}
+
+api GET /api/posts(q text = "")
+  return (Post where title.has(q) by title).map(p => {title: p.title, likes: p.likes})
+
+api GET /api/posts/{id}
+  let p = Post(id) else fail "No such post"
+  return {title: p.title}
+
+api POST /api/echo(name text 1..10, n int = 1)
+  return {hello: name, n: n}
+
+every 1h
+  for p in Post where likes > 1000
+    delete p
+
+page /
+  title "Data"
+  var q = ""
+  var many = 5
+  let found = Post where title.has(q) by at desc limit many
+  let total = Post.count
+  text "{total} posts"
+  field q "Search"
+  for p in found
+    card
+      text "{p.title} by {p.author?.name ?? "someone"} for {p.price}"
+      text "{p.likes} likes"
+      text "note: {p.secretnote ?? "hidden"}"
+      button "Like {p.title}" -> like(p)
+      if p.author == me
+        button "Open {p.title}" -> publish(p)
+      for c in Comment where post == p by id
+        text "- {c.words}"
+  else
+    text "Nothing"
+  button "More" -> many += 5
+  let s = stats()
+  text "Sum {s.total}"
+  text "Slug {slug_of("Hello There")}"
+  text "Twice {double(4)}"
+
+page /post/{id}
+  let post = Post(id) else missing
+  title post.title
+  h1 post.title
+  if post.author == me
+    text "Yours"
+
+trusted fn seed_user(name text, role User.role) User
+  return add User {email: "{name}@x.co", password: "password-1", name: name, role: role}
+
+test "who may do what"
+  let ed = seed_user("ed", editor)
+  let mem = seed_user("mem", member)
+  as mem
+    expect add Post {title: "x"} fails "allowed"
+  as ed
+    let p = add Post {title: "First", price: money(10), secretnote: "shh"}
+    expect p.likes == 0
+    expect p.author?.name == "ed"
+    expect p.secretnote == "shh"
+  as mem
+    expect Post.count == 0
+    expect Post.first == none
+  as none
+    expect Post.count == 0
+  let post = Post.first ?? add Post {title: "none"}
+  as ed
+    publish(post)
+  as mem
+    expect Post.count == 1
+    let p = Post.first
+    expect p?.secretnote == none
+    expect p?.author?.name == none
+    if p
+      expect publish(p) fails "Not yours"
+      expect set_title(p, "Hacked") fails "allowed"
+
+test "permission errors reach the caller"
+  let ed = seed_user("ed", editor)
+  let mem = seed_user("mem", member)
+  var id = ""
+  as ed
+    let p = add Post {title: "Mine", open: yes}
+    id = p.id
+  as mem
+    let p = Post(id)
+    if p
+      expect set_title(p, "Stolen") fails "allowed"
+      expect drop_it(p) fails "allowed"
+      like(p)
+      expect Post(id)?.likes == 1
+  as none
+    let p = Post(id)
+    if p
+      expect like(p) fails "sign in"
+
+test "queries"
+  let ed = seed_user("ed", editor)
+  as ed
+    for i in 1..12
+      add Post {title: "P{i}", price: money(i), likes: i, tags: ["t{i mod 3}"], open: yes}
+    expect Post.count == 12
+    expect (Post where likes > 10).count == 2
+    expect (Post where likes > 3 and likes <= 6 by likes desc).map(.likes) == [6, 5, 4]
+    expect (Post by likes limit 2 skip 3).map(.likes) == [4, 5]
+    expect Post.sum(.price) == money(78)
+    expect (Post where title in ["P1", "P2"]).count == 2
+    expect (Post where "t0" in tags).count == 4
+    expect (Post where author?.name == "ed").count == 12
+    expect (Post where title.starts("P1")).count == 4
+    expect (Post where not open).empty
+    expect Post.max(.likes) == 12
+    let p = (Post by at).first
+    if p
+      p.likes += 5
+      p.title = p.title + "!"
+      expect Post(p.id)?.title == "P1!"
+      p.tags.add("new")
+      expect Post(p.id)?.tags.count == 2
+      add Comment {post: p, words: "hi"}
+      expect drop_it(p) fails
+
+test "live page and search"
+  let ed = seed_user("ed", editor)
+  as ed
+    let p = visit /
+    expect p.sees("Nothing")
+    add Post {title: "Apple", price: money(12.5), open: yes}
+    expect p.sees("1 posts")
+    expect p.sees("Apple by ed for")
+    expect p.sees("12.50")
+    add Post {title: "Banana"}
+    p.fill("Search", "ban")
+    expect p.sees("Banana")
+    expect not p.sees("Apple by")
+    p.click("Like Banana")
+    expect p.sees("1 likes")
+    expect p.sees("Slug hello_there")
+    expect p.sees("Twice 8")
+    add Post {title: "Plum", open: yes, secretnote: "s3cret"}
+    expect p.sees("note: s3cret") or p.sees("note: hidden")
+    p.fill("Search", "plu")
+    expect p.sees("note: s3cret")
+  let v = visit /
+  expect v.sees("2 posts")
+  expect v.sees("note: hidden")
+  expect not v.sees("s3cret")
+  expect v.sees("Apple by someone")
+
+test "limits are enforced"
+  let ed = seed_user("ed", editor)
+  as ed
+    let p = add Post {title: "A"}
+    expect set_likes(p, 0 - 5) fails "0 or more"
+    expect set_title(p, "") fails
+  expect seed_user("ed", member) fails "already"
+
+fn drop_it(p Post)
+  delete p
+
+fn set_likes(p Post, n int)
+  p.likes = n
+
+fn set_title(p Post, t text)
+  p.title = t
+
+test "secrets stay on the server"
+  expect token_length() == 9
+
+store Loose
+  extra json = none
+  read, create, change everyone
+
+test "a json field may hold nothing"
+  add Loose {}
+  add Loose {extra: none}
+  add Loose {extra: {a: 1}}
+  expect Loose.count == 3
+  expect (Loose where extra == none).count == 2
+  for l in Loose
+    l.extra = none
+  expect Loose.all(l => l.extra == none)

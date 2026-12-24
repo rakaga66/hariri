@@ -1,0 +1,33 @@
+{
+  "name": "hariri",
+  "version": "0.1.0",
+  "description": "Hariri: one small language for the whole website. Interface, style, server, database and rules in one file.",
+  "type": "module",
+  "bin": {
+    "hariri": "bin/hariri.js"
+  },
+  "exports": {
+    ".": "./src/compiler/index.js",
+    "./runtime": "./src/runtime/node.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "templates",
+    "examples",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/all.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rakaga66/hariri.git"
+  }
+}

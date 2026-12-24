@@ -1,0 +1,27 @@
+app "Table for tonight"
+
+store Booking
+  name text 2..40
+  seats int 1..8
+  create everyone
+
+trusted fn left() int needs everyone
+  return 40 - Booking.sum(.seats)
+
+trusted fn book(name text, seats int) needs everyone
+  if seats > left()
+    fail "Only {left()} seats are left"
+  add Booking {name: name, seats: seats}
+
+page /
+  title "Tonight"
+  var name = ""
+  var seats = 2
+  h1 "{left()} seats left tonight"
+  form
+    field name "Your name"
+    slider seats "People" within 1..8
+    button "Book {seats} seats" primary
+    on submit
+      book(name, seats)
+      notice "See you tonight" good

@@ -1,0 +1,40 @@
+app "Tasks"
+
+theme
+  brand #2456c9 dark #8fb0ff
+
+store Task
+  title text 1..80
+  done flag = no
+  at time = now
+  read, create, change, delete everyone
+
+api GET /api/tasks
+  return Task by at desc
+
+page /
+  title "Tasks"
+  var draft = ""
+  var shown = "All"
+  let tasks = Task by at desc
+  let left = tasks where not done
+  let list = match shown
+    "Open" => left
+    "Done" => tasks where done
+    _ => tasks
+
+  h1 "{left.count} left of {tasks.count}"
+  form
+    row items end tight
+      field draft "New task" grow
+      button "Add" primary
+    on submit
+      add Task {title: draft}
+      draft = ""
+  pick shown "Show" from ["All", "Open", "Done"]
+  for t in list
+    row between
+      check t.done t.title strike if t.done
+      button "Delete" quiet little spoken "Delete {t.title}" -> delete t
+  else
+    text "Nothing here" muted

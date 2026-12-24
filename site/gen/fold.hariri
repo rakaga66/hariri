@@ -1,0 +1,46 @@
+-- يولّده tools/site.mjs من site/samples/booking.hariri
+shape Bit
+  tint text
+  words text
+
+shape Row
+  n int
+  side text
+  used flag
+  bits list Bit
+
+let above list Row = [
+  Row(1, "server", no, [Bit("k", "app"), Bit("x", " "), Bit("s", ar"\"طاولة الليلة\"" en"\"Table for tonight\"")]),
+  Row(2, "server", no, []),
+  Row(3, "server", yes, [Bit("k", "store"), Bit("x", " "), Bit("t", "Booking")]),
+  Row(4, "server", yes, [Bit("x", "  name text "), Bit("n", "2..40")]),
+  Row(5, "server", yes, [Bit("x", "  seats int "), Bit("n", "1..8")]),
+  Row(6, "server", yes, [Bit("x", "  "), Bit("k", "create"), Bit("x", " "), Bit("k", "everyone")]),
+  Row(7, "server", no, []),
+  Row(8, "server", yes, [Bit("k", "trusted"), Bit("x", " "), Bit("k", "fn"), Bit("x", " left() int "), Bit("k", "needs"), Bit("x", " "), Bit("k", "everyone")]),
+  Row(9, "server", yes, [Bit("x", "  "), Bit("k", "return"), Bit("x", " "), Bit("n", "40"), Bit("x", " - "), Bit("t", "Booking"), Bit("x", ".sum(.seats)")]),
+  Row(10, "server", no, []),
+  Row(11, "server", yes, [Bit("k", "trusted"), Bit("x", " "), Bit("k", "fn"), Bit("x", " book(name text, seats int) "), Bit("k", "needs"), Bit("x", " "), Bit("k", "everyone")]),
+  Row(12, "server", yes, [Bit("x", "  "), Bit("k", "if"), Bit("x", " seats > left()")]),
+  Row(13, "server", yes, [Bit("x", "    "), Bit("k", "fail"), Bit("x", " "), Bit("s", ar"\"باقي \{left()} مقعد فقط\"" en"\"Only \{left()} seats are left\"")]),
+  Row(14, "server", yes, [Bit("x", "  "), Bit("k", "add"), Bit("x", " "), Bit("t", "Booking"), Bit("x", " \{name: name, seats: seats}")]),
+  Row(15, "server", no, [])
+]
+
+let below list Row = [
+  Row(16, "browser", yes, [Bit("k", "page"), Bit("x", " /")]),
+  Row(17, "browser", yes, [Bit("x", "  title "), Bit("s", ar"\"الليلة\"" en"\"Tonight\"")]),
+  Row(18, "browser", yes, [Bit("x", "  "), Bit("k", "var"), Bit("x", " name = "), Bit("s", "\"\"")]),
+  Row(19, "browser", yes, [Bit("x", "  "), Bit("k", "var"), Bit("x", " seats = "), Bit("n", "2")]),
+  Row(20, "both", yes, [Bit("x", "  h1 "), Bit("s", ar"\"باقي \{left()} مقعد الليلة\"" en"\"\{left()} seats left tonight\"")]),
+  Row(21, "browser", yes, [Bit("x", "  form")]),
+  Row(22, "browser", yes, [Bit("x", "    field name "), Bit("s", ar"\"اسمك\"" en"\"Your name\"")]),
+  Row(23, "browser", yes, [Bit("x", "    slider seats "), Bit("s", ar"\"عدد الأشخاص\"" en"\"People\""), Bit("x", " within "), Bit("n", "1..8")]),
+  Row(24, "browser", yes, [Bit("x", "    button "), Bit("s", ar"\"احجز \{seats}\"" en"\"Book \{seats} seats\""), Bit("x", " primary")]),
+  Row(25, "browser", yes, [Bit("x", "    "), Bit("k", "on"), Bit("x", " submit")]),
+  Row(26, "both", yes, [Bit("x", "      book(name, seats)")]),
+  Row(27, "browser", yes, [Bit("x", "      "), Bit("k", "notice"), Bit("x", " "), Bit("s", ar"\"نشوفك الليلة\"" en"\"See you tonight\""), Bit("x", " good")])
+]
+
+let sent = 9663
+let kept = 344

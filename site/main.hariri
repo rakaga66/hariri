@@ -1,0 +1,53 @@
+app ar"حريري" en"Hariri"
+  languages ar en
+  icon "/logo.svg"
+
+use Mark from "./parts"
+use "./home"
+use "./pages"
+use "./play"
+
+theme
+  brand #0a6b52 dark #5cc9a7
+  amber #c98a14 dark #e9b04a
+  paper #ffffff dark #101614
+  surface #f3f6f4 dark #18211d
+  ink #14201c dark #e8efeb
+  muted #52615a dark #9db0a7
+  line #d5deda dark #2b3833
+  radius 6px
+  font "Plex Arabic" from "/fonts/sans-arabic-400.woff2", "/fonts/sans-arabic-600.woff2", "/fonts/sans-arabic-700.woff2", "/fonts/sans-latin-400.woff2", "/fonts/sans-latin-600.woff2", "/fonts/sans-latin-700.woff2"
+  mono "Plex Mono" from "/fonts/mono-latin-400.woff2", "/fonts/mono-latin-500.woff2"
+
+layout
+  header edge bottom
+    row between items center gap 4 pad 3 4 wide(pad 3 10) width..76rem hcenter
+      link plain spoken ar"حريري، الصفحة الرئيسية" en"Hariri home" to /
+        row gap 2 items center tight
+          Mark
+          strong ar"حريري" en"Hariri" size 1.125rem
+      nav
+        row gap 1 5 size .9375rem
+          link ar"تعلّم" en"Learn" plain to /learn
+          link ar"المرجع" en"Reference" plain to /reference
+          link ar"الأمثلة" en"Examples" plain to /examples
+          link ar"المقارنة" en"Compare" plain to /compare
+          link ar"جرّب" en"Playground" plain to /play
+          link ar"English" en"العربية" plain muted to here(if lang == "ar" then "en" else "ar")
+  slot
+  footer edge top margin top 16
+    row between gap 8 pad 8 4 wide(pad 8 10) width..76rem hcenter size .9375rem
+      column gap 2
+        Mark
+        small ar"حريري 0.1، مفتوحة بترخيص MIT" en"Hariri 0.1, open under the MIT licence" muted
+      row gap 3 10 items start
+        column gap 2
+          link ar"الفكرة وراها" en"Why it exists" plain to /philosophy
+          link ar"البداية والتركيب" en"Install and start" plain to /start
+          link ar"التنزيل" en"Download" plain to /download
+        column gap 2
+          link ar"وصفات قصيرة" en"Recipes" plain to /recipes
+          link ar"الأفلام" en"Films" plain to /films
+          link ar"كل الكلمات والأوامر" en"Every word and command" plain to /api
+          link ar"كل رسائل الخطأ" en"Every error message" plain to /errors
+          link ar"خارطة الطريق" en"Roadmap" plain to /roadmap

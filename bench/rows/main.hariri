@@ -1,0 +1,38 @@
+app "Rows"
+
+let nouns = ["table", "chair", "house", "desk", "car", "phone", "book", "lamp"]
+let tints = ["red", "blue", "green", "black", "white", "brown"]
+
+shape Line
+  id int
+  label text
+
+var lines list Line = []
+var chosen = 0
+var next = 1
+
+fn make(from_id int, n int) list Line = (0..(n - 1)).map(i => Line(from_id + i, "{tints.at((from_id + i) * 7 mod 6)} {nouns.at((from_id + i) * 3 mod 8)}"))
+
+page /
+  title "Rows"
+  row
+    button "Create" id "create"
+      on click
+        lines = make(next, 1000)
+        next += 1000
+    button "Update" id "update" -> lines = lines.map(l => if l.id mod 10 == 1 then {...l, label: l.label + " !!!"} else l)
+    button "Swap" id "swap"
+      on click
+        let a = lines.at(1)
+        let b = lines.at(998)
+        if a and b
+          lines = lines.map(l => if l.id == a.id then b else if l.id == b.id then a else l)
+    button "Clear" id "clear" -> lines = []
+  table
+    for l in lines
+      tr bg (if l.id == chosen then surface else clear)
+        td "{l.id}"
+        td
+          button l.label plain -> chosen = l.id
+        td
+          button "Remove" plain -> lines = lines.keep(x => x.id != l.id)

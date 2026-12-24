@@ -1,0 +1,233 @@
+--- Every page except the home page and the playground. None of them needs JavaScript
+use Doc, Head, chapters, doc_start, doc_philosophy, doc_roadmap, doc_recipes, doc_films, doc_reference, doc_api, doc_errors from "./gen/docs"
+use examples from "./gen/examples"
+use b_size, b_build, b_rows, b_server, b_page, b_machine, b_versions, b_when from "./gen/numbers"
+use File, files from "./gen/files"
+use Versus, size_of, unit from "./parts"
+
+look big_title = size 2rem..3rem lead 1.3 weight 700 balance
+look mid_title = size 1.5rem..2rem lead 1.35 balance
+
+--- A long text with its headings beside it
+view Reading(d Doc)
+  main width..76rem gap 8
+    slot
+    grid columns 1 gap 8 wide(columns 5 16 gap 14)
+      box phone(hide) wide(edge end pad end 6)
+        nav sticky 6 spoken ar"في هذي الصفحة" en"On this page" size .9375rem
+          column gap 2
+            for h in d.heads
+              link h.name plain muted to "#{h.id}"
+      article width..46rem gap 8 lead 1.85
+        h1 d.name big_title
+        fold ar"في هذي الصفحة" en"On this page" wide(hide)
+          column gap 2 pad top 2
+            for h in d.heads
+              link h.name plain to "#{h.id}"
+        markdown d.body
+
+page /start
+  title doc_start.name
+  description doc_start.about
+  Reading(doc_start)
+
+page /philosophy
+  title doc_philosophy.name
+  description doc_philosophy.about
+  Reading(doc_philosophy)
+
+page /roadmap
+  title doc_roadmap.name
+  description doc_roadmap.about
+  Reading(doc_roadmap)
+
+page /recipes
+  title doc_recipes.name
+  description doc_recipes.about
+  Reading(doc_recipes)
+
+page /films
+  title doc_films.name
+  description ar"اكتب فيديو بالكود: مشاهد وانتقالات وصوت وكابشن، وحوّل مقطع جاهز إلى كود تعدّله." en"Write a video as code: scenes, changes, sound and captions, and turn a finished clip into code you can change."
+  Reading(doc_films)
+
+page /reference
+  title doc_reference.name
+  description ar"كل شي في لغة حريري، قسم قسم ومع مثال لكل فكرة." en"Everything in the Hariri language, part by part, with an example for each idea."
+  Reading(doc_reference)
+
+page /api
+  title doc_api.name
+  description ar"كل كلمة ودالة وأمر وإعداد في حريري، بمعناها ومرادفها العربي." en"Every word, function, command and setting in Hariri, with its meaning and its Arabic twin."
+  Reading(doc_api)
+
+page /errors
+  title doc_errors.name
+  description ar"كل رسالة يقدر يقولها مترجم حريري، وكيف تنحل." en"Every message the Hariri compiler can give, and how to fix it."
+  Reading(doc_errors)
+
+page /learn
+  title ar"تعلّم حريري من الصفر" en"Learn Hariri from zero"
+  description ar"سبع فصول قصيرة تبدأ بصفحة فاضية وتنتهي بموقع فيه حسابات وبيانات واختبارات." en"Seven short chapters that begin with an empty page and end with a site that has accounts, data and tests."
+  main width..76rem gap 12
+    column gap 4 width..46rem
+      h1 ar"تعلّمها من الصفر" en"Learn it from zero" big_title
+      text ar"سبع فصول بالترتيب. تبدأ بصفحة فاضية، وتنتهي بموقع فيه بيانات وحسابات واختبارات. ما تحتاج تعرف لغة قبلها." en"Seven chapters, in order. You begin with an empty page and end with a site that has data, accounts and tests. You need no other language first." lead 1.85
+    list gap 0
+      for c, i in chapters
+        item edge top pad y 5
+          grid columns 1 gap 2 wide(columns 1 7 12 gap 6)
+            strong "{i + 1}" color brand size 1.25rem
+            link plain to /learn/{i + 1}
+              h2 c.name size 1.25rem
+            text c.about muted
+    column gap 3 width..46rem
+      h2 ar"بعد الفصول" en"After the chapters" mid_title
+      text ar"خذ وصفة جاهزة لشي محدد، أو افتح مثال كامل وعدّل عليه." en"Take a ready recipe for one thing, or open a whole example and change it."
+      row gap 5
+        link ar"وصفات قصيرة" en"Short recipes" to /recipes
+        link ar"الأفلام بالكود" en"Films as code" to /films
+        link ar"عشر مشاريع كاملة" en"Ten complete projects" to /examples
+
+page /learn/{n int} for [1, 2, 3, 4, 5, 6, 7]
+  let c = chapters.at(n - 1) else missing
+  title c.name
+  description c.about
+  Reading(c)
+    row gap 2 size .9375rem
+      link ar"كل الفصول" en"All chapters" to /learn
+      text ar"الفصل {n} من {chapters.count}" en"Chapter {n} of {chapters.count}" muted
+  section width..76rem pad 0 4 wide(pad 0 10)
+    row between edge top pad top 5 gap 4
+      if n > 1
+        link ar"الفصل اللي قبله" en"The chapter before" to /learn/{n - 1}
+      else
+        link ar"التركيب" en"Installing" to /start
+      if n < chapters.count
+        link ar"الفصل {n + 1}: {chapters.at(n)?.name ?? ""}" en"Chapter {n + 1}: {chapters.at(n)?.name ?? ""}" to /learn/{n + 1}
+      else
+        link ar"وصفات قصيرة" en"Short recipes" to /recipes
+
+page /examples
+  title ar"أمثلة كاملة" en"Complete examples"
+  description ar"مشاريع مكتوبة بحريري، تفتحها في المتصفح وتعدّل عليها." en"Projects written in Hariri that you open in the browser and change."
+  main width..76rem gap 10
+    column gap 4 width..46rem
+      h1 ar"أمثلة كاملة" en"Complete examples" big_title
+      text ar"كل واحد برنامج في ملف واحد. افتحه في المتصفح وغيّر فيه، أو ابدأ منه على جهازك." en"Each is one program in one file. Open it in the browser and change it, or start from it on your machine." lead 1.85
+    grid columns 1 gap 10 8 wide(columns 2)
+      for e in examples
+        article gap 3
+          link plain spoken ar"افتح {e.name}" en"Open {e.name}" to "/play?example={e.id}"
+            image "/shots/{e.id}.webp" alt e.shown width 960px height 600px ratio 1.6 cover border radius 6px
+          row between items baseline gap 3
+            link plain to "/play?example={e.id}"
+              h2 e.name size 1.25rem
+            small ar"{e.lines} سطر" en"{e.lines} lines" muted
+          text e.about muted
+          if not e.start.empty
+            code "hariri new my-app --from {e.start}" size .8125rem ltr
+
+--- One line of a table of two measurements. A difference under 10% is not a win for either
+view Pair(words text, ours num, theirs num, ours_text text, theirs_text text, more flag = no)
+  let near = min(ours, theirs) >= max(ours, theirs) * 0.9
+  let win = if more then ours > theirs else ours < theirs
+  tr
+    th words align start weight 400
+    td ours_text weight (if win and not near then 700 else 400) nowrap
+    td theirs_text weight (if win or near then 400 else 700) nowrap
+
+view Scores(words text)
+  box scroll x
+    table spoken words
+      tr
+        th words align start
+        th "Hariri" align start width 8rem
+        th "React" align start width 8rem
+      slot
+
+fn ms(n num) text = unit(n, "ms")
+
+page /compare
+  title ar"المقارنة بالأرقام" en"The comparison in numbers"
+  description ar"نفس التطبيق مكتوب بحريري وبـ React وExpress، مقاسين على نفس الجهاز. اللي كسبناه واللي خسرناه." en"The same app in Hariri and in React with Express, measured on the same machine. What we win and what we lose."
+  main width..60rem gap 16
+    column gap 4 width..46rem
+      h1 ar"المقارنة بالأرقام" en"The comparison in numbers" big_title
+      text ar"كتبنا تطبيق المهام نفسه مرتين: صفحة، وقاعدة بيانات SQLite، وتحديث مباشر بين النوافذ. مرة بحريري، ومرة بـ React وExpress وesbuild. الرقم العريض هو الأفضل، ولو الفرق أقل من 10% ما فيه رقم عريض." en"We wrote the same task app twice: a page, an SQLite database, and live updates between windows. Once in Hariri, once in React with Express and esbuild. The bold number is the better one. When they are less than 10% apart, neither is bold." lead 1.85
+      text ar"انقاس يوم {b_when} على {b_machine.cpu} وNode {b_machine.node}. كود التطبيقين وأداة القياس في مجلد bench، وتقدر تعيده بنفسك. هذا تطبيق واحد صغير، فلا تعمم أرقامه على كل مشروع." en"Measured on {b_when} on {b_machine.cpu} with Node {b_machine.node}. Both apps and the measuring script are in the bench folder, so you can repeat it. This is one small app, so do not read its numbers as true for every project." muted size .9375rem
+
+    column gap 5
+      h2 ar"وش تكتب ووش ينزل للزائر" en"What you write and what the visitor downloads" mid_title
+      Scores(ar"الحجم" en"Size")
+        Pair(ar"سطور الكود" en"Lines of code", b_size.hariri.lines, b_size.react.lines, "{b_size.hariri.lines}", "{b_size.react.lines}")
+        Pair(ar"عدد الملفات" en"Files", b_size.hariri.files, b_size.react.files, "{b_size.hariri.files}", "{b_size.react.files}")
+        Pair(ar"JavaScript بعد الضغط" en"JavaScript, compressed", b_size.hariri.js.br, b_size.react.js.br, size_of(b_size.hariri.js.br), size_of(b_size.react.js.br))
+        Pair(ar"CSS بعد الضغط" en"CSS, compressed", b_size.hariri.css.br, b_size.react.css.br, size_of(b_size.hariri.css.br), size_of(b_size.react.css.br))
+        Pair(ar"حزم من الإنترنت" en"Packages from the internet", b_size.hariri.packages, b_size.react.packages, "{b_size.hariri.packages}", "{b_size.react.packages}")
+        Pair(ar"مساحة الأدوات على القرص" en"Tools on disk", b_size.hariri.installed, b_size.react.installed, size_of(b_size.hariri.installed), size_of(b_size.react.installed))
+      text ar"ملف CSS عندنا أكبر، لأن حريري ترسل معه شكل جاهز للأزرار والخانات والوضع الداكن. نسخة React شكلها أبسط." en"Our CSS is larger because Hariri sends a finished look for buttons, fields and dark mode with it. The React version looks plainer." muted
+
+    column gap 5
+      h2 ar"جوال بطيء" en"A slow phone" mid_title
+      Scores(ar"شبكة 1.6 ميقابت ومعالج أبطأ 4 مرات" en"1.6 Mbps and a processor 4 times slower")
+        Pair(ar"أول شي يظهر" en"First thing on screen", b_page.hariri.fcp, b_page.react.fcp, ms(b_page.hariri.fcp), ms(b_page.react.fcp))
+        Pair(ar"القائمة ظاهرة وتستجيب" en"The list is there and answers", b_page.hariri.live, b_page.react.live, ms(b_page.hariri.live), ms(b_page.react.live))
+        Pair(ar"كل اللي نزل" en"Everything downloaded", b_page.hariri.bytes, b_page.react.bytes, size_of(b_page.hariri.bytes), size_of(b_page.react.bytes))
+      text ar"ملفات النسختين تنرسل مضغوطة بـ brotli. Express ما يضغط من نفسه، فأضفنا له ملف compress.js عشان تكون المقارنة عادلة، وما حسبناه في سطور كوده. الباقي من الفرق أغلبه إن حريري ترسل الصفحة جاهزة من الخادم. تقدر تسوي نفس الشي بـ React مع أدوات مثل Next.js، وما قسناه." en"Both versions send their files compressed with brotli. Express does not do that by itself, so we gave it a small compress.js to keep this fair, and did not count it in its lines of code. Most of what is left is because Hariri sends the page ready from the server. React can do that too with tools such as Next.js, which we did not measure." muted
+
+    column gap 5
+      h2 ar"جدول فيه {b_rows.rows} صف" en"A table of {b_rows.rows} rows" mid_title
+      Scores(ar"وقت المتصفح" en"Time in the browser")
+        Pair(ar"إنشاء الصفوف" en"Create the rows", b_rows.hariri.create, b_rows.react.create, ms(b_rows.hariri.create), ms(b_rows.react.create))
+        Pair(ar"تبديلها كلها" en"Replace them all", b_rows.hariri.replace, b_rows.react.replace, ms(b_rows.hariri.replace), ms(b_rows.react.replace))
+        Pair(ar"تعديل واحد من كل عشرة" en"Change every tenth", b_rows.hariri.update, b_rows.react.update, ms(b_rows.hariri.update), ms(b_rows.react.update))
+        Pair(ar"تبديل مكان صفين" en"Swap two rows", b_rows.hariri.swap, b_rows.react.swap, ms(b_rows.hariri.swap), ms(b_rows.react.swap))
+        Pair(ar"حذف صف" en"Remove one", b_rows.hariri.remove, b_rows.react.remove, ms(b_rows.hariri.remove), ms(b_rows.react.remove))
+        Pair(ar"تفريغ الجدول" en"Clear the table", b_rows.hariri.clear, b_rows.react.clear, ms(b_rows.hariri.clear), ms(b_rows.react.clear))
+        Pair(ar"الذاكرة المستخدمة" en"Memory in use", b_rows.hariri.heap, b_rows.react.heap, unit(b_rows.hariri.heap, "MB"), unit(b_rows.react.heap, "MB"))
+      text ar"React أسرع في إنشاء جدول كبير من الصفر. حريري أسرع بكثير في تبديل مكان صفين. التعديل والحذف متقاربين." en"React is faster at creating a large table from nothing. Hariri is much faster at swapping two rows. Changing and removing rows are about the same." muted
+
+    column gap 5
+      h2 ar"الخادم" en"The server" mid_title
+      Scores(ar"{b_server.connections} اتصال في نفس الوقت" en"{b_server.connections} connections at once")
+        Pair(ar"طلبات API في الثانية" en"API requests a second", b_server.hariri.rps, b_server.react.rps, "{b_server.hariri.rps}", "{b_server.react.rps}", more: yes)
+        Pair(ar"زمن الطلب المتوسط" en"A typical request", b_server.hariri.p50, b_server.react.p50, ms(b_server.hariri.p50), ms(b_server.react.p50))
+        Pair(ar"أبطأ 1% من الطلبات" en"The slowest 1% of requests", b_server.hariri.p99, b_server.react.p99, ms(b_server.hariri.p99), ms(b_server.react.p99))
+        Pair(ar"الذاكرة وهو فاضي" en"Memory when idle", b_server.hariri.idle, b_server.react.idle, unit(b_server.hariri.idle, "MB"), unit(b_server.react.idle, "MB"))
+        Pair(ar"الذاكرة تحت الضغط" en"Memory when busy", b_server.hariri.busy, b_server.react.busy, unit(b_server.hariri.busy, "MB"), unit(b_server.react.busy, "MB"))
+        Pair(ar"بناء المشروع" en"Building the project", b_build.hariri, b_build.react, ms(b_build.hariri), ms(b_build.react))
+      text ar"أرقام الخادم متقاربة، وتتغير من تشغيل لتشغيل: بين {b_server.hariri.spread.first ?? 0} و{b_server.hariri.spread.last ?? 0} لحريري، وبين {b_server.react.spread.first ?? 0} و{b_server.react.spread.last ?? 0} لـ Express. لا تبني قرارك عليها." en"The server numbers are close and change from run to run: between {b_server.hariri.spread.first ?? 0} and {b_server.hariri.spread.last ?? 0} for Hariri, and {b_server.react.spread.first ?? 0} and {b_server.react.spread.last ?? 0} for Express. Do not decide by them." muted
+
+    column gap 5
+      h2 ar"الكودين" en"Both programs" mid_title
+      text ar"نسخة حريري كاملة:" en"All of the Hariri version:"
+      markdown "```hariri\n{include("../bench/hariri/main.hariri")}\n```"
+      text ar"ونسخة React وExpress. افتح أي ملف:" en"And the React and Express version. Open any file:"
+      fold "server.js"
+        markdown "```js\n{include("../bench/react/server.js")}\n```"
+      fold "App.jsx"
+        markdown "```jsx\n{include("../bench/react/App.jsx")}\n```"
+      fold "style.css"
+        markdown "```css\n{include("../bench/react/style.css")}\n```"
+      small ar"النسخ: React {b_versions.react}، وExpress {b_versions.express}، وesbuild {b_versions.esbuild}. ما قسنا Vue ولا Svelte ولا Next.js، فما نقول عنها شي." en"Versions: React {b_versions.react}, Express {b_versions.express}, esbuild {b_versions.esbuild}. We did not measure Vue, Svelte or Next.js, so we say nothing about them." muted
+
+page /download
+  title ar"التنزيل" en"Download"
+  description ar"حريري لويندوز، وإضافة المحرر، وكل الكود المصدري." en"Hariri for Windows, the editor extension, and all of the source."
+  main width..60rem gap 12
+    column gap 4 width..46rem
+      h1 ar"التنزيل" en"Download" big_title
+      text ar"ملف واحد فيه كل شي: اللغة بكودها المصدري، والمثبّت، وإضافة المحرر، والأمثلة، والتوثيق. يحتاج Node.js 24 أو أحدث." en"One file with everything: the language with its source, the installer, the editor extension, the examples and the documentation. It needs Node.js 24 or newer." lead 1.85
+    list gap 0
+      for f in files
+        item edge top pad y 5 gap 2
+          row between items baseline gap 4
+            link f.name to f.address download f.name weight 600 ltr
+            small size_of(f.size) muted
+          text f.about
+          small "SHA-256 {f.sum}" mono muted size .75rem ltr
+    column gap 3 width..46rem
+      h2 ar"بعد ما ينزل" en"When you have it" mid_title
+      text ar"فك الضغط، وشغّل install.ps1. الخطوات بالتفصيل في صفحة التركيب." en"Unpack it and run install.ps1. The installing page has every step."
+      link ar"خطوات التركيب" en"How to install" to /start

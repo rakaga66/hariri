@@ -1,0 +1,180 @@
+app "Views"
+
+use Panel, Counter, shout from "./lib/ui"
+use Counter as Stepper from "./lib/ui"
+
+theme
+  brand #0a6b52 dark #55d6b0
+  radius 10px
+
+look boxed = pad 4 border radius 3
+look loud = bold color bad
+
+motion wiggle
+  from rotate 0
+  50% rotate 4
+  to rotate 0
+
+kind Tab = first | second | third
+
+view Tabs(var tab Tab)
+  row
+    for t in Tab.all
+      button t.label quiet bold if t == tab -> tab = t
+
+view Pick(items list text, onpick fn(text))
+  for i in items
+    button i -> onpick(i)
+
+page /
+  title "Views"
+  description "Everything a view can do"
+  var n = 1
+  var name = ""
+  var ok = no
+  var tab = Tab.first
+  var log list text = []
+  var open = no
+  var vol = 5
+  let double = n * 2
+  let long = name.length > 3
+  h1 "Hello {shout("hi")}" enter rise
+  Panel("Counter", bad)
+    Counter(n)
+    Stepper(n, step: 10)
+    text "double {double}"
+  text if long then "long name" else "short name"
+  field name "Name" hint "Your name"
+  check ok "Agree"
+  toggle open "Open it"
+  slider vol "Volume" within 0..10
+  if ok and n > 2
+    text "both" loud
+  else if ok
+    text "only ok"
+  else
+    text "neither"
+  Tabs(tab)
+  match tab
+    first => text "one"
+    second => text "two"
+    _ => text "three"
+  Pick(["x", "y"], v => log.add(v))
+  for entry, i in log
+    text "{i + 1}. {entry}" boxed
+  else
+    text "log empty"
+  on change of n
+    log.add("n is {n}")
+  button "Reset"
+    on click
+      log.clear()
+      n = 0
+  button "Say" -> notice "Said {name}" good
+  button "Where" -> go /about?from=home
+  link "About" to /about
+  dialog open "Settings"
+    text "Inside dialog"
+    button "Close" -> open = no
+  fold "More"
+    text "Folded"
+  box width 20rem..60rem pad x 2 pad y 3 bg surface phone(pad 1) wide(pad 6) hover(bg paper) reveal fade
+    text "styled" size 1.2rem..2rem weight 600 loop wiggle 2s
+  progress vol 10 spoken "Volume level"
+
+page /about
+  title "About"
+  text "About page"
+  link "Item 7" to /item/7
+  link "Home" to /
+
+page /item/{id int}
+  title "Item {id}"
+  text "Item number {id + 1}"
+  text "at {route}"
+
+page /big/{name}
+  let found = [{key: "a", v: 1}].find(x => x.key == name) else missing
+  title found.key
+  text "Found {found.v}"
+
+layout
+  header
+    nav
+      link "Top" to /
+  main
+    slot
+  footer
+    text "Foot"
+
+test "state, views, slots and bindings"
+  let p = visit /
+  expect p.sees("Hello HI!")
+  expect p.sees("double 2")
+  p.click("More")
+  expect p.sees("double 4")
+  expect p.sees("1. n is 2")
+  p.fill("Name", "Abdullah")
+  expect p.sees("long name")
+  expect p.sees("neither")
+  p.check("Agree")
+  expect p.sees("only ok")
+  p.click("More")
+  expect p.sees("both")
+  p.click("Second")
+  expect p.sees("two")
+  p.click("Third")
+  expect p.sees("three")
+  p.click("Reset")
+  p.click("y")
+  expect p.sees("y")
+  p.click("Say")
+  expect p.sees("Said Abdullah")
+  expect not p.sees("Inside dialog")
+  p.check("Open it")
+  expect p.sees("Inside dialog")
+  p.click("Close")
+  expect not p.sees("Inside dialog")
+
+test "routes"
+  let p = visit /
+  p.click("About")
+  expect p.path == "/about"
+  expect p.title == "About"
+  p.click("Item 7")
+  expect p.sees("Item number 8")
+  p.go("/big/a")
+  expect p.sees("Found 1")
+  p.go("/big/zzz")
+  expect p.status == 404
+  p.go("/item/abc")
+  expect p.status == 404
+  p.go("/nowhere")
+  expect p.status == 404
+  expect p.sees("Foot")
+
+kind Figure = round(r int) | flat(w int, h int)
+
+page /shapes
+  title "Shapes"
+  var f Figure = round(1)
+  match f
+    round(r) if r > 50 => text "huge {r}"
+    round(r) => text "radius {r}"
+    flat(w, h) => text "size {w} by {h}"
+  button "Grow" -> f = round(7)
+  button "Huge" -> f = round(70)
+  button "Flat" -> f = flat(2, 3)
+  button "Wider" -> f = flat(9, 3)
+
+test "a value inside a match stays up to date"
+  let p = visit /shapes
+  expect p.sees("radius 1")
+  p.click("Grow")
+  expect p.sees("radius 7")
+  p.click("Huge")
+  expect p.sees("huge 70")
+  p.click("Flat")
+  expect p.sees("size 2 by 3")
+  p.click("Wider")
+  expect p.sees("size 9 by 3")

@@ -1,0 +1,220 @@
+-- A print shop. The posters are drawn by code, the cart stays in the browser, and prices are always worked out on the server
+app ar"مرسم" en"Marsam"
+  languages ar en
+  currency SAR
+
+theme
+  brand #1f4e79 dark #8fc1ee
+  radius 2px
+
+kind Pattern = arcs | tiles | waves
+
+store Print
+  code text unique
+  ar_name text
+  en_name text
+  pattern Pattern
+  tint color
+  price money 0..
+  stock int 0..
+  read everyone
+
+store Order
+  name text 1..60
+  phone text 9..15
+  lines list Line
+  total money
+  at time = now
+
+shape Line
+  name text
+  qty int
+  price money
+
+var cart map int = {} saved
+
+fn name_of(p Print) text = if lang == "ar" then p.ar_name else p.en_name
+
+trusted fn place(items map int, name text 1..60, phone text 9..15) text needs everyone
+  var lines list Line = []
+  var total = money(0)
+  for code in items.keys
+    let qty = items.get(code) ?? 0
+    let p = Print.find(p => p.code == code) else fail ar"لوحة غير موجودة" en"No such print"
+    if qty < 1 or qty > p.stock
+      fail ar"المتوفر من {p.ar_name}: {p.stock}" en"Only {p.stock} left of {p.en_name}"
+    p.stock -= qty
+    lines.add(Line(name_of(p), qty, p.price))
+    total += p.price * qty
+  if lines.empty
+    fail ar"السلة فاضية" en"The cart is empty"
+  return (add Order {name: name, phone: phone, lines: lines, total: total}).id
+
+trusted fn receipt(id text) {name text, lines list Line, total money}? needs everyone
+  let o = Order(id)
+  return if o then {name: o.name, lines: o.lines, total: o.total} else none
+
+trusted fn stock_up()
+  add Print {code: "arcs-1", ar_name: "أقواس الدرعية", en_name: "Diriyah arches", pattern: arcs, tint: #a4552f, price: money(120), stock: 6}
+  add Print {code: "tiles-1", ar_name: "بلاط أزرق", en_name: "Blue tiles", pattern: tiles, tint: #1f6f8b, price: money(95), stock: 12}
+  add Print {code: "waves-1", ar_name: "نفود", en_name: "Dunes", pattern: waves, tint: #c98a2b, price: money(140), stock: 3}
+  add Print {code: "arcs-2", ar_name: "رواق", en_name: "Colonnade", pattern: arcs, tint: #38624a, price: money(120), stock: 8}
+  add Print {code: "waves-2", ar_name: "بحر جدة", en_name: "Jeddah sea", pattern: waves, tint: #2c5aa0, price: money(140), stock: 0}
+  add Print {code: "tiles-2", ar_name: "بلاط أحمر", en_name: "Red tiles", pattern: tiles, tint: #9c3541, price: money(95), stock: 9}
+
+seed
+  stock_up()
+
+view Poster(p Print)
+  svg viewbox "0 0 300 380" width 100% decorative
+    rect w 300 h 380 fill #f3eee3
+    match p.pattern
+      arcs =>
+        for i in 0..2
+          for j in 0..2
+            path d "M{30 + i * 85} {130 + j * 110}v-50a35 35 0 0 1 70 0v50z" fill p.tint opacity (0.45 + ((i + j) mod 3) * 0.27)
+      tiles =>
+        for i in 0..4
+          for j in 0..5
+            rect x (25 + i * 52) y (35 + j * 52) w 42 h 42 rx (if (i + j) mod 2 == 0 then 21 else 0) fill p.tint opacity (0.4 + ((i * 2 + j) mod 4) * 0.2)
+      waves =>
+        for i in 0..6
+          path d "M0 {120 + i * 38}C70 {60 + i * 40} 130 {170 + i * 30} 300 {90 + i * 42}V380H0z" fill p.tint opacity 0.24
+
+view Count(var n int, top int, what text)
+  row gap 1 items center tight
+    button "−" quiet spoken ar"أقل {what}" en"Less {what}" disabled if n <= 0 -> n -= 1
+    text "{n}" width 1.5rem align center live
+    button "+" quiet spoken ar"أكثر {what}" en"More {what}" disabled if n >= top -> n += 1
+
+layout
+  header edge bottom
+    row between width..72rem hcenter pad x 5 pad y 4
+      link to / plain
+        strong ar"مرسم" en"Marsam" size 1.35rem
+      nav
+        row gap 5
+          link ar"السلة ({cart.values.sum()})" en"Cart ({cart.values.sum()})" to /cart
+          button ar"English" en"العربية" quiet -> lang = if lang == "ar" then "en" else "ar"
+  main width..72rem hcenter pad x 5 pad y 8
+    slot
+
+page /
+  title ar"لوحات مطبوعة" en"Art prints"
+  description ar"لوحات هندسية مطبوعة، تنرسم بالكود" en"Geometric art prints, drawn by code"
+  column gap 8
+    h1 ar"لوحات للجدار، مرسومة بالكود" en"Prints for your wall, drawn by code" width..32rem
+    grid min 15rem gap 8
+      for p in Print by ar_name
+        article
+          column gap 3
+            link to /print/{p.code}
+              Poster(p)
+              span name_of(p) bold
+            row between
+              text p.price.format
+              if p.stock == 0
+                text ar"نفدت" en"Sold out" muted
+              else if cart.has(p.code)
+                link ar"في السلة" en"In the cart" to /cart
+              else
+                button ar"أضف للسلة" en"Add to cart" spoken ar"أضف {p.ar_name} للسلة" en"Add {p.en_name} to cart" -> cart.set(p.code, 1)
+
+page /print/{which}
+  let p = (Print where code == which).first else missing
+  title name_of(p)
+  grid columns 1 1 gap 10 phone(columns 1)
+    Poster(p)
+    column gap 5
+      h1 name_of(p)
+      text p.price.format size 1.5rem
+      text (if p.stock > 0 then ar"المتوفر {p.stock}" en"{p.stock} in stock" else ar"نفدت" en"Sold out") muted
+      if p.stock > 0
+        button ar"أضف للسلة" en"Add to cart" primary big self start
+          on click
+            cart.set(p.code, min((cart.get(p.code) ?? 0) + 1, p.stock))
+            go /cart
+
+page /cart
+  title ar"السلة" en"Cart"
+  var name = ""
+  var phone = ""
+  let items = Print where cart.has(it.code)
+  let total = items.sum(p => p.price * (cart.get(p.code) ?? 0))
+  column gap 8 width..44rem
+    h1 ar"السلة" en"Cart"
+    if items.empty
+      text ar"السلة فاضية." en"Your cart is empty."
+      link ar"شوف اللوحات" en"See the prints" to /
+    else
+      list plain
+        for p in items
+          item
+            row between items center pad y 3 edge bottom
+              row gap 4 items center
+                box width 4rem
+                  Poster(p)
+                column gap 0
+                  strong name_of(p)
+                  text p.price.format muted
+              row gap 4 items center
+                button "−" quiet spoken ar"أقل {p.ar_name}" en"Less {p.en_name}"
+                  on click
+                    let left = (cart.get(p.code) ?? 1) - 1
+                    if left > 0
+                      cart.set(p.code, left)
+                    else
+                      cart.remove(p.code)
+                text "{cart.get(p.code) ?? 0}" live
+                button "+" quiet spoken ar"أكثر {p.ar_name}" en"More {p.en_name}" disabled if (cart.get(p.code) ?? 0) >= p.stock -> cart.set(p.code, (cart.get(p.code) ?? 0) + 1)
+      row between
+        strong ar"المجموع" en"Total"
+        strong total.format size 1.35rem
+      form
+        field name ar"الاسم" en"Name"
+        field phone ar"الجوال" en"Mobile" hint "05xxxxxxxx"
+        button ar"أرسل الطلب" en"Place the order" primary big
+        on submit
+          let id = place(cart, name, phone)
+          cart.clear()
+          go /order/{id}
+        small ar"الدفع عند الاستلام." en"You pay on delivery." muted
+
+page /order/{id}
+  let o = receipt(id) else missing
+  title ar"طلبك" en"Your order"
+  column gap 5 width..44rem
+    h1 ar"وصلنا طلبك يا {o.name}" en"We have your order, {o.name}"
+    list plain
+      for l in o.lines
+        item
+          row between pad y 2 edge bottom
+            text "{l.name} × {l.qty}"
+            text (l.price * l.qty).format
+    row between
+      strong ar"المجموع" en"Total"
+      strong o.total.format
+
+test "from the shelf to an order"
+  stock_up()
+  let p = visit /en
+  p.click("Add Dunes to cart")
+  expect p.sees("Cart (1)")
+  p.click("Cart (1)")
+  p.click("More Dunes")
+  expect p.sees("280")
+  p.fill("Name", "Sara")
+  p.fill("Mobile", "0500000000")
+  p.click("Place the order")
+  expect p.sees("We have your order, Sara")
+  expect p.sees("Dunes × 2")
+  expect p.sees("Cart (0)")
+  expect Print.find(p => p.code == "waves-1")?.stock == 1
+
+test "the server decides what is possible"
+  stock_up()
+  expect place({"waves-1": 4}, "Sara", "0500000000") fails "3"
+  expect place({"waves-1": 0 - 1}, "Sara", "0500000000") fails "3"
+  expect place({"nothing": 1}, "Sara", "0500000000") fails
+  expect place({}, "Sara", "0500000000") fails
+  expect Print.find(p => p.code == "waves-1")?.stock == 3

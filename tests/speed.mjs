@@ -1,0 +1,12 @@
+// الأداء: الوقت ينمو مع حجم المشروع نمو خطي. النسب هي اللي تنفحص، مو سرعة الجهاز
+import assert from 'node:assert/strict'
+import { compile, analyze } from '../src/compiler/index.js'
+import { format } from '../src/compiler/format.js'
+import { runtime } from '../src/cli/project.js'
+let n = 0; const ok = (v, m) => { n++; assert.ok(v, m) }, best = f => { let b = 1e9; for (let i = 0; i < 4; i++) { const t = performance.now(); f(); b = Math.min(b, performance.now() - t) } return b }, ms = x => x.toFixed(0) + ' ms'
+const part = i => `store Item${i}\n  name text 1..60\n  count int 0..999 = 0\n  open flag = yes\n  at time = now\n  read, create, change, delete everyone\n\nfn score${i}(a int, b int) int = a * 2 + b\n  expect score${i}(2, 3) == 7\n\nview Card${i}(title text, total int)\n  box pad 4 gap 2\n    h2 title\n    text "Total {total}"\n    slot\n\npage /p${i}\n  title "Page ${i}"\n  var draft = ""\n  h1 "Page ${i}"\n  form\n    field draft "Name"\n    button "Add" primary\n    on submit\n      add Item${i} {name: draft}\n      draft = ""\n  for n in Item${i} where open by at desc limit 50\n    Card${i}(n.name, score${i}(n.count, 1))\n      row gap 2\n        button "More" -> n.count += 1\n        button "Delete" quiet -> delete n\n  else\n    text "Nothing yet" muted\n`
+const big = N => { const files = { 'main.hariri': 'app "Big"\n\n' + Array.from({ length: N }, (_, i) => `use "./m${i}.hariri"\n`).join('') + '\npage /\n  title "Home"\n  h1 "Home"\n' }; for (let i = 0; i < N; i++) files[`m${i}.hariri`] = part(i); return { files, read: f => files[f], resolve: p => files[p.replace('./', '')] ? p.replace('./', '') : null } }
+const R = runtime(), small = big(40), large = big(160); ok(compile('main.hariri', large, R).ok, 'the large project compiles')
+for (const [name, f] of [['build', h => compile('main.hariri', h, R)], ['check', h => analyze('main.hariri', h)], ['format', h => Object.values(h.files).forEach(s => format(s))]]) { const a = best(() => f(small)), b = best(() => f(large)); console.log(`${name.padEnd(7)} 40 files ${ms(a)}, 160 files ${ms(b)}`); ok(b < Math.max(a, 8) * 6, `${name}: four times the files took ${(b / a).toFixed(1)} times as long`) }
+{ const one = 'app "L"\n\npage /\n  title "L"\n' + Array.from({ length: 4000 }, (_, i) => `  text "Line ${i}"\n`).join(''), h = { read: () => one, resolve: () => null }, t = best(() => compile('main.hariri', h, R)); console.log('one file of 4000 lines ' + ms(t)); ok(t < 4000, 'one long file: ' + ms(t)) }
+console.log(`PASS ${n} speed checks`)

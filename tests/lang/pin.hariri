@@ -1,0 +1,27 @@
+-- سر ممكن ما يكون موجود: وجوده معروف، وقيمته ما تطلع. والحقل الاختياري ما ينطلب عند الإضافة
+store U
+  email email unique
+  password password
+  pin text? secret
+  alt secret text?
+  login by email
+  read, create everyone
+  change when it == me
+
+server fn has(e text) text needs everyone
+  let u = (U where email == e).first else fail "none"
+  if u.pin == none
+    return "no pin"
+  return "pin {same(u.pin, "12")}"
+
+test "optional secret"
+  add U {email: "a@x.co", password: "secret123"}
+  add U {email: "b@x.co", password: "secret123", pin: "12", alt: none}
+  add U {email: "c@x.co", password: "secret123", pin: none}
+  expect has("a@x.co") == "no pin"
+  expect has("b@x.co") == "pin yes"
+  expect has("c@x.co") == "no pin"
+
+page /
+  title "x"
+  h1 "x"

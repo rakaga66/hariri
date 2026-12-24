@@ -1,0 +1,371 @@
+-- A small SaaS: workspaces that cannot see each other, invites, roles, an issue board, plan limits and a history
+app "Relay"
+
+theme
+  brand #2d5f3f dark #9bd3ae
+  radius 6px
+
+kind Plan = free | team "Team"
+kind Stage = todo "To do" | doing "Doing" | done "Done"
+
+store User
+  email email unique
+  password password
+  name text 1..40
+  login by email
+  read when me
+  read email when it == me
+
+store Space
+  name text 1..40
+  plan Plan = free
+  owner User = me
+  read when belongs(it)
+  change name when it.owner == me
+
+-- One row for each person in a workspace. Everything else asks this table
+store Seat
+  space Space index
+  who User = me index
+  role member | manager = member
+  read when belongs(space)
+
+store Invite
+  space Space index
+  code text unique
+  email email
+  read when manages(space)
+
+store Issue
+  space Space index
+  title text 1..140
+  stage Stage = todo
+  holder User? = none
+  by User = me
+  at time = now
+  read when belongs(space)
+  create when belongs(space) and seated(space, holder)
+  change title, stage when belongs(space)
+  change holder when belongs(space) and seated(space, holder)
+  delete when by == me or manages(space)
+
+store Event
+  space Space index
+  who User = me
+  what text
+  at time = now
+  read when belongs(space)
+
+trusted fn belongs(s Space) flag needs everyone = (Seat where space == s and who == me).count > 0
+
+-- An issue is held by nobody, or by someone with a seat in the same workspace
+trusted fn seated(s Space, person User?) flag needs belongs(s) = person == none or (Seat where space == s and who == person).count > 0
+
+trusted fn manages(s Space) flag needs everyone = (Seat where space == s and who == me and role == manager).count > 0
+
+fn seats_in(p Plan) int = match p
+  free => 3
+  team => 50
+
+trusted fn open_space(name text 1..40) text needs me
+  let s = add Space {name: name}
+  add Seat {space: s, role: manager}
+  add Event {space: s, what: "opened the workspace"}
+  return s.id
+
+trusted fn invite(s Space, to email) text needs manages(s)
+  let used = (Seat where space == s).count + (Invite where space == s).count
+  if used >= seats_in(s.plan)
+    fail "The {s.plan.label} plan has {seats_in(s.plan)} seats. Change the plan to invite more people."
+  if (Invite where space == s and email == to).count > 0
+    fail "{to} already has an invite"
+  let code = uid()
+  add Invite {space: s, code: code, email: to}
+  add Event {space: s, what: "invited {to}"}
+  return code
+
+-- The invite works for the invited email only
+trusted fn accept(code text) text needs me
+  let i = Invite.find(i => i.code == code) else fail "This invite was used or withdrawn"
+  if i.email != me.email
+    fail "This invite is for {i.email}"
+  add Seat {space: i.space}
+  add Event {space: i.space, what: "joined"}
+  let home = i.space.id
+  delete i
+  return home
+
+trusted fn withdraw(i Invite) needs manages(i.space)
+  delete i
+
+trusted fn set_role(s Seat, lead flag) needs manages(s.space)
+  if s.who == me
+    fail "Ask another manager to change your role"
+  s.role = if lead then manager else member
+
+trusted fn remove_seat(s Seat) needs manages(s.space) or s.who == me
+  if s.who == s.space.owner
+    fail "The owner cannot leave the workspace"
+  for i in Issue where space == s.space and holder == s.who
+    i.holder = none
+  add Event {space: s.space, what: "removed {s.who.name}"}
+  delete s
+
+trusted fn change_plan(s Space, to Plan) needs manages(s)
+  let used = (Seat where space == s).count + (Invite where space == s).count
+  if used > seats_in(to)
+    fail "{used} seats are in use, the {to.label} plan has {seats_in(to)}"
+  s.plan = to
+  add Event {space: s, what: "changed the plan to {to.label}"}
+
+trusted fn move_to(i Issue, to Stage) needs belongs(i.space)
+  i.stage = to
+  add Event {space: i.space, what: "moved “{i.title}” to {to.label}"}
+
+trusted fn write_issue(s Space, title text 1..140) needs belongs(s)
+  add Issue {space: s, title: title}
+  add Event {space: s, what: "added “{title}”"}
+
+layout
+  header edge bottom
+    row between items center width..76rem hcenter pad x 5 pad y 4
+      link to / plain
+        strong "Relay" size 1.25rem
+      if me
+        row gap 4 items center
+          text me.name muted
+          button "Sign out" quiet
+            on click
+              logout()
+              go /
+  main width..76rem hcenter pad x 5 pad y 8
+    slot
+
+page /
+  title "Relay"
+  description "A board for small teams"
+  var name = ""
+  if me
+    column gap 6 width..34rem
+      h1 "Your workspaces"
+      list plain
+        for s in Space by name
+          item
+            row between items center pad y 3 edge bottom
+              link s.name to /w/{s.id}
+              text s.plan.label muted
+      form
+        field name "New workspace"
+        button "Open workspace" primary
+        on submit
+          let id = open_space(name)
+          go /w/{id}
+  else
+    Door("/")
+
+view Door(after text)
+  var name = ""
+  var email = ""
+  var password = ""
+  var fresh = no
+  card width..26rem
+    h1 (if fresh then "Create an account" else "Sign in") size 1.6rem
+    form
+      if fresh
+        field name "Name"
+      field email "Email"
+      field password "Password"
+      button (if fresh then "Create account" else "Sign in") primary
+      on submit
+        if fresh
+          signup({name: name, email: email, password: password})
+        else
+          login(email, password)
+        go after
+    button (if fresh then "I have an account" else "I am new here") quiet -> fresh = not fresh
+
+page /w/{which} needs me else /
+  let s = Space(which) else missing
+  title s.name
+  var draft = ""
+  column gap 6
+    row between items end
+      h1 s.name
+      nav
+        row gap 5
+          link "People" to /w/{s.id}/people
+          link "History" to /w/{s.id}/history
+    form
+      row gap 3 items end width..36rem
+        field draft "New issue" grow
+        button "Add" primary
+      on submit
+        write_issue(s, draft)
+        draft = ""
+    grid columns 3 gap 5 phone(columns 1)
+      for g in Stage.all
+        section
+          column gap 3
+            h2 "{g.label} ({(Issue where space == s and stage == g).count})" size 1.05rem
+            for i in Issue where space == s and stage == g by at
+              card gap 3 enter rise exit fade move
+                text i.title
+                row between items center
+                  choice i.holder "Holder of {i.title}" from (Seat where space == s).map(.who) hidelabel
+                  row gap 2
+                    for to in Stage.all.drop(x => x == g)
+                      button to.label little quiet spoken "Move {i.title} to {to.label}" -> move_to(i, to)
+
+page /w/{which}/people needs me else /
+  let s = Space(which) else missing
+  title "People in {s.name}"
+  var mail = ""
+  let boss = manages(s)
+  column gap 6 width..44rem
+    link "Back to the board" to /w/{s.id}
+    h1 "People"
+    list plain
+      for p in Seat where space == s
+        item
+          row between items center pad y 3 edge bottom
+            column gap 0
+              strong p.who?.name ?? "Someone"
+              small (if p.role == manager then "Manager" else "Member") muted
+            if boss and p.who != me
+              row gap 2
+                if p.role == manager
+                  button "Make member" little quiet spoken "Make {p.who?.name ?? "Someone"} a member" -> set_role(p, no)
+                else
+                  button "Make manager" little quiet spoken "Make {p.who?.name ?? "Someone"} a manager" -> set_role(p, yes)
+                button "Remove" little quiet spoken "Remove {p.who?.name ?? "Someone"}" -> remove_seat(p)
+    if boss
+      section
+        column gap 4
+          h2 "Invite" size 1.2rem
+          form
+            row gap 3 items end
+              field mail "Email" grow
+              button "Create invite" primary
+            on submit
+              invite(s, mail)
+              mail = ""
+          for i in Invite where space == s
+            row between items center
+              text i.email
+              row gap 2
+                code "/join/{i.code}"
+                button "Withdraw" little quiet spoken "Withdraw invite for {i.email}" -> withdraw(i)
+      section
+        column gap 4
+          h2 "Plan" size 1.2rem
+          text "{s.plan.label}: {seats_in(s.plan)} seats"
+          row gap 3
+            for to in Plan.all
+              button "Switch to {to.label}" disabled if to == s.plan -> change_plan(s, to)
+
+page /w/{which}/history needs me else /
+  let s = Space(which) else missing
+  title "History of {s.name}"
+  column gap 5 width..44rem
+    link "Back to the board" to /w/{s.id}
+    h1 "History"
+    list plain
+      for e in Event where space == s by at desc limit 100
+        item
+          row between pad y 2 edge bottom
+            text "{e.who?.name ?? "Someone"} {e.what}"
+            small "{e.at.date} {e.at.clock}" muted
+
+page /join/{code}
+  title "Join a workspace"
+  if me
+    card width..26rem
+      h1 "Join the workspace" size 1.6rem
+      button "Accept the invite" primary
+        on click
+          let id = accept(code)
+          go /w/{id}
+  else
+    Door("/join/{code}")
+
+trusted fn person(n text) User = add User {name: n, email: "{n}@example.com", password: "password-{n}"}
+
+test "workspaces cannot see each other"
+  let a = person("aziz")
+  let b = person("badr")
+  as a
+    open_space("Alpha")
+    let mine = Space.first else fail "no space"
+    write_issue(mine, "secret plan")
+    expect Issue.count == 1
+  let alpha = Space.find(s => s.name == "Alpha") else fail "no space"
+  as b
+    expect Space.count == 0
+    expect Issue.count == 0
+    expect Event.count == 0
+    expect write_issue(alpha, "hello") fails
+    expect invite(alpha, "x@example.com") fails
+    expect (visit /w/{alpha.id}).status == 404
+
+test "an invite is for one email and works once"
+  let a = person("aziz")
+  let b = person("badr")
+  let c = person("careem")
+  var code = ""
+  as a
+    open_space("Alpha")
+    let s = Space.first else fail "none"
+    code = invite(s, "badr@example.com")
+  as c
+    expect accept(code) fails "badr@example.com"
+  as b
+    accept(code)
+    expect Space.count == 1
+    expect accept(code) fails "used"
+
+test "the free plan stops at three seats"
+  let a = person("aziz")
+  as a
+    open_space("Alpha")
+    let s = Space.first else fail "none"
+    invite(s, "one@example.com")
+    invite(s, "two@example.com")
+    expect invite(s, "three@example.com") fails "3 seats"
+    change_plan(s, team)
+    invite(s, "three@example.com")
+    expect change_plan(s, free) fails "4 seats"
+
+fn give(i Issue, to User)
+  i.holder = to
+
+test "members work, managers manage"
+  let a = person("aziz")
+  let b = person("badr")
+  let stranger = person("careem")
+  as a
+    open_space("Alpha")
+  let s = Space.first else fail "none"
+  let seat = add Seat {space: s, who: b}
+  as b
+    write_issue(s, "Fix the door")
+    let p = visit /w/{s.id}
+    expect p.sees("To do (1)")
+    p.click("Move Fix the door to Doing")
+    expect p.sees("Doing (1)")
+    let door = Issue.first else fail "none"
+    door.holder = b
+    expect Issue.first?.holder == b
+    expect give(door, stranger) fails
+    expect set_role(seat, yes) fails
+    expect invite(s, "x@example.com") fails
+    expect change_plan(s, team) fails
+  as a
+    let h = visit /w/{s.id}/history
+    expect h.sees("moved “Fix the door” to Doing")
+  as b
+    let board = visit /w/{s.id}
+    expect board.sees("Fix the door")
+    as a
+      remove_seat(seat)
+    expect not board.sees("Fix the door")
+    expect Issue.count == 0

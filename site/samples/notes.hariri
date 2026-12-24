@@ -1,0 +1,26 @@
+app "Notes"
+
+store Note
+  body text 1..120
+  at time = now
+  read, create, delete everyone
+
+page /
+  title "Notes"
+  var draft = ""
+
+  h1 "Notes"
+  form
+    row items end tight
+      field draft "New note" grow
+      button "Add" primary
+    on submit
+      add Note {body: draft}
+      draft = ""
+
+  for n in Note by at desc
+    row between enter rise exit fade
+      text n.body
+      button "Delete" quiet -> delete n
+  else
+    text "Nothing yet" muted
