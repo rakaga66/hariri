@@ -736,8 +736,10 @@ export class Checker {
     }
     throw Error('expr ' + n.k)
   }
+  // كلمة عربية جديدة مثل انتقال(…): اسم لو أحد سماه، وإلا فهي كلمة اللغة
+  word(n) { if (n.kw && !this.look(n.name) && !this.colors.has(n.name)) { n.name = n.kw; n.kw = null } }
   id(n, want) {
-    const s = this.look(n.name)
+    this.word(n); const s = this.look(n.name)
     if (s?.field) {
       let q = s.field.up; let clash = null; for (let z = q; z; z = z.up) { const o = z.v?.get(n.name); if (o && !o.top && o.kind !== 'it') { clash = o; break } }
       if (clash && !this.ctx.by) this.err(n, 'N012', { name: n.name, store: s.field.fields.st.name })
@@ -893,7 +895,7 @@ export class Checker {
   // حالة معها قيم، باسمها لحالها أو باسم نوعها قبلها
   made(n, d, c, A) { const mp = new Map(d.tps.map(p => [p, tvar()])); n.ccase = { c, d }; if (A.length > c.fields.length) { this.err(n, 'T014', { name: c.name, want: c.fields.length, got: A.length }); A.forEach(a => this.x(a)) } else this.args(n, c.fields, c.fields.map(f => subst(f.ty, mp)), A, c.name); return { k: 'kind', d, args: d.tps.map(p => mp.get(p)) } }
   call(n, want) {
-    const f = n.f, A = n.args
+    const f = n.f, A = n.args; if (f.k === 'Id') this.word(f)
     if (f.k === 'Mem' && f.o.k === 'Id') { const s = this.look(f.o.name), c = s?.kind === 'kind' && s.d.cases.find(x => x.name === f.name); if (c) { f.o.sym = s; this.ref(s, f.o); return this.made(n, s.d, c, A) } } // Answer.got(3)
     if (f.k === 'Id') {
       let s = this.look(f.name); if (s?.kind === 'film') s = null

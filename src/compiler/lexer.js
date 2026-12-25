@@ -1,5 +1,5 @@
 // المحلل اللفظي: نص المصدر ← tokens مع مواقعها، والمسافات البادئة ← in/de
-import { AR } from './arabic.js'
+import { AR, LATER } from './arabic.js'
 
 const ID0 = /[\p{L}_]/u
 const ID = /[\p{L}\p{M}\p{N}_]/u
@@ -82,7 +82,8 @@ export function lex(src, diag, start = 0, end = src.length, inline = false) {
       const w = src.slice(i, j)
       if (src[j] === '"' && /^[a-z]{2,3}$/.test(w)) { i = string(j, w, i); continue }
       const v = Object.hasOwn(AR, w) ? AR[w] : w
-      push('id', v, i, j, v !== w ? { raw: w } : null); i = j; continue
+      if (LATER.has(w)) push('id', w, i, j, { kw: v }); else push('id', v, i, j, v !== w ? { raw: w } : null) // kw: كلمة لو جات في مكان كلمة، واسم لو جات في مكان اسم
+      i = j; continue
     }
     const op = OPS.find(o => src.startsWith(o, i))
     if (op) {

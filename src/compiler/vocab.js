@@ -158,6 +158,10 @@ export const EVENTS = { click: 'click', submit: 'submit', input: 'input', change
 export const GIVES = { move: 'point', grab: 'point', drag: 'point', release: 'point', click: 'point', doubleclick: 'point', rightclick: 'point', wheel: 'turned', scroll: 'scrolled', resize: 'sized', draw: 'pen' }
 export const COLORS = ['brand', 'ink', 'paper', 'surface', 'muted', 'line', 'good', 'bad', 'warn', 'onbrand', 'white', 'black', 'clear', 'current']
 export const MOTION_NAMES = MOTIONS
+// تنسيقات وحالات جات بعد 0.1: لو الملف سمّى فيها متغير أو look أو دالة، اسمه يغلب. أي كلمة جديدة بعدها تنضاف هنا
+export const SOFT = new Set(`mask textshadow outline inputcolor caret cut order heights cell zones zone subgrid isolate snap bars cursor through noselect resizable lines pretty tabular vertical textcolumns unbroken textstroke family features axis say deep solid oneside depth group room story scrub bywords shared tip across down suggest dateonly checked invalid open current empty first last odd even above below landscape touch print still behind front letter marker placeholder selection backdrop`.split(' '))
+// تغلبها الدالة أو المكوّن اللي بنفس الاسم بس: حالات كانت تنسيقات من أول (disabled(…))، وعناصر جديدة
+export const SOFTCALL = new Set('disabled rtl ltr figure menu fields caption kbd marked sub sup datetime address embed canvas numbered terms term detail thead tfoot meter polygon ellipse'.split(' '))
 // svg = 2 يعني حركة: فيها turn حق العناصر (يلف بعمق)، مو turn حق الرسم
 export const propOf = (name, svg) => (svg && Object.hasOwn(SVGPROPS, name) && !(svg === 2 && name === 'turn') ? SVGPROPS[name] : Object.hasOwn(PROPS, name) ? PROPS[name] : null)
 bare(TAGS, PROPS, SVGPROPS, EVENTS, WHEN, GIVES)

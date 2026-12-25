@@ -7,17 +7,17 @@ import { COLORS } from './vocab.js'
 import { MOTION } from './css.js'
 
 const TIGHT = new Set(['.', '?.', '..', '...']), BIN = new Set(['=', '==', '!=', '<=', '>=', '+=', '-=', '*=', '->', '=>', '??', '|>', '+', '*', '/', '|', '&'])
-const flat = t => JSON.stringify(t.filter(x => x.t !== 'eof').map(x => [x.t === 'in' || x.t === 'de' ? x.t : x.t + ':' + (typeof x.v === 'object' && x.v ? JSON.stringify(x.v, (k, v) => k === 's' || k === 'e' || k === 'sb' ? undefined : v) : x.v) + (x.u || '') + (x.lang || '')]))
+const flat = t => JSON.stringify(t.filter(x => x.t !== 'eof').map(x => [x.t === 'in' || x.t === 'de' ? x.t : x.t + ':' + (typeof x.v === 'object' && x.v ? JSON.stringify(x.v, (k, v) => k === 's' || k === 'e' || k === 'sb' ? undefined : v) : x.kw || x.v) + (x.u || '') + (x.lang || '')]))
 // كلمات المكتبة: تتترجم إلا لو المبرمج سمّى فيها شي في نفس الملف
 const STD = new Set([...Object.values(METHODS).flatMap(Object.keys), ...Object.keys(HTTP), ...Object.keys(FNS), ...COLORS, ...Object.keys(MOTION), ...'radius font mono http signup me it now today lang dark route request all label status ok click fill check pick press submit go sees count path'.split(' ')])
 function chosen(src) {
   const T = lex(src, { err() {}, warn() {} }); try { new Parser(T, { errs: 0, err() { this.errs++ }, warn() {} }, src).program() } catch {}
-  const D = new Set(T.filter(t => t.nm === 1).map(t => t.v)); return new Set(T.filter(t => t.nm === 1 || (t.nm === 2 && (D.has(t.v) || !STD.has(t.v)))).map(t => t.s))
+  const D = new Set(T.filter(t => t.nm === 1).map(t => t.v)); return new Set(T.filter(t => t.nm === 1 || (t.nm === 2 && (D.has(t.v) || !STD.has(t.kw || t.v)))).map(t => t.s))
 }
 export function format(src, { keywords } = {}) {
   src = src.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'); const bad = { errs: 0, err() { this.errs++ }, warn() {} }; let T; try { T = lex(src, bad) } catch (e) { if (e instanceof RangeError) return null; throw e } if (bad.errs) return null
   const lineOf = (() => { const a = [0]; for (let i = 0; i < src.length; i++) if (src[i] === '\n') a.push(i + 1); return p => { let lo = 0, hi = a.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; a[m] <= p ? lo = m : hi = m - 1 } return lo } })()
-  const mine = keywords ? chosen(src) : null, raw = t => { if (t.t === 'id' && keywords && !mine.has(t.s)) return keywords === 'ar' ? AR_REV[t.v] || t.raw || t.v : t.v; if (t.t === 'color') return t.v; return src.slice(t.s, t.e) }
+  const mine = keywords ? chosen(src) : null, raw = t => { if (t.t === 'id' && keywords && !mine.has(t.s)) return keywords === 'ar' ? AR_REV[t.kw || t.v] || t.raw || t.v : t.kw || t.v; if (t.t === 'color') return t.v; return src.slice(t.s, t.e) }
   const items = [...T.filter(t => !['eof', 'nl'].includes(t.t)), ...T.comments.map(c => ({ ...c, t: 'comment' }))].sort((a, b) => a.s - b.s || (a.t === 'comment' ? 1 : b.t === 'comment' ? -1 : 0))
   const out = [], stack = [0]; let line = -1, cur = null, prev = null, depth = 0, end = 0, un = false
   const open = (lv, text) => { cur = { lv, text }; out.push(cur) }
