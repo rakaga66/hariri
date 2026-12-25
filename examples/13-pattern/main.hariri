@@ -1,0 +1,125 @@
+-- A drawing tool for star patterns. Every tile is a regular polygon, and one line leaves the middle of each side at the angle you choose
+-- The method is Hankin's "polygons in contact" (1905). Nothing here is a picture: the pattern is computed and drawn on a canvas
+app ar"نقش" en"Naqsh"
+  languages ar en
+
+theme
+  brand #14606b dark #7fd0d8
+  paper #f3f5f4 dark #121817
+  surface #ffffff dark #1a2221
+  ink #142120 dark #e7eeec
+  muted #51605e dark #9fb0ad
+  line #cdd7d4 dark #2c3937
+  radius 8px
+  display "Hojas Serif Display"
+
+kind Grid = squares ar"مربعات" en"Squares" | hexagons ar"سداسيات" en"Hexagons" | octagons ar"مثمّنات" en"Octagons" | dodecagons ar"ذوات الاثني عشر" en"Dodecagons"
+kind Glaze = teal ar"فيروزي" en"Teal" | cobalt ar"كوبالت" en"Cobalt" | saffron ar"زعفران" en"Saffron" | plaster ar"جص" en"Plaster"
+
+-- A tile: how many sides, its centre, the distance to the middle of a side, and where its first side points
+shape Tile
+  sides int
+  x num
+  y num
+  reach num
+  facing num
+
+shape Inks
+  star color
+  small color
+  ground color
+  thread color
+
+fn inks(g Glaze) Inks = match g
+  teal => Inks(#14606b, #c9a24b, #e9efe9, #fbfaf5)
+  cobalt => Inks(#1f3f86, #6fa3c8, #eef1f3, #ffffff)
+  saffron => Inks(#b9731a, #6b2f1c, #f6eeda, #fffaf0)
+  plaster => Inks(#e4dfd2, #d2cbb9, #f2efe6, #6d6656)
+
+fn tan(a num) num = sin(a) / cos(a)
+
+-- The tiles that cover a space of w by h
+fn tiles(grid Grid, w num, h num, unit num) list Tile
+  var out list Tile = []
+  let step = unit * 2
+  let slant = grid == hexagons or grid == dodecagons
+  let rise = if slant then step * 0.75.sqrt else step
+  for row in 0..(h / rise).ceil + 1
+    for col in 0..(w / step).ceil + 1
+      let x = col * step + (if slant and row.odd then unit else 0.0)
+      let y = row * rise
+      match grid
+        squares => out.add(Tile(4, x, y, unit, 0.0))
+        hexagons => out.add(Tile(6, x, y, unit, 0.0))
+        octagons =>
+          out.add(Tile(8, x, y, unit, 0.0))
+          out.add(Tile(4, x + unit, y + unit, unit * tan(22.5), 45.0))
+        dodecagons =>
+          let far = step / 3.sqrt
+          let small = unit * tan(15.0) / 3.sqrt
+          out.add(Tile(12, x, y, unit, 0.0))
+          out.add(Tile(3, x + unit, y + far / 2, small, 90.0 + 180))
+          out.add(Tile(3, x, y + far, small, 90.0))
+  return out
+
+-- The star inside a tile. At 0 degrees the lines run along the sides, at 90 they go straight in
+fn star(t Tile, angle num) list list num
+  let turn = 180 / t.sides
+  let k = tan(turn)
+  let run = t.reach * k / (cos(angle) + sin(angle) * k)
+  let inner = ((t.reach - run * sin(angle)).power(2) + (run * cos(angle)).power(2)).sqrt
+  var out list list num = []
+  for i in 0..t.sides - 1
+    let a = t.facing + turn * 2 * i
+    out.add([t.x + cos(a) * t.reach, t.y + sin(a) * t.reach])
+    out.add([t.x + cos(a + turn) * inner, t.y + sin(a + turn) * inner])
+  return out
+  expect star(Tile(4, 0.0, 0.0, 10.0, 0.0), 45.0).count == 8
+
+fn closed(p list list num) list list num = p.plus(p.first ?? [])
+
+-- The same drawing as an SVG file, for print or for another program
+fn as_svg(all list Tile, angle num, c Inks, thread num, w int, h int) text
+  let shapes = all.map(t => "<path fill=\"{if t.sides > 4 or all.all(q => q.sides == t.sides) then c.star else c.small}\" stroke=\"{c.thread}\" stroke-width=\"{thread}\" stroke-linejoin=\"round\" d=\"M{star(t, angle).map(p => "{(p.at(0) ?? 0.0).round(2)} {(p.at(1) ?? 0.0).round(2)}").join("L")}Z\"/>")
+  return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {h}\"><rect width=\"100%\" height=\"100%\" fill=\"{c.ground}\"/>{shapes.join("")}</svg>"
+
+var grid Grid = octagons saved
+var glaze Glaze = teal saved
+var angle int 10..80 = 68 saved
+var unit int 24..120 = 62 saved
+var thread int 0..12 = 3 saved
+
+page /
+  title ar"ارسم نقشًا هندسيًا" en"Draw a star pattern"
+  description ar"أداة ترسم النقوش الهندسية: اسحب اللوحة فتتغير الزاوية" en"A tool that draws star patterns: drag the board and the angle follows"
+  let c = inks(glaze)
+  let shown = tween(angle, 260ms)
+  let size = tween(unit, 260ms)
+  var from_angle = 68
+  main width 100% pad 0
+    grid columns 22rem 1 gap 0 below(900px, columns 1)
+      section pad 6 gap 6 below(900px, order 2 pad 5)
+        row between items baseline
+          h1 ar"نقش" en"Naqsh" size 2.25rem
+          link ar"English" en"العربية" plain muted hover(color ink) to here(if lang == "ar" then "en" else "ar")
+        text ar"اسحب اللوحة يمينًا أو يسارًا لتغيّر الزاوية، ودوّر العجلة لتغيّر الحجم." en"Drag the board left or right to change the angle. Turn the wheel to change the size." muted
+        pick grid ar"البلاطة" en"Tile"
+        pick glaze ar"اللون" en"Glaze"
+        slider angle ar"الزاوية: {angle}°" en"Angle: {angle}°" within 10..80
+        slider unit ar"الحجم: {unit}" en"Size: {unit}" within 24..120
+        slider thread ar"سماكة الخيط: {thread}" en"Thread: {thread}" within 0..12
+        row gap 3 margin top 2
+          button ar"نزّل الرسم SVG" en"Download as SVG" primary -> download("naqsh.svg", as_svg(tiles(grid, 1200.0, 900.0, unit), angle, c, thread, 1200, 900))
+          button ar"كبّر اللوحة" en"Full screen" -> fullscreen("board")
+      section bg c.ground clip height 100vh sticky 0 below(900px, order 1 height 55vh)
+        canvas 1200 900 id "board" cover cursor across noselect spoken ar"نقش من {tiles(grid, 1200.0, 900.0, unit).count} بلاطة بزاوية {angle} درجة" en"A pattern of {tiles(grid, 1200.0, 900.0, unit).count} tiles at {angle} degrees"
+          on draw pen ->
+            pen.rect(0, 0, pen.width, pen.height, c.ground)
+            for t in tiles(grid, pen.width, pen.height, size)
+              let p = star(t, shown)
+              pen.area(p, if t.sides > 4 or grid == squares then c.star else c.small)
+              if thread > 0
+                pen.path(closed(p), c.thread, thread)
+          on grab -> from_angle = angle
+          on drag d -> angle = (from_angle + d.dx / 8).round().floor.clamp(10, 80)
+          on wheel w -> unit = (unit - w.dy / 12).round().floor.clamp(24, 120)

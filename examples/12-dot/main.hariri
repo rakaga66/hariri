@@ -1,0 +1,128 @@
+-- How a dot changed Arabic writing, told by scrolling. No JavaScript reaches the reader
+app ar"حكاية النقطة" en"The Story of the Dot"
+  languages ar en
+
+theme
+  brand #b3261e dark #ff8a7c
+  paper #f6f7f5 dark #141412
+  surface #e9ebe6 dark #201f1c
+  ink #171512 dark #f1eee6
+  muted #5b5850 dark #b1aca0
+  line #d2d4cc dark #3a3833
+  radius 2px
+  display "Hojas Serif Display"
+
+-- One tooth on a line: the body that five letters share
+let tooth = "M600 216C530 224 440 226 380 222C356 220 350 200 350 172L350 112C334 126 318 134 302 138C312 158 315 178 312 196C309 215 294 224 268 225C196 228 122 225 48 214L40 250C120 262 210 264 300 262C400 262 510 260 594 250Z"
+
+fn dot(x int, y int) text = "{x},{y - 22} {x + 22},{y} {x},{y + 22} {x - 22},{y}"
+  expect dot(100, 100) == "100,78 122,100 100,122 78,100"
+
+motion land
+  from opacity 0 shift 0 -26px
+  22% opacity 1 shift 0 0
+  78% opacity 1 shift 0 0
+  to opacity 0 shift 0 26px
+motion stay
+  from opacity 0 shift 0 -26px
+  30% opacity 1 shift 0 0
+  to opacity 1 shift 0 0
+motion tall_grow
+  from scale 1 0
+  to scale 1 1
+
+shape Step
+  letter text
+  name text
+  words text
+
+let steps = [
+  Step("ٮ", ar"سنّ واحد" en"One tooth", ar"في المخطوطات الأولى كان هذا الرسم يُكتب غالبًا كما تراه: سنّ على السطر، بلا أي علامة. والقارئ يعرف الكلمة من سياقها." en"In the earliest manuscripts this shape was mostly written just as you see it: a tooth on the line with no mark at all. The reader knew the word from its sentence."),
+  Step("ب", ar"نقطة تحته، فهو باء" en"One dot below: b", ar"ضع نقطة واحدة تحت السن فيصير باء." en"Put a single dot under the tooth and it becomes the letter b."),
+  Step("ت", ar"نقطتان فوقه، فهو تاء" en"Two above: t", ar"الجسم نفسه لم يتغير. الذي تغير مكان النقاط وعددها." en"The body has not changed. What changed is where the dots sit, and how many there are."),
+  Step("ث", ar"ثلاث فوقه، فهو ثاء" en"Three above: th", ar"نقطة زائدة تنقلك من «تاب» إلى «ثاب»." en"One dot more, and a different word."),
+  Step("ن", ar"واحدة فوقه، فهو نون" en"One above: n", ar"في أول الكلمة ووسطها تلبس النون السن نفسه." en"At the start and in the middle of a word, n wears the same tooth."),
+  Step("ي", ar"نقطتان تحته، فهو ياء" en"Two below: y", ar"خمسة أحرف، وجسم واحد. النقطة وحدها تفرّق بينها." en"Five letters and one body. Only the dot tells them apart.")
+]
+
+view Dots(at list text)
+  for p in at
+    polygon points p fill brand
+
+look wrap = width..72rem hcenter pad x 6
+
+page /
+  title ar"كيف غيّرت النقطة الكتابة العربية" en"How a dot changed Arabic writing"
+  description ar"جسم واحد يصير خمسة أحرف: حكاية النقطة، وأنت تمرر الصفحة" en"One body becomes five letters: the story of the dot, told as you scroll"
+  header wrap pad y 5
+    row between items baseline
+      strong ar"حكاية النقطة" en"The Story of the Dot" display size 1.15rem
+      link ar"English" en"العربية" plain muted hover(color ink) to here(if lang == "ar" then "en" else "ar")
+  main width 100% pad 0
+    section wrap pad top 16 pad bottom 24
+      h1 ar"نقطة واحدة تقلب الكلمة" en"One dot turns the word" size 3rem..7rem lead 1.12 bywords enter rise
+      text ar"خمسة أحرف عربية لها الجسم نفسه تمامًا. مرّر الصفحة لترى كيف تفرّق بينها النقطة." en"Five Arabic letters share exactly the same body. Scroll, and see how the dot tells them apart." size 1.2rem..1.5rem width..34ch lead 1.8 margin top 6
+    section story relative bg surface
+      grid columns 6 5 wrap gap 12 phone(columns 1 gap 0)
+        box sticky 0 height 100vh centered phone(height 52vh bg surface)
+          svg viewbox "20 20 600 330" width 100% spoken ar"سنّ واحد تتبدل نقاطه مع التمرير" en"One tooth whose dots change as you scroll"
+            path d tooth fill ink
+            g opacity 0 scrub land story 11% 29%
+              Dots([dot(330, 312)])
+            g opacity 0 scrub land story 31% 49%
+              Dots([dot(302, 66), dot(358, 66)])
+            g opacity 0 scrub land story 51% 69%
+              Dots([dot(302, 78), dot(358, 78), dot(330, 42)])
+            g opacity 0 scrub land story 71% 89%
+              Dots([dot(330, 66)])
+            g opacity 0 scrub stay story 90% 100%
+              Dots([dot(302, 312), dot(358, 312)])
+        column gap 0
+          for s in steps
+            article gap 3 height 100vh push center phone(height 100vh push end pad bottom 14)
+              text s.letter size 5rem lead 1.3 display decorative
+              h2 s.name size 1.75rem..2.5rem
+              text s.words size 1.125rem lead 1.9 muted width..38ch
+    section wrap pad y 32
+      grid columns 5 6 gap 12 items center phone(columns 1)
+        column gap 4
+          h2 ar"وللنقطة الحمراء وظيفة أخرى" en"A red dot had another job" size 1.75rem..2.75rem
+          text ar"تنسب الروايات إلى أبي الأسود الدؤلي أول نظام لضبط القراءة: نقاط بلون مختلف عن الحبر، تدل على الحركة لا على الحرف. فوق الحرف فتحة، وتحته كسرة، وأمامه ضمة." en"Tradition credits Abu al-Aswad al-Du'ali with the first system for reading aloud: dots in a colour other than the ink, marking the vowel and not the letter. Above for a, below for i, in front for u." lead 1.9
+          text ar"وتوجد مصاحف قديمة بالخط الكوفي فيها هذه النقاط بالأحمر." en"Early Qur'ans in Kufic script still carry these dots in red." lead 1.9 muted
+        grid columns 3 gap 6
+          Vowel("a", ar"فتحة" en"a", 330, 60)
+          Vowel("i", ar"كسرة" en"i", 330, 316)
+          Vowel("u", ar"ضمة" en"u", 22, 176)
+    section bg surface
+      column wrap pad y 28 gap 6
+        h2 ar"ثم صارت الحركات خطوطًا" en"Then the vowels became strokes" size 1.75rem..2.75rem
+        text ar"يُنسب إلى الخليل بن أحمد نظام الحركات الذي نكتب به اليوم: خطوط صغيرة بدل النقاط، فلا تختلط الحركة بنقطة الحرف ولا يحتاج الكاتب إلى حبر ثانٍ." en"Al-Khalil ibn Ahmad is credited with the marks still used today: small strokes in place of dots, so a vowel is never mistaken for the dot of a letter and one ink is enough." lead 1.9 width..60ch
+        text "بَ بُ بِ" size 6rem..13rem lead 1.7 display align center
+    section wrap pad y 32
+      grid columns 6 5 gap 12 items center phone(columns 1)
+        svg viewbox "0 0 420 420" width 100% spoken ar"ألف مقاسة بالنقاط داخل دائرة قطرها طول الألف" en"An alif measured in dots, inside a circle as wide as the alif is tall"
+          circle cx 210 cy 210 r 176 fill clear stroke line thick 2
+          path d "M222 34C232 60 228 120 224 210C220 300 214 350 204 386C196 350 194 300 198 210C201 120 206 70 222 34Z" fill ink
+          for n in 0..6
+            g opacity 0 scrub stay enter (percent(30 + n * 9)) (percent(44 + n * 9))
+              polygon points dot_at(300, 59 + n * 50) fill brand
+        column gap 4
+          h2 ar"وفي الأخير صارت النقطة مسطرة" en"In the end the dot became a ruler" size 1.75rem..2.75rem
+          text ar"النقطة التي يتركها القلم حين تضغطه ضغطة واحدة شكلها معيّن. ابن مقلة، الوزير الخطاط الذي توفي سنة 940، ارتبط اسمه بالخط المنسوب: طول الألف ينقاس بعدد من النقاط، والدائرة قطرها طول الألف، وبقية الحروف تنقاس عليهما." en"Press a reed pen once and it leaves a diamond. Ibn Muqla, the vizier and calligrapher who died in 940, gave his name to proportioned script: the height of the alif is counted in dots, a circle is drawn as wide as the alif is tall, and every other letter is measured against the two." lead 1.9
+          text ar"عدد النقاط يختلف من خط إلى خط. الألف هنا بسبع." en"How many dots depends on the script. The alif here has seven." lead 1.9 muted
+  footer wrap pad y 12 edge top
+    column gap 2 size 0.95rem
+      strong ar"المصادر" en"Sources"
+      link ar"أبو الأسود الدؤلي، ويكيبيديا" en"Abu al-Aswad al-Du'ali, Wikipedia" to "https://www.wikipedia.org/wiki/Abu_al-Aswad_al-Du%27ali"
+      link ar"النقاط الحمراء في المصاحف الكوفية، جامعة أكسفورد" en"Red dots in Kufic Qur'ans, University of Oxford" to "https://ora.ox.ac.uk/objects/uuid:509ded8b-d160-491a-b053-7248f37b7ca9/files/m8fd5f8b6f7249ac24a64d3184bc0385f"
+      link ar"الخط المنسوب، متحف المتروبوليتان" en"Proportional scripts, The Metropolitan Museum of Art" to "https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-two/proportional-scripts"
+
+fn dot_at(x int, y int) text = dot(x, y)
+
+view Vowel(id text, name text, x int, y int)
+  figure
+    svg viewbox "-10 20 640 330" width 100% spoken name
+      path d tooth fill ink
+      g scrub drop enter 40% 100%
+        circle cx x cy y r 24 fill brand
+    caption name align center

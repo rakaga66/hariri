@@ -463,7 +463,7 @@ export class Parser {
       const opt = spec.endsWith('?'), kind = spec.replace('?', '')
       if (opt) {
         const c = this.k, durT = c.t === 'num' && ['ms', 's', 'f'].includes(c.u)
-        const ok = kind === 'paint' ? this.layer() : kind === 'text' ? c.t === 'str' : kind === 'pct' ? c.t === 'num' && c.u === '%' : kind === 'track' && c.t === 'id' ? ['auto', 'full', 'half', 'fit'].includes(c.v) && !(this.peek().v === '(' && !this.peek().sb) : kind === 'color' && k.v === 'shadow' && !args[1] ? false : kind === 'color' ? c.t === 'color' || (this.is('(') && c.sb) || (c.t === 'id' && !propOf(c.v, svg) && !VARIANTS.has(c.v) && c.v !== 'if') : kind === 'dur' ? durT || this.is('(') : (c.t === 'num' && !durT) || (this.is('(')) || (c.t === 'op' && c.v === '-' && c.sb && !this.peek().sb)
+        const ok = kind === 'paint' ? this.layer() : kind === 'text' ? c.t === 'str' : kind === 'pct' ? (c.t === 'num' && c.u === '%') || (this.is('(') && c.sb) : kind === 'track' && c.t === 'id' ? ['auto', 'full', 'half', 'fit'].includes(c.v) && !(this.peek().v === '(' && !this.peek().sb) : kind === 'color' && k.v === 'shadow' && !args[1] ? false : kind === 'color' ? c.t === 'color' || (this.is('(') && c.sb) || (c.t === 'id' && !propOf(c.v, svg) && !VARIANTS.has(c.v) && c.v !== 'if') : kind === 'dur' ? durT || this.is('(') : (c.t === 'num' && !durT) || (this.is('(')) || (c.t === 'op' && c.v === '-' && c.sb && !this.peek().sb)
         if (!ok) { args.push(null); continue }
       }
       if (STMT_END.has(this.k.t) || this.is(')')) this.fail('P017', { prop: k.v, kind })

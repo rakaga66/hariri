@@ -3,7 +3,7 @@ import { AR } from './arabic.js'
 
 const ID0 = /[\p{L}_]/u
 const ID = /[\p{L}\p{M}\p{N}_]/u
-const UNITS = ['ms', 's', 'm', 'h', 'd', 'w', '%', 'rem', 'px', 'em', 'vw', 'vh', 'fr', 'deg', 'f', 'db']
+const UNITS = ['ms', 's', 'm', 'h', 'd', 'w', '%', 'rem', 'px', 'em', 'vw', 'vh', 'vmin', 'vmax', 'ch', 'fr', 'deg', 'f', 'db']
 const OPS = ['...', '<=', '>=', '==', '!=', '+=', '-=', '*=', '->', '=>', '?.', '??', '..', '|>',
   '+', '-', '*', '/', '<', '>', '=', '?', '.', ',', ':', '(', ')', '[', ']', '{', '}', '|', '&']
 const PATH_AFTER = new Set(['page', 'to', 'go', 'visit', 'else', 'GET', 'POST', 'PUT', 'DELETE', 'PATCH'])

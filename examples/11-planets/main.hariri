@@ -1,0 +1,154 @@
+-- An atlas of the eight planets, drawn to one scale. The disc you press grows into its own page
+-- Numbers: NASA Planetary Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (version of 13 November 2026)
+app ar"ثمانية عوالم" en"Eight Worlds"
+  languages ar en
+
+theme
+  brand #1f4f8b dark #8fbcf0
+  paper #edf1f5 dark #11161d
+  surface #ffffff dark #1a212b
+  ink #17212c dark #e6edf4
+  muted #4f5d6c dark #9dabba
+  line #cfd8e1 dark #2d3743
+  radius 6px
+  display "Hojas Serif Display"
+  travel fade 220ms
+
+shape World
+  id text
+  name text
+  note text
+  km int
+  day num
+  sun num
+  year num
+  heat int
+  tilt num
+  moons int
+  light color
+  deep color
+  band color
+
+let worlds = [
+  World("mercury", ar"عطارد" en"Mercury", ar"يومه من الشروق إلى الشروق يساوي سنتين من سنواته." en"One day here, sunrise to sunrise, lasts two of its own years.", 4879, 4222.6, 57.9, 88.0, 167, 0.034, 0, #b9b0a6, #6e6761, #978f87),
+  World("venus", ar"الزهرة" en"Venus", ar"أبعد عن الشمس من عطارد، وأحر منه بكثير." en"Further from the Sun than Mercury, and far hotter.", 12104, 2802.0, 108.2, 224.7, 464, 177.4, 0, #ecd9a8, #a8804a, #d9bd80),
+  World("earth", ar"الأرض" en"Earth", ar"المسطرة: كل رقم في هذا الأطلس ينقاس عليها." en"The ruler. Every number in this atlas is read against it.", 12756, 24.0, 149.6, 365.2, 15, 23.4, 1, #6ea3cf, #1d4870, #dfe9ef),
+  World("mars", ar"المريخ" en"Mars", ar"يومه أطول من يومنا بنحو أربعين دقيقة فقط." en"A day only about forty minutes longer than ours.", 6792, 24.7, 228.0, 687.0, -65, 25.2, 2, #d98a5c, #7d3b22, #bd6a41),
+  World("jupiter", ar"المشتري" en"Jupiter", ar"أقصر يوم بين الثمانية، على أكبرها." en"The shortest day of the eight, on the largest of them.", 142984, 9.9, 778.5, 4331.0, -110, 3.1, 95, #e6d3b8, #a9774f, #c79d74),
+  World("saturn", ar"زحل" en"Saturn", ar"أقماره أكثر من أقمار بقية الكواكب مجتمعة." en"It has more moons than all the others put together.", 120536, 10.7, 1432.0, 10747.0, -140, 26.7, 274, #ecdcae, #b3935a, #d6bd86),
+  World("uranus", ar"أورانوس" en"Uranus", ar"محوره مائل حتى صار يدور على جنبه." en"Tilted so far that it rolls along on its side.", 51118, 17.2, 2867.0, 30589.0, -195, 97.8, 28, #c5e4e6, #6da3ab, #a5d0d4),
+  World("neptune", ar"نبتون" en"Neptune", ar"سنته الواحدة تقارب مئة وأربعًا وستين سنة من سنواتنا." en"One year here is almost one hundred and sixty-four of ours.", 49528, 16.1, 4515.0, 59800.0, -200, 28.3, 16, #7fa6e0, #27488c, #5a83c8)
+]
+
+fn world(id text) World? = worlds.find(w => w.id == id)
+fn day_text(hours num) text = if hours < 48 then ar"{hours.round(1)} ساعة" en"{hours.round(1)} hours" else ar"{(hours / 24).round(1)} يومًا" en"{(hours / 24).round(1)} days"
+fn year_text(days num) text = if days < 700 then ar"{days.round()} يومًا" en"{days.round()} days" else ar"{(days / 365.2).round(1)} سنة" en"{(days / 365.2).round(1)} years"
+-- How many Earths fit side by side across it
+fn earths(w World) num = (w.km / 12756).round(1)
+  expect earths(World("x", "x", "", 142984, 1.0, 1.0, 1.0, 0, 0.0, 0, #ffffff, #000000, #888888)) == 11.2
+
+view Disc(w World, wide size)
+  box width wide ratio 1 fixed solid
+    box shared w.id width 100% height 100% round clip
+      box width 100% height 100% rotate (if w.id == "uranus" then 82 else 8) bg linear(down, w.deep 0%, w.light 18%, w.band 30%, w.light 42%, w.band 55%, w.light 66%, w.band 80%, w.deep 100%) if w.km > 40000 bg w.light if w.km <= 40000
+      box pin cover round bg radial(at 32% 28%, clear 35%, fade(w.deep, 0.55) 72%, fade(black, 0.62) 100%)
+    if w.id == "saturn"
+      box pin cover centered solid through
+        box width 215% ratio 1 fixed round turn 76 0 mask radial(clear 57%, black 58%, black 64%, clear 65%, black 66%, black 70%, clear 71%) bg w.band
+
+look page_width = width..76rem hcenter pad x 5
+
+layout
+  header page_width pad y 5
+    row between items baseline
+      link to / plain display weight 700 size 1.25rem
+        text ar"ثمانية عوالم" en"Eight Worlds"
+      link ar"English" en"العربية" plain muted hover(color ink) to here(if lang == "ar" then "en" else "ar")
+  main width 100% pad 0
+    slot
+  footer page_width pad y 10
+    text ar"الأرقام من " en"Numbers from the " size 0.9rem muted
+      link ar"جدول الكواكب عند NASA" en"NASA Planetary Fact Sheet" to "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+      span ar"، نسخة 13 نوفمبر 2026." en", version of 13 November 2026."
+
+page /
+  title ar"الكواكب بمقياس واحد" en"The planets at one scale"
+  description ar"الكواكب الثمانية مرسومة بمقياس واحد، بأرقام NASA" en"The eight planets drawn to one scale, with numbers from NASA"
+  section page_width pad top 6
+    h1 ar"لو وقفت الكواكب في صف واحد" en"If the planets stood in one row" size 2.25rem..4.25rem width..18ch balance
+  section scroll x bars thin pad top 10 pad bottom 6 spoken ar"الكواكب بمقياس واحد" en"The planets at one scale"
+    row tight items end width 74rem hcenter gap 3 pad x 5
+      for w in worlds
+        link to /world/{w.id} plain group fixed
+          column items center gap 4 width (if w.km > 20000 then px(w.km / 620) else 3.6rem) margin x (if w.id == "saturn" then 7rem else 0px)
+            Disc(w, px(w.km / 620))
+            text w.name weight 600 group(hover(color brand underline))
+  section page_width pad top 10
+    box scroll x
+      table width 100% tabular
+        caption ar"الثمانية بترتيب بعدها عن الشمس" en"The eight, in order from the Sun"
+        thead
+          tr
+            th ar"الكوكب" en"Planet"
+            th ar"القطر، كم" en"Diameter, km" align end
+            th ar"اليوم" en"Day" align end
+            th ar"السنة" en"Year" align end
+            th ar"متوسط الحرارة" en"Mean temperature" align end
+            th ar"الأقمار" en"Moons" align end
+        for w in worlds
+          tr hover(bg surface)
+            td
+              link w.name to /world/{w.id} weight 600
+            td w.km.format align end
+            td day_text(w.day) align end nowrap
+            td year_text(w.year) align end nowrap
+            td align end
+              span "{w.heat}°" ltr
+            td "{w.moons}" align end
+
+page /world/{id text} for worlds.map(w => w.id)
+  let w = world(id) else missing
+  let place = worlds.map(q => q.id).index(id)
+  title w.name
+  description w.note
+  var born time? = none
+  let age = if born then (now - born).days else 0.0
+  let before = worlds.at(place - 1)
+  let next = worlds.at(place + 1)
+  section page_width pad top 6
+    grid columns 5 6 gap 12 items center phone(columns 1 gap 8)
+      center
+        Disc(w, if w.id == "saturn" then 45% else 88%)
+      column gap 6
+        h1 w.name size 2.75rem..5rem lead 1.1
+        text w.note size 1.25rem..1.5rem lead 1.6 width..30ch
+        grid min 9rem gap 5 margin top 3
+          Fact(ar"القطر" en"Diameter", ar"{w.km.format} كم" en"{w.km.format} km")
+          Fact(ar"بعرض الأرض" en"Earths across", "{earths(w)}")
+          Fact(ar"اليوم" en"Day", day_text(w.day))
+          Fact(ar"السنة" en"Year", year_text(w.year))
+          Fact(ar"عن الشمس" en"From the Sun", ar"{w.sun} مليون كم" en"{w.sun} million km")
+          Fact(ar"الأقمار" en"Moons", "{w.moons}")
+  section page_width pad top 16
+    box bg surface radius 6px pad 8 phone(pad 5)
+      grid columns 1 1 gap 8 items center phone(columns 1)
+        column gap 3
+          h2 ar"كم عمرك هناك؟" en"How old are you there?"
+          text ar"العمر عدد المرات التي أكملت فيها الأرض دورتها حول الشمس معك. هناك الدورة أطول أو أقصر." en"Your age counts the laps Earth has made around the Sun with you on board. There, a lap is longer or shorter." muted
+          field born ar"تاريخ ميلادك" en"Your date of birth" dateonly width..16rem
+        column gap 1 live
+          if born and age > 0
+            text "{(age / w.year).round(1)}" size 4rem..7rem lead 1 display weight 700 color brand tabular
+            text ar"سنة من سنوات {w.name}" en"years on {w.name}"
+          else
+            text ar"اكتب تاريخ ميلادك ليظهر عمرك على {w.name}." en"Enter your date of birth to see your age on {w.name}." muted
+  nav page_width pad top 10 between
+    if before
+      link ar"السابق: {before.name}" en"Previous: {before.name}" to /world/{before.id}
+    if next
+      link ar"التالي: {next.name}" en"Next: {next.name}" to /world/{next.id}
+
+view Fact(name text, value text)
+  column gap 0 edge top pad top 3
+    small name muted
+    strong value size 1.2rem tabular

@@ -351,8 +351,9 @@ function $tween(f, ms = 600) {
 }
 function $frame(h) { $mount(() => { let id = 0, last = 0; const go = t => { const d = last ? Math.min(100, t - last) : 0; last = t; id = $raf(go); $run(h, d); $flush() }; id = $raf(go); $S.push(() => $unraf(id)) }) }
 // مكان المؤشر داخل العنصر. along من بداية السطر: يمين في العربي ويسار في الإنجليزي
+const $fit = (n, w, h) => { const f = n.$cw && w && h ? getComputedStyle(n).objectFit : '', a = w / n.$cw, b = h / n.$ch; return f === 'cover' ? Math.max(a, b) : f === 'contain' ? Math.min(a, b) : 0 }
 function $spot(n, e, o) {
-  const q = n.getBoundingClientRect ? n.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, kx = n.$cw && q.width ? n.$cw / q.width : 1, ky = n.$ch && q.height ? n.$ch / q.height : 1, x = (e.clientX || 0) - q.left, y = (e.clientY || 0) - q.top, part = (a, b) => b ? Math.min(1, Math.max(0, a / b)) : 0
+  const q = n.getBoundingClientRect ? n.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, f = $fit(n, q.width, q.height), kx = f ? 1 / f : n.$cw && q.width ? n.$cw / q.width : 1, ky = f ? 1 / f : n.$ch && q.height ? n.$ch / q.height : 1, x = (e.clientX || 0) - q.left - (f ? (q.width - n.$cw * f) / 2 : 0), y = (e.clientY || 0) - q.top - (f ? (q.height - n.$ch * f) / 2 : 0), part = (a, b) => b ? Math.min(1, Math.max(0, a / b)) : 0
   return { x: x * kx, y: y * ky, dx: (o ? e.clientX - o[0] : e.movementX || 0) * kx, dy: (o ? e.clientY - o[1] : e.movementY || 0) * ky, along: part(q.width && getComputedStyle(n).direction === 'rtl' ? q.width - x : x, q.width), down: part(y, q.height), width: q.width * kx, height: q.height * ky }
 }
 // السحب: المؤشر يبقى مع العنصر حتى لو طلع برا، واللمس ما يحرك الصفحة معه
@@ -395,7 +396,7 @@ function $draw(p, h) {
   $mount(() => {
     const c = n.getContext('2d'), v = $cell(0), again = () => { v.set(v.n.v + 1); $flush() }, o = new ResizeObserver(again), m = matchMedia('(prefers-color-scheme:dark)'); n.$again = again; o.observe(n); m.addEventListener('change', again); if (E.doc.fonts) E.doc.fonts.ready.then(() => { if (n.isConnected) again() }); $S.push(() => { o.disconnect(); m.removeEventListener('change', again); n.$again = null })
     $fx(() => {
-      $drk(); v(); const W = n.$cw, H = n.$ch, k = Math.min(4, Math.max(1, (n.clientWidth / W || 1) * (devicePixelRatio || 1))), w = Math.round(W * k), q = Math.round(H * k)
+      $drk(); v(); const W = n.$cw, H = n.$ch, k = Math.min(4, Math.max(1, ($fit(n, n.clientWidth, n.clientHeight) || n.clientWidth / W || 1) * (devicePixelRatio || 1))), w = Math.round(W * k), q = Math.round(H * k)
       if (n.width !== w) n.width = w; if (n.height !== q) n.height = q; c.setTransform(w / W, 0, 0, q / H, 0, 0); c.clearRect(0, 0, W, H); try { h($pen(n, c, again)) } catch (e) { $oops(e) }
     })
   })

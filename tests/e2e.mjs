@@ -1,4 +1,4 @@
-// المشاريع العشرة في متصفح حقيقي: نستخدمها مثل الناس، ونفحص كل صفحة على الجوال وسطح المكتب
+// المشاريع في متصفح حقيقي: نستخدمها مثل الناس، ونفحص كل صفحة على الجوال وسطح المكتب
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -95,6 +95,27 @@ app('10-teams', async ({ open }) => {
   await p.click('Move Order paint to Doing'); await p.sees('Doing (1)'); await p.choose('Holder of Order paint', 'Aziz'); await look(p, '10-teams-board'); await p.click('People'); await p.fill('Email', 'badr@example.com'); await p.click('Create invite'); await p.sees('/join/'); await look(p, '10-teams-people')
   const link = (await p.text()).match(/\/join\/\S+/)[0], q = await open(link); await join(q, 'Badr', 'Join the workspace'); await q.click('Accept the invite'); await q.sees('To do (2)'); await q.click('Move Fix the door to Done'); await p.sees('Badr'); await p.click('Back to the board'); await p.sees('Done (1)')
   await p.click('People'); await p.click('Remove Badr'); await q.until(`!document.body.innerText.includes('Fix the door')`, 8000, 'the board is closed for someone removed')
+})
+
+app('11-planets', async ({ open }) => {
+  const p = await open('/en'); await look(p, '11-planets'); assert.equal(await p.eval('[...document.scripts].filter(s=>s.src).length'), 0, 'the first page has no JavaScript'); const [e, j] = await p.eval(`['earth','jupiter'].map(k=>document.querySelector('a[href$="/world/'+k+'"] ._c ._c').getBoundingClientRect().width)`); assert.ok(Math.abs(j / e - 142984 / 12756) < .1, `one scale: ${j / e}`)
+  await p.click('css:a[href$="/world/saturn"]'); await p.sees('274'); await look(p, '11-planets-saturn'); await p.eval(`(i=>{i.value='1990-06-15';i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))})(document.querySelector('input[type=date]'))`); const age = String(+((Date.now() - new Date(1990, 5, 15)) / 864e5 / 10747).toFixed(1)); await p.sees('years on Saturn'); assert.equal(await p.eval(`document.querySelector('[aria-live] p').textContent`), age, 'the age there')
+  await p.click('Next: Uranus'); await p.sees('Tilted so far'); assert.equal(await p.eval('location.pathname'), '/en/world/uranus'); const d = await open('/world/mars', { dark: true }); await d.sees('المريخ'); assert.equal(await d.eval('document.dir'), 'rtl'); if (SHOTS) await d.shot(path.join(SHOTS, '11-planets-dark.png'), true)
+})
+
+app('12-dot', async ({ open }) => {
+  const p = await open(); await look(p, '12-dot'); assert.equal(await p.eval('[...document.scripts].filter(s=>s.src).length'), 0, 'a scroll story with no JavaScript')
+  const seen = async part => { await p.eval(`(s=>{const r=s.getBoundingClientRect(),y=r.top+scrollY;scrollTo(0,y+(r.height-innerHeight)*${part})})(document.querySelectorAll('main section')[1])`); await wait(150); return p.eval(`[...document.querySelectorAll('main section')[1].querySelectorAll('svg g')].map(g=>+getComputedStyle(g).opacity>.9?g.children.length:0).join('')`) }
+  assert.deepEqual([await seen(0), await seen(.2), await seen(.4), await seen(.6), await seen(.8), await seen(1)], ['00000', '10000', '02000', '00300', '00010', '00002'], 'one body, five letters')
+  const r = await open('/en', { reduced: true }); assert.equal(await r.eval(`[...document.querySelectorAll('svg g')].filter(g=>getComputedStyle(g).animationName!=='none').length`), 0); await r.sees('Two below: y')
+})
+
+app('13-pattern', async ({ open }) => {
+  const p = await open('/en'); await look(p, '13-pattern'); const m = (type, x, y, o = {}) => p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...o }), px = () => p.eval(`(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let h=0,n=new Set();for(let i=0;i<d.length;i+=1604){h=(h*31+d[i]+d[i+1]*3)|0;n.add(d[i]+','+d[i+1]+','+d[i+2])}return[h,n.size]})(document.getElementById('board'))`)
+  const [a, k] = await px(); assert.ok(k > 3, 'a drawing in more than three colours'); const r = await p.eval(`(r=>({x:r.x,y:r.y,w:r.width}))(document.getElementById('board').getBoundingClientRect())`), x = r.x + r.w / 2, y = r.y + 200; await m('mousePressed', x, y); await m('mouseMoved', x - 60, y, { buttons: 1 }); await m('mouseMoved', x - 120, y, { buttons: 1 }); await m('mouseReleased', x - 120, y); await wait(500)
+  const angle = +(await p.text()).match(/Angle: (\d+)/)[1]; assert.ok(angle < 60 && angle >= 10, `dragging turned it to ${angle}`); assert.notEqual((await px())[0], a, 'the drawing followed'); await p.cmd('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: -240 }); await p.sees('Size: 82')
+  await p.eval(`(()=>{const c=URL.createObjectURL;window.$svg=null;URL.createObjectURL=b=>{b.text().then(t=>window.$svg=t);return c.call(URL,b)}})()`); await p.click('Download as SVG'); await p.until('window.$svg'); assert.deepEqual(await p.eval(`(d=>[d.documentElement.localName,d.querySelector('parsererror')===null,d.querySelectorAll('path').length>40])(new DOMParser().parseFromString(window.$svg,'image/svg+xml'))`), ['svg', true, true])
+  await p.click('Hexagons'); await p.click('Cobalt'); await wait(400); await p.goto((await p.eval('location.origin')) + '/en'); assert.equal(await p.eval(`[...document.querySelectorAll('input:checked')].map(i=>i.closest('label').textContent.trim()).join()`), 'Hexagons,Cobalt', 'the pattern is still there after a reload')
 })
 
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) await one(queue.shift()) }))

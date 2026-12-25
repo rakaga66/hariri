@@ -163,6 +163,10 @@ page /act
         pen.text(110, 90, "نص", ink, 12)
       on click p -> ang = p.x
     text "angle {ang.round()}" id "ang"
+    box width 200px height 200px
+      canvas 200 100 id "cc" cover spoken "A cropped chart"
+        on draw pen -> pen.rect(0, 0, 200, 100, brand)
+        on click p -> ang = p.x
     field born "Born" dateonly
     field city "City" suggest ["Riyadh", "Jeddah"]
     text "sin {sin(30).round(2)} cos {cos(60).round(2)} atan {atan(1, 1).round()} lerp {lerp(0, 10, 0.25)}" id "trig"
