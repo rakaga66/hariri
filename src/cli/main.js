@@ -17,6 +17,7 @@ const HELP = `Hariri ${VERSION}
   hariri build [path] [--out dist]        make the production files. --static for plain files
                                           --url https://me.github.io/my-site when it opens in a folder
   hariri run [path] [--port 3000]         run the production build
+  hariri strict [path]                    write the strict list: everything a visitor can reach, every outside site
   hariri audit [check | accept] [path]    the audit log: read it, or find out if anyone changed it. --help says more
   hariri format [paths] [--check] [--ar | --en]
   hariri add <package> | remove <name> | install [--frozen] | pack
@@ -40,6 +41,7 @@ const count = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`
 export async function main(argv) {
   const cmd = argv[0], o = args(argv.slice(1)), at = o._[0] || '.', lang = o.lang || process.env.HARIRI_LANG || 'en'
   if (cmd === 'audit') return await audit(argv.slice(1))
+  if (cmd === 'strict') return await strict(argv.slice(1))
   if (cmd && (o.help || argv.includes('-h'))) return console.log(HELP)
   try {
     switch (cmd) {
@@ -72,6 +74,11 @@ function create(o) {
   const main = fs.readFileSync(path.join(dir, 'main.hariri'), 'utf8'), only = /^film\s/m.test(main) && !/^page\s/m.test(main); agents(dir, path.basename(dir), only); console.log(`Created ${name}\n\n  cd ${name}\n  hariri ${only ? 'film play' : 'dev'}\n`)
 }
 // ملف القاعدة: نسخة النشر، أو قاعدة التطوير مع --dev، أو أي ملف .db مثل نسخة احتياطية
+// القائمة تطلع لحالها على stdout، والكلام عنها على stderr، فتنحفظ في ملف زي ما هي
+async function strict(argv) {
+  const o = args(argv), P = project(o._[0] || '.'), { ready } = await import('./strict.js'), r = ready(P); if (r.diags) { say({ diags: r.diags, mods: r.mods }, o.lang); process.exitCode = 1; return }
+  process.stdout.write(r.text); for (const t of r.notes) console.error('note  ' + t); console.error(r.same ? 'The list in the program says exactly this already.' : r.has ? 'Put these lines in place of the strict block under app.' : `Put these lines under app. ${count(r.open, 'thing')} open to anyone: close what should not be, with "when me" or "needs me", and run this again.`)
+}
 async function audit(argv) {
   try {
     const A = await import('../runtime/auditor.js'), o = A.parse(argv.map(a => a === '-h' ? '--help' : a)); if (o.help) return console.log('The audit log\n\n' + A.HELP.replace(/^ {2}audit/gm, '  hariri audit')); o.lang ||= process.env.HARIRI_LANG

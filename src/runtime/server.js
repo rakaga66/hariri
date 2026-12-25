@@ -6,6 +6,7 @@ import { ledger, shapeOf } from './audit.js'
 
 // عناوين الملفات المرفوعة داخل أي قيمة، حتى لو كانت وسط نص أو سجل
 export const fileIds = v => { const s = typeof v === 'string' ? v : JSON.stringify(v) ?? ''; return s.includes('/_f/') ? [...s.matchAll(/\/_f\/([\w-]+\.\w+)/g)].map(m => m[1]) : [] }
+export const MAX = { read: 6000, change: 600, api: 1200, upload: 60 }
 const RTL = new Set(['ar', 'he', 'fa', 'ur']), Fail = core.$Fail
 export const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return 4294967296 * (2097151 & b) + (a >>> 0) }
 const M = {
@@ -33,7 +34,7 @@ export function as(c, v, d, f) {
     case 'rec': { if (typeof v !== 'object' || Array.isArray(v)) bad('type'); const o = {}; for (const k in d[1]) o[k] = as(c, v[k], d[1][k], k); return o }
     case 'row': { const id = typeof v === 'string' ? v : v.id; if (typeof id !== 'string' || id.length > 64) bad('type'); return { id } }
     case 'kind': { const n = typeof v === 'object' ? v.$ : v; if (typeof n !== 'string' || !Object.hasOwn(d[1], n)) bad('type'); const q = d[1][n]; if (!q) return n; const o = { $: n }; for (const k in q) o[k] = as(c, v[k], q[k], k); return o }
-    case 'file': { const q = typeof v === 'object' && typeof v.url === 'string' && (c.file ? c.file(v.url) : v); if (!q || (d[1] && !String(q.type).startsWith(d[1] + '/'))) bad('file'); return { url: v.url, name: q.name, size: q.size, type: q.type } }
+    case 'file': { const q = typeof v === 'object' && typeof v.url === 'string' && (c.file ? c.file(v.url) : v); if (!q || (d[1] && !String(q.type).startsWith(d[1] + '/'))) bad('file'); return { url: q.url || v.url, name: q.name, size: q.size, type: q.type } }
     // اللون يدخل في CSS، فما نقبل إلا صيغة لون معروفة
     case 'color': if (!std.$iscolor(v)) bad('type'); return v
     case 'json': return v
@@ -55,7 +56,7 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
     trust() { if (this.trusted) return this; const c = Object.create(this); c.trusted = true; return c }
     get p() { return prog(this.lang) }
     // ملف مرفوع عندنا فعلًا؟ اسمه ونوعه وحجمه من سجل الرفع، مو من كلام المتصفح
-    file(url) { if (host.file) return host.file(url); if (!/^\/_f\/[\w-]+(\.\w+)?$/.test(url)) return null; return db.file.get(url.slice(4)) }
+    file(url) { if (host.file) return host.file(url); if (tight && this.far && !(url = lent(this, url))) return null; if (!/^\/_f\/[\w-]+(\.\w+)?$/.test(url)) return null; const f = db.file.get(url.slice(4)); return f && { ...f, url } }
     fmt(n) { return this.p.$fmt ? this.p.$fmt(n) : String(n / 100) }
     fail(k, code = 400, x) { throw new Fail(say(this.lang, k, x), { code }) }
     deny() { this.fail(this.me ? 'deny' : 'sign', this.me ? 403 : 401) }
@@ -66,13 +67,24 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
     async login(e, p) {
       const st = P0().user, s = S(st), v = String(e ?? '').slice(0, 400).trim().toLowerCase(), k = 'login:' + this.ip + ':' + v
       if (!limit(k, 8, 300000) || !limit('login:' + this.ip, 40, 300000)) this.fail('slow', 429)
-      const row = db.find1(st, s.login, D(s.f[s.login].d)[3] === 'email' ? v : String(e ?? '').trim()), ok = await host.checkPw(String(p ?? ''), row ? row[s.pw] : null); if (!row || !ok) { if (book) $db.tx(() => book.sign(this, 'failed', row ? st : '', row), this); this.fail('login', 401) } hits.delete(k); await start(this, row)
+      // محاولات على حساب واحد من عناوين كثيرة: تتباطأ، واللي دخل قبل من مكانه يدخل عادي. والحساب اللي مو موجود نفس الشي
+      const place = v + '\n' + this.ip; if (tight && !places.has(place) && !limit('account:' + v, 10, 600000)) this.fail('slow', 429)
+      const row = db.find1(st, s.login, D(s.f[s.login].d)[3] === 'email' ? v : String(e ?? '').trim()), ok = await host.checkPw(String(p ?? ''), row ? row[s.pw] : null); if (!row || !ok) { if (book) $db.tx(() => book.sign(this, 'failed', row ? st : '', row), this); this.fail('login', 401) } hits.delete(k); if (tight) { places.delete(place); if (places.size >= 50000) places.delete(places.values().next().value); places.add(place) } await start(this, row)
     }
     async logout() { const was = this.root.me; $db.tx(() => { if (this.root.sid) db.session.del(this.root.sid); if (book && was) book.sign(this, 'logout', P0().user, was) }, this); this.root.sid = null; this.root.me = null; this.out.cookies.push(['', 0]) }
   }
   // مع السجل: رقم الجلسة مختوم بالمفتاح ومعه صاحبها، فاللي يكتب في القاعدة ما يقدر يصنع جلسة باسم أحد
   const sid = t => book ? host.hmac('session\n' + t, key) : host.sha(t)
-  const start = async (c, row) => { const t = book ? host.token() + '.' + row.id : host.token(), id = sid(t); $db.tx(() => { if (c.root.sid) db.session.del(c.root.sid); db.session.set(id, row.id, now() + 30 * 864e5); book?.sign(c, 'login', P0().user, row) }, c); c.root.sid = id; c.root.me = row; c.out.cookies.push([t, 30 * 86400]) }
+  const tight = meta.strict, LIFE = tight ? 43200 : 30 * 86400, places = new Set() // الصارم: الدخول 12 ساعة
+  // الصارم: عنوان الملف ما يفتح إلا مع إثبات مختوم باسم الشخص. الإثبات ينعطى مع الصف اللي يحق له يقراه، وعمره يومين كحد أقصى
+  const proof = (id, who, day) => host.hmac(`file\n${id}\n${who}\n${day}`, key).slice(0, 32), today = () => Math.floor(now() / 864e5), far = c => { if (!tight) return c; const o = Object.create(c); o.far = 1; return o }
+  const lend = (c, url) => { const m = /^\/_f\/([\w-]+\.\w+)$/.exec(url); if (!tight || !m) return url; const day = today(); return `${url}?${day.toString(36)}.${proof(m[1], c.me?.id || '', day)}` }
+  const lent = (c, url) => { const m = /^(\/_f\/([\w-]+\.\w+))\?([0-9a-z]{1,8})\.([0-9a-f]{32})$/.exec(url); if (!m) return null; const day = parseInt(m[3], 36), t = today(); return (day === t || day === t - 1) && ['', ...(c.me ? [c.me.id] : [])].some(w => host.same(proof(m[2], w, day), m[4])) ? m[1] : null }
+  const filed = new WeakMap(), holds = d => { if (!tight || !Array.isArray(d)) return false; if (d[0] === 'file') return true; let v = filed.get(d); if (v === undefined) { filed.set(d, false); filed.set(d, v = ['opt', 'list', 'map'].includes(d[0]) ? holds(d[1]) : d[0] === 'rec' ? Object.values(d[1]).some(holds) : d[0] === 'kind' ? Object.values(d[1]).some(q => q && Object.values(q).some(holds)) : false) } return v }
+  const hand = (c, v, d) => { if (v == null || !holds(d)) return v; const all = q => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, q[k] ? hand(c, x, q[k]) : x])); switch (d[0]) { case 'file': return { ...v, url: lend(c, v.url) }; case 'opt': return hand(c, v, d[1]); case 'list': return v.map(x => hand(c, x, d[1])); case 'map': return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hand(c, x, d[1])])); case 'rec': return all(d[1]); case 'kind': return typeof v === 'object' ? all(d[1][v.$] || {}) : v } return v }
+  // حقول الملفات الجاية من المتصفح تنفحص هنا، قبل ما تدخل الكود اللي ما يفرق بين كلام المتصفح وكلام القاعدة
+  const take = (c, st, v) => tight ? Object.fromEntries(Object.entries(v).map(([k, x]) => { const s = Object.hasOwn(S(st).f, k) && S(st).f[k]; return [k, s && holds(s.d) && x !== undefined ? as(far(c), x, s.d, k) : x] })) : v
+  const start = async (c, row) => { const t = book ? host.token() + '.' + row.id : host.token(), id = sid(t); $db.tx(() => { if (c.root.sid) db.session.del(c.root.sid); db.session.set(id, row.id, now() + LIFE * 1000); book?.sign(c, 'login', P0().user, row) }, c); c.root.sid = id; c.root.me = row; c.out.cookies.push([t, LIFE]) }
   // عدّاد نافذة منزلقة: رقمين لكل مفتاح بدل قائمة أوقات، فما يبطأ مع كثرة الطلبات. لو امتلأ نشيل المنتهي ثم الأقدم، وما نمسح الكل عشان محد يصفّر حد الدخول بعناوين كثيرة
   const hits = new Map(), limit = (k, n, ms, cost = 1) => {
     if (n === false) return true; const t = now(); let h = hits.get(k), w = h ? Math.floor((t - h.t) / ms) : 0
@@ -82,7 +94,7 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   }
 
   // حدود الدقيقة لكل عنوان. كل قراءة تنحسب لحالها حتى لو جو كلهم في طلب واحد. اللي يرسله الخادم من نفسه ما ينحسب
-  const MAX = { read: 6000, change: 600, api: 1200, upload: 60 }, spend = (c, kind) => { if (limits !== false && c.ip && !limit(kind + ':' + c.ip, limits[kind] ?? MAX[kind], 60000)) c.fail('slow', 429) }
+  const spend = (c, kind) => { if (limits !== false && c.ip && !limit(kind + ':' + c.ip, limits[kind] ?? MAX[kind], 60000)) c.fail('slow', 429) }
 
   // ─── القواعد ───
   const pass = (c, rs, row) => rs.some(q => 'all' in q ? q.all : !(q.me && !c.me) && (() => { const w = q.f(c.trust()); return !!w.w(row) })())
@@ -91,9 +103,9 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   // قيمة تطلع كاملة (json و print وحقل json وجسم http): كل صف فيها يصير سجل عادي، بدون أسرار وبدون اللي ما يحق للشخص يقراه
   const isRow = v => v.$st !== undefined && !Object.prototype.propertyIsEnumerable.call(v, '$st')
   const cell = (c, r, f) => { const fr = (c ? c.p : P0()).stores[r.$st].fr.read?.[f]; return fr && !c?.trusted && !(c && pass(c, fr, r)) ? null : r[f] ?? null }
-  const plain = (c, v) => {
-    if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(x => plain(c, x)); const o = {}
-    if (isRow(v)) { o.id = v.id; for (const [f, q] of Object.entries(S(v.$st).f)) if (!q.sec) o[f] = plain(c, cell(c, v, f)) } else for (const k of Object.keys(v)) if (k !== '__proto__') o[k] = plain(c, v[k])
+  const plain = (c, v, go) => { // go: طالعة لشخص، فملفات صفوفها معها إثباتها
+    if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(x => plain(c, x, go)); const o = {}
+    if (isRow(v)) { o.id = v.id; for (const [f, q] of Object.entries(S(v.$st).f)) if (!q.sec) { const x = plain(c, cell(c, v, f), go); o[f] = go ? hand(c, x, q.d) : x } } else for (const k of Object.keys(v)) if (k !== '__proto__') o[k] = plain(c, v[k], go)
     return o
   }
   const spread = (c, r, fs) => { const o = {}; if (r) for (const f of fs) o[f] = f === 'id' ? r.id : D(S(r.$st).f[f].d)[0] === 'row' ? $db.rel(c, r, f) : cell(c, r, f); return o }
@@ -153,17 +165,17 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   $db.rel = (c, row, f) => { if (row == null) return null; if (row.$st === undefined) return row[f] ?? null; const id = cell(c, row, f); if (id == null) return null; if (typeof id === 'object') return id; const st = D(S(row.$st).f[f].d)[1], k = st + ':' + id; c.root.reads?.add(st); let r = c.root.rows.get(k); if (!r) { r = db.get(st, id); if (r) c.root.rows.set(k, r) } if (!r) return null; if (c.trusted) return r; const ru = ruleSql(c, st); return ru.all || (!ru.none && ru.w(r)) ? r : null }
 
   // ─── ما يطلع للمتصفح: الحقول المطلوبة بس ───
-  const project = (c, p, r) => { if (r == null) return null; const o = { id: r.id }, fr = c.p.stores[r.$st].fr.read; for (const f in p) { if (f === 'id') continue; if (fr && fr[f] && !c.trusted && !pass(c, fr[f], r)) { o[f] = null; continue } if (Array.isArray(p[f])) { const q = $db.rel(c, r, f); o[f] = q === null ? null : project(c, p[f][1], q) } else o[f] = r[f] ?? null } return o }
+  const project = (c, p, r) => { if (r == null) return null; const o = { id: r.id }, fr = c.p.stores[r.$st].fr.read; for (const f in p) { if (f === 'id') continue; if (fr && fr[f] && !c.trusted && !pass(c, fr[f], r)) { o[f] = null; continue } if (Array.isArray(p[f])) { const q = $db.rel(c, r, f); o[f] = q === null ? null : project(c, p[f][1], q) } else o[f] = hand(c, r[f], S(r.$st).f[f]?.d) ?? null } return o }
   const out = (c, v, d) => {
     if (v == null) return null
-    switch (d[0]) { case 'json': return plain(c, v); case 'opt': return out(c, v, d[1]); case 'never': throw Error('A secret was about to leave the server'); case 'row': return project(c, d[2] || {}, v); case 'list': return v.map(x => out(c, x, d[1])); case 'map': return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, out(c, x, d[1])])); case 'rec': return Object.fromEntries(Object.keys(d[1]).map(k => [k, out(c, v[k], d[1][k])])); case 'kind': { if (typeof v !== 'object') return v; const o = { $: v.$ }; for (const k in d[1][v.$]) o[k] = out(c, v[k], d[1][v.$][k]); return o } } return typeof v === 'object' ? plain(c, v) : v
+    switch (d[0]) { case 'json': return plain(c, v, 1); case 'file': return hand(c, plain(c, v), d); case 'opt': return out(c, v, d[1]); case 'never': throw Error('A secret was about to leave the server'); case 'row': return project(c, d[2] || {}, v); case 'list': return v.map(x => out(c, x, d[1])); case 'map': return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, out(c, x, d[1])])); case 'rec': return Object.fromEntries(Object.keys(d[1]).map(k => [k, out(c, v[k], d[1][k])])); case 'kind': { if (typeof v !== 'object') return v; const o = { $: v.$ }; for (const k in d[1][v.$]) o[k] = out(c, v[k], d[1][v.$][k]); return o } } return typeof v === 'object' ? plain(c, v, 1) : v
   }
   const me = c => c.me && P0().user ? project(c, P0().me, c.me) : null
   // دخول أو خروج يطلبه المتصفح بنفسه: بس لو فيه صفحة تناديه مباشرة. اللي ينادى داخل دالة خادم طريقه الدالة وشرطها
   const auth = async (c, op, a) => {
     c.root.via ||= 'page'
     const p = c.p; if (!p.user || typeof op !== 'string' || !p.auth.includes(op)) c.fail('bad'); if (op === 'logout') return c.logout(); if (op === 'login') return c.login(a?.[0], a?.[1])
-    const v = a && typeof a === 'object' ? a : {}; if (Object.keys(v).some(f => !p.signup.includes(f))) c.fail('bad'); return c.signup(v)
+    const v = a && typeof a === 'object' ? a : {}; if (Object.keys(v).some(f => !p.signup.includes(f))) c.fail('bad'); return c.signup(take(c, p.user, v))
   }
   // يشغّل استعلام أو دالة معروفة للمترجم. أي اسم ثاني مرفوض
   const run = (c, id, a) => {
@@ -172,20 +184,20 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
     if (id.startsWith('f:')) { const n = id.slice(2); if (Object.hasOwn(c.p.actions, n) && c.p.actions[n].w) c.fail('bad'); return act(c, n, a, true) }
     const q = Object.hasOwn(c.p.queries, id) && c.p.queries[id]; if (!q || a.length !== q.a.length) c.fail('bad')
     // المخازن اللي انقرت فعلًا، ومعها اللي داخل دوال القواعد: أي تغيير فيها يعيد الاستعلام
-    const was = c.root.reads, seen = c.root.reads = new Set(q.s); try { const v = $db.find(c, q.f(c, q.a.map((d, i) => as(c, a[i], d)))); return pack(q.k === 'list' ? v.map(r => project(c, q.p, r)) : q.k === 'get' || q.k === 'first' ? project(c, q.p, v) : v, seen) } finally { c.root.reads = was }
+    const was = c.root.reads, seen = c.root.reads = new Set(q.s); try { const v = $db.find(c, q.f(c, q.a.map((d, i) => as(far(c), a[i], d)))); return pack(q.k === 'list' ? v.map(r => project(c, q.p, r)) : q.k === 'get' || q.k === 'first' ? project(c, q.p, v) : v, seen) } finally { c.root.reads = was }
   }
   const pack = (v, deps) => { const q = [v, hash(JSON.stringify(v ?? null))]; q.deps = [...deps]; return q }
   const load = (c, d, v) => { if (v == null || !Array.isArray(d)) return v; if (d[0] === 'opt') return load(c, d[1], v); if (d[0] === 'row') { const r = $db.find(c, { st: d[1], get: v.id }); if (!r) c.fail('gone', 404); return r } if (d[0] === 'list') return v.map(x => load(c, d[1], x)); if (d[0] === 'rec') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, load(c, d[1][k], x)])); if (d[0] === 'map') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, load(c, d[1], x)])); if (d[0] === 'kind' && v.$) return { $: v.$, ...Object.fromEntries(Object.entries(d[1][v.$]).map(([k, q]) => [k, load(c, q, v[k])])) }; return v }
   const act = (c, name, a, live) => {
     c.root.via ||= typeof name === 'string' ? name : ''
-    const f = Object.hasOwn(c.p.actions, name) && c.p.actions[name]; if (!f || a.length !== f.a.length) c.fail('bad'); const args = f.a.map((d, i) => load(c, d, as(c, a[i], d)))
+    const f = Object.hasOwn(c.p.actions, name) && c.p.actions[name]; if (!f || a.length !== f.a.length) c.fail('bad'); const args = f.a.map((d, i) => load(c, d, as(far(c), a[i], d)))
     const seen = c.root.reads = new Set(), end = v => { const o = out(c, v, f.o); if (c.me) seen.add(P0().user); return live ? pack(o, c.root.writes ? [] : seen) : o }, sync = f.f.constructor.name !== 'AsyncFunction'
     if (sync) return end($db.tx(() => f.f(c, ...args))); return f.f(c, ...args).then(end)
   }
   const mutate = (c, m) => {
     c.root.via ||= 'page'
     const q = typeof m.m === 'string' && Object.hasOwn(P0().muts, m.m) && P0().muts[m.m]; if (!q) c.fail('bad'); const only = v => { if (!v || typeof v !== 'object') c.fail('bad'); for (const k of Object.keys(v)) if (!q.f.includes(k)) c.fail('bad') }
-    return $db.tx(() => { if (q.v === 'create') { only(m.v); return project(c, q.p, $db.add(c, q.st, m.v)) } const get = id => { const r = $db.find(c, { st: q.st, get: String(id) }); if (!r) c.fail('gone', 404); return r }; if (q.v === 'change') { only(m.v); $db.set(c, q.st, get(m.id), m.v); return null } $db.del(c, q.st, (Array.isArray(m.id) ? m.id.slice(0, 1000) : [m.id]).map(get)); return null })
+    return $db.tx(() => { if (q.v === 'create') { only(m.v); return project(c, q.p, $db.add(c, q.st, take(c, q.st, m.v))) } const get = id => { const r = $db.find(c, { st: q.st, get: String(id) }); if (!r) c.fail('gone', 404); return r }; if (q.v === 'change') { only(m.v); $db.set(c, q.st, get(m.id), take(c, q.st, m.v)); return null } $db.del(c, q.st, (Array.isArray(m.id) ? m.id.slice(0, 1000) : [m.id]).map(get)); return null })
   }
 
   // ─── البث الحي ───
@@ -220,7 +232,7 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   }
   const api = async (c, method, path, req) => {
     path = std.$seg(path)
-    for (const a of c.p.apis) { if (a.method !== method) continue; const m = a.re.exec(path); if (!m) continue; c.request = req; c.root.via = method + ' ' + a.path; const ps = a.ps.map((d, i) => { const v = decodeURIComponent(m[i + 1]); return load(c, d, as(c, D(d)[0] === 'int' ? Number(v) : v, d)) }); let b = {}; if (a.bs.length) { b = req.query; if (method !== 'GET') { try { b = fromJson(req.body || '{}') } catch { c.fail('bad') } } } const bs = a.bs.map(([n, d, o]) => { let v = b?.[n]; if (method === 'GET' && v != null) v = ['int', 'num', 'money', 'time'].includes(D(d)[0]) ? Number(v) : D(d)[0] === 'flag' ? v === 'true' || v === '1' || v === 'yes' : v; return v == null && o ? undefined : load(c, d, as(c, v, d, n)) }); return { v: out(c, await (method === 'GET' ? a.run(c, ...ps, ...bs) : whole(a.run, c, ...ps, ...bs)), a.out) ?? null } }
+    for (const a of c.p.apis) { if (a.method !== method) continue; const m = a.re.exec(path); if (!m) continue; c.request = req; c.root.via = method + ' ' + a.path; const ps = a.ps.map((d, i) => { const v = decodeURIComponent(m[i + 1]); return load(c, d, as(far(c), D(d)[0] === 'int' ? Number(v) : v, d)) }); let b = {}; if (a.bs.length) { b = req.query; if (method !== 'GET') { try { b = fromJson(req.body || '{}') } catch { c.fail('bad') } } } const bs = a.bs.map(([n, d, o]) => { let v = b?.[n]; if (method === 'GET' && v != null) v = ['int', 'num', 'money', 'time'].includes(D(d)[0]) ? Number(v) : D(d)[0] === 'flag' ? v === 'true' || v === '1' || v === 'yes' : v; return v == null && o ? undefined : load(c, d, as(far(c), v, d, n)) }); return { v: out(c, await (method === 'GET' ? a.run(c, ...ps, ...bs) : whole(a.run, c, ...ps, ...bs)), a.out) ?? null } }
     return null
   }
   const A = P0().audit; let was = null
@@ -233,5 +245,5 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   const jobs = () => P0().jobs.map(j => host.every(j.every, async () => { try { await whole(j.run, new Ctx({ via: 'every' }).trust()) } catch (x) { host.log(x) } }))
   // تشتغل مرة وحدة لكل قاعدة بيانات. لو فشلت ما نعلّمها منتهية
   const seed = async () => { const f = P0().seed; if (!f || db.mark('seed')) return; const c = new Ctx({ via: 'seed' }).trust(); if (f.constructor.name === 'AsyncFunction') { await f(c); db.mark('seed', 1) } else $db.tx(() => { f(c); db.mark('seed', 1) }) }
-  return { Ctx, prog, seed, spend, client, ext: host.ext, page, shell, run, act, auth, mutate, api, conns, sub, refresh, me, limit, langs, $db, jobs, as, say, commit: () => new Promise(r => host.soon(r)), audit: book, session(t) { if (!t) return null; const id = sid(t), s = db.session.get(id); return s && s.exp > now() && (!book || t.split('.')[1] === s.user) ? { id, user: s.user } : null }, user: id => db.get(P0().user, id), db, meta, parseInto }
+  return { Ctx, prog, seed, spend, lend, lent, client, ext: host.ext, page, shell, run, act, auth, mutate, api, conns, sub, refresh, me, limit, langs, $db, jobs, as, say, commit: () => new Promise(r => host.soon(r)), audit: book, session(t) { if (!t) return null; const id = sid(t), s = db.session.get(id); return s && s.exp > now() && (!book || t.split('.')[1] === s.user) ? { id, user: s.user } : null }, user: id => db.get(P0().user, id), db, meta, parseInto }
 }

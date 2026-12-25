@@ -2,6 +2,7 @@
 import { HTMLISH } from './parser.js'
 import { kids } from './tree.js'
 import { signed } from './who.js'
+import { strict } from './open.js'
 import { parse } from './parser.js'
 import { T, r, list, opt, map, secret, rec, fnT, tvar, row, Origin, flow, show, isNum, okBound, subst, assign, fieldsOf, join, sig, METHODS, MUTS, FNS, HTTP, eachRow, rowLabel, holds, seal, veil, occurs, rowHides, meet } from './types.js'
 import { TAGS, propOf, VARIANTS, WHEN, GIVES, COLORS, MOTION_NAMES } from './vocab.js'
@@ -49,6 +50,7 @@ export class Checker {
     const fnT = t => !!t && (t.t === 'fn' || fnT(t.of)), odd = n => { if (n.name && fnT(n.type)) this.odd.add(n.name); if (n.k === 'Rec') for (const i of n.items) if (i.name && ['Lam', 'Id', 'Mem'].includes(i.x?.k)) this.odd.add(i.name); for (const k in n) { const v = n[k]; if (v && typeof v === 'object') Array.isArray(v) ? v.forEach(x => x && typeof x === 'object' && odd(x)) : odd(v) } }
     for (const m of this.mods) m.ast.decls.forEach(odd)
     for (const m of this.mods) this.declare(m)
+    this.strict = this.app?.props.strict; if (this.strict && !this.audit) { const m = this.app.mod, { s, e } = this.strict; this.enter(m); this.logOf({ k: 'Audit', s, e, w: e - s, mod: m, skip: [], show: [], rules: [] }, m.put) } // الصارم معه السجل
     this.wear(); for (const m of this.mods) this.imports(m)
     if (this.app?.props.languages) this.langs = this.app.props.languages
     for (const m of this.mods) { this.enter(m); this.shapes(m) }
@@ -73,7 +75,7 @@ export class Checker {
       const old = m.scope.v.get(d.name); if (old) { this.err({ s: d.ns, e: d.ne }, 'N001', { name: d.name }); d.sym = { name: d.name, kind, d, mod: m, top: true, js: this.js(d.name), s: d.ns, e: d.ne, uses: [], ...x }; return null } // نكمل الفحص على المكرر بدون ما ينستخدم
       const sym = { name: d.name, kind, d, mod: m, top: true, js: this.js(d.name), s: d.ns, e: d.ne, uses: [], ...x }; d.sym = sym; m.scope.v.set(d.name, sym); return sym
     }
-    for (const d of m.ast.decls) {
+    m.put = put; for (const d of m.ast.decls) {
       d.mod = m
       switch (d.k) {
         case 'App': if (this.app) this.err(d, 'N002', { what: 'app' }); this.app = d; break
@@ -102,7 +104,7 @@ export class Checker {
   // مخزن السجل: يعرفه الفاحص مثل أي مخزن، وتنقرا منه الصفحات، وما يكتب فيه إلا الخادم نفسه
   logOf(d, put) {
     this.audit = d; const st = parse(AUDIT, { err() {}, warn() {} }).decls[0], at = { s: d.s, e: d.s + (d.w || 5) }, go = n => { for (const k in n) { const v = n[k]; if (k === 's' || k === 'ns') n[k] = at.s; else if (k === 'e' || k === 'ne') n[k] = at.e; else if (v && typeof v === 'object') go(v) } }
-    go(st); st.built = 1; st.rules = d.rules; st.mod = d.mod; d.store$ = st; if (put(st, 'store')) this.stores.push(st)
+    go(st); st.built = 1; st.rules = d.rules; st.mod = d.mod; d.store$ = st; const old = this.stores.find(q => q.name === st.name); if (old) old.mod.diag.err([old.ns, old.ne], 'N001', { name: st.name }); else if (put(st, 'store')) this.stores.push(st)
   }
   // أسماء skip وshow: موجودة فعلًا، والسر ما ينكشف
   auditOf() {
@@ -144,7 +146,7 @@ export class Checker {
     const b = { ...(n.lo !== undefined && n.lo !== null ? { lo: n.lo } : {}), ...(n.hi !== undefined && n.hi !== null ? { hi: n.hi } : {}) }
     if (tps?.includes(n.name)) return tps.map?.get?.(n.name) || { k: 'tp', name: n.name }
     if (['email', 'url'].includes(n.name)) return { k: 'text', fmt: n.name, hi: 320, ...b }
-    if (n.name === 'password') return secret({ k: 'text', fmt: 'password', lo: 8, hi: 200, ...b })
+    if (n.name === 'password') { if (this.strict && !n.weak && [n.lo, n.hi].some(x => x !== undefined && x !== null && x < 12)) { n.weak = 1; this.err(n, 'S029', {}) } return secret({ k: 'text', fmt: 'password', lo: this.strict ? 12 : 8, hi: 200, ...b }) }
     if (['image', 'video', 'file'].includes(n.name)) this.takesFiles = true
     if (n.name === 'image' || n.name === 'video') return { k: 'file', media: n.name }
     if (n.name === 'duration') return T.dur
@@ -1035,7 +1037,10 @@ export class Checker {
     for (const p of ps) if (p.sym?.drawn) for (const g of p.gives || []) if (g.c.k === 'Fn' && g.c.writes) g.diag.err([g.n.s, g.n.e], 'S016', { name: g.c.name })
   }
   // السجل ما يقراه زائر
-  shut() { if (this.audit) for (const ru of this.audit.rules) if (ru.all === true || (ru.cond && !signed(ru.cond))) this.audit.mod.diag.err([ru.s, ru.e], 'S026', {}) }
+  shut() {
+    if (this.strict) { const m = this.app.mod; this.enter(m); for (const i of this.strict.items) { const s = this.look(i.store || i.fn), n = i.store ? { s: i.ss, e: i.se } : i; if (s && s.kind === (i.store ? 'store' : 'fn')) this.ref(s, n) } strict(this) }
+    if (this.audit) for (const ru of this.audit.rules) if (ru.all === true || (ru.cond && !signed(ru.cond))) this.audit.mod.diag.err([ru.s, ru.e], 'S026', {})
+  }
   linkcheck() {
     const pats = this.pages.map(p => new RegExp('^' + p.path.map(q => typeof q === 'string' ? q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '[^/]+').join('') + '$'))
     for (const { n, diag, soft } of this.links) {

@@ -10,6 +10,8 @@ export const FOREIGN = { const: 'let', function: 'fn', def: 'fn', func: 'fn', fu
 export const HTMLISH = { heading: 'h1', div: 'column', p: 'text', a: 'link', img: 'image', input: 'field', ul: 'list', li: 'item', textarea: 'area', select: 'choice', body: 'page', paragraph: 'text', hr: 'divider', checkbox: 'check', details: 'fold', modal: 'dialog', b: 'strong', i: 'em', label: 'text' }
 
 class Bail extends Error {}
+// موقع كما ينكتب في القائمة: https واسمه بس، بدون مسار. وhttp العادي لهذا الجهاز نفسه، لأن اللي يمشي على الشبكة بدون تشفير ينقرا
+const siteName = (t, kind) => { let u; try { u = new URL(t) } catch { return null } return /^https?:\/\/[^\/\\?#@\s]+\/?$/i.test(t) && /^([a-z0-9-]+\.)*[a-z0-9-]+$|^\[[0-9a-f:]+\]$/.test(u.hostname) && (u.protocol === 'https:' || (kind === 'http' && /^(localhost|127(\.\d+){3}|\[::1\])$/.test(u.hostname))) ? u.origin : null }
 const W = k => k.kw || k.v // الكلمة نفسها، حتى لو كانت من الكلمات اللي ممكن تكون اسم
 // الأسماء اللي سماها الملف وهي نفسها كلمات تنسيق جديدة: متغيرات، وأشكال، ودوال، وألوان
 function named(T) {
@@ -102,11 +104,26 @@ export class Parser {
       else if (key === 'theme') { const i = this.ident('theme name'); i.nm = 2; props.theme = { name: i.v, s: i.s, e: i.e } }
       else if (key === 'currency') props.currency = this.ident('currency code').v
       else if (['title', 'description', 'icon', 'url', 'image'].includes(key)) props[key] = this.strv()
-      else this.fail('P006', { word: key, options: ['languages', 'currency', 'theme', 'title', 'description', 'icon', 'url', 'image'] }, [k.s, k.e])
+      else if (key === 'strict') { if (props.strict) this.diag.err([k.s, k.e], 'N002', { what: 'strict' }); const at = { s: k.s, e: k.e, items: [] }; props.strict ||= at; if (this.hasBlock()) { this.listed(at.items); return } }
+      else this.fail('P006', { word: key, options: ['languages', 'currency', 'theme', 'title', 'description', 'icon', 'url', 'image', 'strict'] }, [k.s, k.e])
       this.end()
     })
     else this.end()
     return this.n('App', s, { name, props })
+  }
+  // القائمة تحت strict: everyone اللي يوصل له أي زائر، والباقي مواقع وملفات من برا
+  listed(out) {
+    this.block(() => {
+      const k = this.ident('everyone, http, image, video, audio, embed, font or js'), w = W(k), bad = (s = k.s, e = k.e) => this.fail('P062', { word: this.src.slice(s, e) }, [s, e]), add = (kind, key, text, s) => out.push({ kind, key, text, s, e: this.T[this.p - 1].e }); k.nm = 0
+      if (!['everyone', 'http', 'image', 'video', 'audio', 'embed', 'font', 'js'].includes(w)) bad()
+      do {
+        const q = this.k, v = W(q); if (w !== 'everyone') { if (!this.isT('str')) bad(); const t = this.strv(), x = t.k === 'Str' && t.parts.every(p => p.x === undefined) ? t.parts.map(p => p.text).join('') : null, key = x && (w === 'js' ? x : siteName(x, w)); if (!key) bad(t.s, t.e); add(w, key, x, t.s); continue }
+        if (!this.isT('id')) bad(); this.next(); q.nm = 0
+        if (this.isT('path')) { if (!['page', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(v)) bad(q.s, this.k.e); const p = this.next(); this.parts(p); const at = p.v.map(z => z.text ?? `{${new Parser(z.toks, this.diag, this.src).ident('parameter name').v}}`); add(w, v + ' ' + p.v.map(z => z.text ?? '{}').join(''), v + ' ' + at.join(''), q.s) }
+        else if (VERBS.includes(v) && this.isT('id')) { const a = this.ident('store name'), f = this.eat('.') ? this.ident('field name') : null, t = `${v} ${a.v}${f ? '.' + f.v : ''}`; add(w, t, t, q.s); Object.assign(out.at(-1), { store: a.v, ss: a.s, se: a.e }) }
+        else { if (v !== 'signup') q.nm = 1; add(w, q.v, q.v, q.s); out.at(-1).fn = q.v }
+      } while (this.eat(',')); if (!STMT_END.has(this.k.t)) bad(this.k.s, this.k.e); this.end()
+    })
   }
   d_theme() {
     const s = this.next(), nm = this.isT('id') ? this.ident('theme name') : null, items = []

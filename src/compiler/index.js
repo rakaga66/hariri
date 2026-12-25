@@ -32,6 +32,7 @@ import { Gen } from './codegen.js'
 import { finish } from './emit.js'
 import { shake, minify, hash, localNames } from './bundle.js'
 import { ICONS } from './icons.js'
+import { allow } from './open.js'
 export { render, message, lineCol } from './diag.js'
 export { hash, ICONS }
 
@@ -68,6 +69,6 @@ export function compile(entry, host, runtime, opts = {}) {
     ok: true, diags: v.diags, ck, mods, css, code: { client: capp, server: sapp }, browser, map, ssr: cl.code, ssrMap: cl.map, server: srv.code, serverMap: srv.map, live, gen: g,
     pages: g.pageInfo.map(p => ({ path: p.path, live: p.live, params: p.d.path.some(x => typeof x === 'object'), each: !!p.d.each, needs: !!p.d.needs })), externs: { client: [...new Set([...g.cext].map(e => e.from.js))], server: [...new Set([...g.sext, ...[...g.cext].filter(e => e.side !== 'client')].map(e => e.from.js))], names: ck.externs.map(e => ({ name: e.name, js: e.sym.js, from: e.from.js, side: e.side })) },
     secrets: (ck.secrets || []).map(d => [d.name, strOf(d.env) || d.name]),
-    needsServer: !!(ck.stores.length || g.queries.length || ck.fns.some(f => f.wire && f.place === 'server') || ck.apis.length || ck.jobs.length || ck.user), meta: { ...(ck.takesFiles ? { files: 1 } : {}), ...(ck.frames ? { frames: [...ck.frames].sort() } : {}), langs, lang: langs[0] || app.lang || 'en', currency: cur, title: strOf(ck.app?.name) || strOf(app.title) || 'Hariri', description: strOf(app.description) || '', icon: strOf(app.icon) || '', url: (strOf(app.url) || '').replace(/\/$/, ''), image: strOf(app.image) || '' }
+    needsServer: !!(ck.stores.length || g.queries.length || ck.fns.some(f => f.wire && f.place === 'server') || ck.apis.length || ck.jobs.length || ck.user || ck.strict), meta: { ...(ck.strict ? { strict: allow(ck) } : {}), ...(ck.takesFiles ? { files: 1 } : {}), ...(ck.frames ? { frames: [...ck.frames].sort() } : {}), langs, lang: langs[0] || app.lang || 'en', currency: cur, title: strOf(ck.app?.name) || strOf(app.title) || 'Hariri', description: strOf(app.description) || '', icon: strOf(app.icon) || '', url: (strOf(app.url) || '').replace(/\/$/, ''), image: strOf(app.image) || '' }
   }
 }

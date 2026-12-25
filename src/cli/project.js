@@ -5,7 +5,7 @@ import vm from 'node:vm'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { compile, hash } from '../compiler/index.js'
 import { near } from '../compiler/diag.js'
-import { mime } from '../runtime/node.js'
+import { mime, tame } from '../runtime/node.js'
 
 export const HOME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const RT = path.join(HOME, 'src', 'runtime'), rd = f => fs.readFileSync(f, 'utf8'); let rt = null
@@ -59,7 +59,7 @@ function jsGraph(P, entries, assets) {
 }
 export function build(P, opts = {}) {
   const host = hostFor(P, opts.over), files = walk(P.public).map(f => '/' + f), sizes = {}; for (const f of files) if (/\.(png|jpe?g|gif|webp)$/i.test(f)) { const s = imageSize(path.join(P.public, f)); if (s) sizes[f] = s }
-  const out = compile(P.rel(P.entry), host, runtime(), { files: new Set(files), sizes, dev: opts.dev, tests: opts.tests, late: opts.late, base: opts.base }); out.reads = host.reads; if (!out.ok) return out
+  const out = compile(P.rel(P.entry), host, runtime(), { files: new Set(files), sizes, dev: opts.dev, tests: opts.tests, late: opts.late, base: opts.base }); out.reads = host.reads; if (!out.ok) return out; if (out.meta.strict) try { tame(P.conf) } catch (e) { throw new Oops(e.message) }
   const assets = new Map(), put = (n, x, t) => { const b = Buffer.from(t), u = `/_a/${n}-${hash(t).slice(0, 8)}.${x}`; assets.set(u, { body: b, type: mime('.' + x) }); return u }
   if (opts.base) out.css = out.css.replace(/url\("\/(?!\/)/g, () => `url("${opts.base}/`)
   out.meta.css = put('app', 'css', out.css)
