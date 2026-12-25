@@ -542,7 +542,7 @@ page /
         item "Row {n}" not(last(edge bottom)) group(hover(color brand))
 ```
 
-* A paint goes where a colour goes in `bg`, `color` and `mask`: `linear(direction, colours…)`, `radial(at x y, …)`, `conic(angle, …)` and `picture("/a.webp", cover)`. The direction is `up down start end` or an angle. Each colour may say where it begins and where it ends: `brand 0% 40%`. `bg` takes several layers, the front one first. `linear(repeat, …)` repeats.
+* A paint goes where a colour goes in `bg`, `color` and `mask`: `linear(direction, colours…)`, `radial(at x y, …)`, `conic(angle, …)` and `picture("/a.webp", cover)`. The direction is `up down start end` or an angle. Each colour may say where it begins and where it ends: `brand 0% 40%`. `bg` takes several layers, the front one first, and the last may be a colour you work out: `bg linear(down, clear, black) (if hot then bad else good)`. `linear(repeat, …)` repeats.
 * `shadow 0 2px 6px 0 fade(ink, 0.2)` is a shadow of your own: across, down, blur, spread, colour, and `inset`. Write `shadow` again for one more.
 * States and screens are words with styles in brackets. States: `hover press focus checked disabled invalid open current empty first last odd even`, turned round by `not(…)` and asked of the element marked `group` by `group(…)`. Screens: `phone wide above(900px, …) below(500px, …) landscape touch print dark still rtl ltr`. `room(30rem, …)` asks how wide the element marked `room` is. Parts: `behind front letter marker placeholder selection backdrop`. They go inside each other, a part last: `hover(front(opacity 1))`.
 * `zones` draws a grid with names, one text for each row, and a dot is an empty cell. `columns` still gives the widths.

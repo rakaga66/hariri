@@ -540,7 +540,7 @@ page /
         item "Row {n}" not(last(edge bottom)) group(hover(color brand))
 ```
 
-* التلوين ينكتب مكان اللون في `bg` و`color` و`mask`: `linear(الاتجاه, ألوان…)` و`radial(at x y, …)` و`conic(زاوية, …)` و`picture("/a.webp", cover)`. الاتجاه `up down start end` أو زاوية. وكل لون يقدر يقول وين يبدأ ووين ينتهي: `brand 0% 40%`. و`bg` تاخذ أكثر من طبقة، والأمامية أول. و`linear(repeat, …)` تكرر.
+* التلوين ينكتب مكان اللون في `bg` و`color` و`mask`: `linear(الاتجاه, ألوان…)` و`radial(at x y, …)` و`conic(زاوية, …)` و`picture("/a.webp", cover)`. الاتجاه `up down start end` أو زاوية. وكل لون يقدر يقول وين يبدأ ووين ينتهي: `brand 0% 40%`. و`bg` تاخذ أكثر من طبقة، والأمامية أول، والأخيرة ممكن تكون لون محسوب: `bg linear(down, clear, black) (if hot then bad else good)`. و`linear(repeat, …)` تكرر.
 * `shadow 0 2px 6px 0 fade(ink, 0.2)` ظل من عندك: أفقي، عمودي، تغبيش، انتشار، لون، و`inset`. واكتب `shadow` مرة ثانية لظل زيادة.
 * الحالات والشاشات كلمات وداخل قوسها أنماط. الحالات: `hover press focus checked disabled invalid open current empty first last odd even`، وتعكسها `not(…)`، وتسأل عن العنصر اللي عليه `group` بـ `group(…)`. والشاشات: `phone wide above(900px, …) below(500px, …) landscape touch print dark still rtl ltr`. و`room(30rem, …)` تسأل عن عرض العنصر اللي عليه `room`. والأجزاء: `behind front letter marker placeholder selection backdrop`. وتدخل في بعض، والجزء آخر شي: `hover(front(opacity 1))`.
 * `zones` ترسم شبكة بأسماء، كل نص سطر، والنقطة خانة فاضية. و`columns` تبقى للعرض.

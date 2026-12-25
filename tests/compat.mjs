@@ -26,4 +26,8 @@ for (const [kind, f] of Object.entries(KINDS)) {
   const miss = []; for (const w of [...words, ...arabic]) { n++; const r = run(f(w)), isAr = !/^[a-z]/i.test(w), plain = isAr ? ar : en, own = isAr ? 'زقنام' : 'zqname'; if (r.diags !== plain.diags || as(r.out, w) !== as(plain.out.replaceAll(own, w), w)) { if (process.argv.includes('--show') && !r.diags) { const a = as(r.out, w).split('\n'), b = as(plain.out.replaceAll(own, w), w).split('\n'), i = a.findIndex((x, j) => x !== b[j]); console.log(w, '|', a[i]?.slice(0, 300), '|', b[i]?.slice(0, 300)) } miss.push(w + (r.diags ? ':' + r.diags.replaceAll(' ', ',') : '')) } }
   if (miss.length) { bad += miss.length; console.log(`FAIL ${kind}: ${miss.length} new words break it: ${miss.slice(0, 40).join(' ')}`) }
 }
+// كلام مكتوب بعد bg يبقى كلام، ما يصير طبقة ثانية
+for (const [l, t] of [['table\n    tr\n      td bg surface w.name', 1], ['table\n    tr\n      td bg brand (w.name)', 1], ['item bg surface w.name', 1], ['button bold bg surface w.name -> print "a"', 1], ['link bg surface (w.name) to /', 1], ['box bg linear(down, clear, clear) w.tone\n    text "a"', 0]]) {
+  n++; const o = compile('main.hariri', single(`page /\n  title "T"\n  h1 "T"\n  for w in [{name: "Ann", tone: brand}]\n    ${l.replace(/\n/g, '\n  ')}\n`), RT, {}); if (!o.ok || /w\(\)\.name/.test(o.code.client.replace(/\u0002\d+:\d+\u0003/g, '')) !== !!t) { bad++; console.log(`FAIL ${l.split('\n').at(-1).trim()}: ${o.ok ? 'its words were lost' : o.diags.map(d => d.code)}`) }
+}
 console.log(`${bad ? 'FAIL' : 'PASS'} ${n - bad} of ${n} old programs mean the same: ${words.length} new words and ${arabic.length} new Arabic words as names, in ${Object.keys(KINDS).length} places`); process.exit(bad ? 1 : 0)

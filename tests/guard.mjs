@@ -462,6 +462,7 @@ await test('a page never asks about a secret field, not even in a condition or a
   // دالة الخادم تسأل عنه وترجع الجواب، والسر نفسه ما يطلع. والصفحة تقدر تكتبه
   const s = await run(`${top}fn nine(u Note) flag needs everyone = u.pin.has("9")\n${PAGE}  for u in Note\n    text if nine(u) then "has nine" else "no nine"\n    button "set" -> u.pin = "7"\n`), r = await s.get('/'); ok(/has nine/.test(r.t), r.t.slice(0, 400)); ok(!r.t.includes('1294')); await s.close()
   const p = await run(`${top}fn nine(u Note) flag = u.pin.has("9")\n${PAGE}  for u in Note\n    text if nine(u) then "has nine" else "no nine"\n`), z = await p.get('/'); is(z.s, 200); ok(/has nine/.test(z.t) && !z.t.includes('1294'), 'a function that reads a secret runs on the server without being told'); await p.close()
+  const w = await run(`${top}${PAGE}  for u in Note\n    field u.pin "Pin"\n    text u.title\n`), v = await w.get('/'); is(v.s, 200); ok(/<input/.test(v.t) && !v.t.includes('1294'), 'a field that writes a secret does not show it'); await w.close()
 })
 await test('a secret flag is asked without being shown', async () => {
   const s = await run(`store U\n  sg secret flag = yes\n  read, create everyone\n\nseed\n  add U {}\n  add U {sg: no}\n\napi GET /api/a\n  return U.map(u => if u.sg then "Y" else "N")\n${PAGE}`); is(JSON.parse((await s.get('/api/a')).t).sort(), ['N', 'Y']); await s.close(); refused(`${S}server fn f() text needs everyone = if KEY then "a" else "b"\n${PAGE}  text f()\n`, 'T021')

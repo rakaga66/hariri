@@ -118,6 +118,10 @@ page /motion
       box id "sx" sticky 0 height 100px bg brand scrub widen story
     box id "rv" reveal rise height 200px bg brand
     box id "cm" height 90px bg brand still(height 30px)
+    grid id "zn" zones "now" still(zones "first" "then" "last")
+      text "One" zone "now" still(zone "first")
+      text "Two" zone "now" still(zone "then")
+      text "Three" zone "now" still(zone "last")
     box height 1400px
 
 page /act
