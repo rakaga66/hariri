@@ -208,6 +208,7 @@ W004|This always has a value, so the fallback is never used|Remove it.|هذا ل
 W005|This value is not used|Store it, show it, or remove the line.|القيمة ما انستخدمت|احفظها أو اعرضها أو احذف السطر.
 W006|This can never be none, a plain dot is enough|Replace ?. with .|هذا ما يصير none، والنقطة العادية تكفي|بدّل ?. بـ .
 W008|"{name}" is never used|Remove it, or start its name with _|«{name}» ما انستخدم|احذفه، أو ابدأ اسمه بـ _
+W010|Visitors who ask for less motion will never see this|{name} does not run for them, so they see the style as it is: opacity 0. Leave opacity out, the motion hides it by itself. Or add still(opacity 1).|اللي يطلب حركة أقل ما راح يشوف هذا أبدًا|{name} ما تشتغل عنده، فيشوف الشكل مثل ما هو: opacity 0. احذف opacity، لأن الحركة تخفيه بنفسها. أو أضف still(opacity 1).
 W009|"{name}" never changes|Declare it with let.|«{name}» ما يتغير|عرّفه بـ let.
 `
 export const MESSAGES = Object.fromEntries(RAW.trim().split('\n').map(l => { const [c, a, b, d, e] = l.split('|'); return [c, { en: [a, b], ar: [d, e] }] }))

@@ -589,12 +589,12 @@ page /
     h1 "Eight worlds" bywords enter rise shared "title"
     box height 4px bg brand pin screen top start width 100% scrub widen page
     section story height 300vh
-      box sticky 0 height 100vh
+      box sticky 0 height 100vh still(height auto)
         text "First half" scrub rise story 0% 50%
         text "Second half" scrub rise story 50% 100%
 ```
 
-`scrub` ties a motion to the scroll itself, forward and back, with no JavaScript: `enter` while the element comes in, `leave` while it goes out, `cross` for its whole way over the screen, `page` for the whole page, and `story` for the way through the element marked `story`. Two percentages choose a part of that way. A browser without scroll timelines shows the finished state.
+`scrub` ties a motion to the scroll itself, forward and back, with no JavaScript: `enter` while the element comes in, `leave` while it goes out, `cross` for its whole way over the screen, `page` for the whole page, and `story` for the way through the element marked `story`. Two percentages choose a part of that way. A browser without scroll timelines, and a visitor who asks for less motion, see each element at rest, as its styles say. `still(…)` holds the styles for both of them.
 
 `travel fade 200ms` in `theme` is the motion between two pages. An element with the same `shared "name"` on both pages moves from its place on the first to its place on the second.
 

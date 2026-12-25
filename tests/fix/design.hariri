@@ -117,6 +117,7 @@ page /motion
     box id "st" story height 2000px
       box id "sx" sticky 0 height 100px bg brand scrub widen story
     box id "rv" reveal rise height 200px bg brand
+    box id "cm" height 90px bg brand still(height 30px)
     box height 1400px
 
 page /act

@@ -538,6 +538,7 @@ export class Checker {
     })
     if (b.tag === 'icon') { const n = A[0]; if (n && n.k === 'Str' && n.parts.length === 1 && n.parts[0].text !== undefined && !this.opts.icons?.includes(n.parts[0].text)) this.err(n, 'N007', { name: n.parts[0].text, near: near(n.parts[0].text, this.opts.icons || []) }) }
     const bg0 = c.bg, col0 = c.fg; for (const p of b.props) this.prop(p, d, b); this.contrastOf(b)
+    const gone = b.props.find(p => p.name === 'opacity' && !p.cond && p.args[0] && constant(p.args[0]) === 0), moves = gone && b.props.find(p => !p.group && ['scrub', 'reveal'].includes(p.name)); if (moves && !b.props.some(p => p.name === 'still' && p.group)) this.warn({ s: gone.s, e: gone.e }, 'W010', { name: moves.name })
     if (b.act) this.handler(b.act, b)
     if (b.tag === 'embed') { const u = A[0], at = u.k === 'Str' ? /^https:\/\/[a-z0-9.-]+(?=\/|$)/i.exec(u.parts[0]?.text || '') : null; if (!at || (at[0].length === u.parts[0].text.length && u.parts.length > 1)) this.err(u, 'P056', {}); else (this.frames ||= new Set()).add(at[0].toLowerCase()) }
     if ((b.tag === 'embed' || b.tag === 'canvas' || b.tag === 'meter') && !b.props.some(p => p.name === 'spoken' || p.name === 'decorative')) this.err({ s: b.ts, e: b.te }, 'A003', { tag: b.tag })

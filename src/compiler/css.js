@@ -12,7 +12,7 @@ export const MOTION = {
   blur: 'from{opacity:0;filter:blur(12px)}', flip: 'from{opacity:0;transform:perspective(800px) rotateX(-60deg)}', draw: 'from{stroke-dashoffset:var(--len,1000)}to{stroke-dashoffset:0}', grow: 'from{transform:scaleX(0)}',
   float: '50%{translate:0 -10px}', pulse: '50%{opacity:.45}', spin: 'to{rotate:360deg}', sway: '50%{rotate:4deg}', marquee: 'to{translate:calc(-50%*var(--dir,1)) 0}', blink: '50%{opacity:0}'
 }
-const CALM = '@media(prefers-reduced-motion:no-preference)', LIVE = '@supports(animation-timeline:view())'
+const CALM = '@media(prefers-reduced-motion:no-preference)', LIVE = '@supports(animation-timeline:view())', NOLIVE = '@supports not (animation-timeline:view())'
 
 // الطريق إلى الشكل: hover(behind(…)) يعني مؤشر فوقه، والطبقة اللي وراه
 const PATH = p => p.map(s => s.a ? s.n + ':' + s.a : s.n).join('>')
@@ -81,7 +81,9 @@ export class Styles {
       if (w.m && !not) open.push(w.a ? w.m(q.a) : w.m); if (w.s) { const s = not ? `:not(${w.s})` : w.s; up ? pre += s : own += s; not = false } if (w.p) part = w.p
     }
     const at = `${pre ? pre + ' ' : ''}${sel}${own}${part}${tail}`, css = dark ? `@media(prefers-color-scheme:dark){:root:not([data-mode=light]) ${at}${body}}:root[data-mode=dark] ${at}${body}` : at + body
-    return open.reduceRight((c, o) => `${o}{${c}}`, css)
+    // still(…) كذلك للمتصفح اللي ما يعرف الحركة مع التمرير: صفحته واقفة مثل اللي طلب حركة أقل
+    const wrap = l => l.reduceRight((c, o) => `${o}{${c}}`, css), alt = open.map(o => o === WHEN.still.m ? NOLIVE : o)
+    return wrap(open) + (alt.includes(NOLIVE) && ['.scrub', '.reveal'].some(x => this.ck.uses.has(x)) ? '\n' + wrap(alt) : '')
   }
   // حركة على التمرير. اللي طلب حركة أقل يشوف الشكل النهائي بدونها
   scrubbed(l, base, words) {

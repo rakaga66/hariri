@@ -192,7 +192,7 @@ page /
       h1 "" size 3rem..7rem color white
         span "Dates, "
         span "from tree to door" weight 300
-    section story height 220vh
+    section story height 220vh still(height auto)
       grid sticky 0 height 100vh items center pad 8 gap 8 zones "photo words" phone(zones "photo" "words")
         box zone "photo" bg conic(brand, warn, brand) height 60vh cut hexagon scrub open story 0% 60%
         text "Picked in August, packed the same day." size 2rem zone "words" scrub fade story 30% 70%

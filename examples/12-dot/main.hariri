@@ -35,14 +35,15 @@ shape Step
   letter text
   name text
   words text
+  dots list text
 
 let steps = [
-  Step("ٮ", ar"سنّ واحد" en"One tooth", ar"في المخطوطات الأولى كان هذا الرسم يُكتب غالبًا كما تراه: سنّ على السطر، بلا أي علامة. والقارئ يعرف الكلمة من سياقها." en"In the earliest manuscripts this shape was mostly written just as you see it: a tooth on the line with no mark at all. The reader knew the word from its sentence."),
-  Step("ب", ar"نقطة تحته، فهو باء" en"One dot below: b", ar"ضع نقطة واحدة تحت السن فيصير باء." en"Put a single dot under the tooth and it becomes the letter b."),
-  Step("ت", ar"نقطتان فوقه، فهو تاء" en"Two above: t", ar"الجسم نفسه لم يتغير. الذي تغير مكان النقاط وعددها." en"The body has not changed. What changed is where the dots sit, and how many there are."),
-  Step("ث", ar"ثلاث فوقه، فهو ثاء" en"Three above: th", ar"نقطة زائدة تنقلك من «تاب» إلى «ثاب»." en"One dot more, and a different word."),
-  Step("ن", ar"واحدة فوقه، فهو نون" en"One above: n", ar"في أول الكلمة ووسطها تلبس النون السن نفسه." en"At the start and in the middle of a word, n wears the same tooth."),
-  Step("ي", ar"نقطتان تحته، فهو ياء" en"Two below: y", ar"خمسة أحرف، وجسم واحد. النقطة وحدها تفرّق بينها." en"Five letters and one body. Only the dot tells them apart.")
+  Step("ٮ", ar"سنّ واحد" en"One tooth", ar"في المخطوطات الأولى كان هذا الرسم يُكتب غالبًا كما تراه: سنّ على السطر، بلا أي علامة. والقارئ يعرف الكلمة من سياقها." en"In the earliest manuscripts this shape was mostly written just as you see it: a tooth on the line with no mark at all. The reader knew the word from its sentence.", []),
+  Step("ب", ar"نقطة تحته، فهو باء" en"One dot below: b", ar"ضع نقطة واحدة تحت السن فيصير باء." en"Put a single dot under the tooth and it becomes the letter b.", [dot(330, 312)]),
+  Step("ت", ar"نقطتان فوقه، فهو تاء" en"Two above: t", ar"الجسم نفسه لم يتغير. الذي تغير مكان النقاط وعددها." en"The body has not changed. What changed is where the dots sit, and how many there are.", [dot(302, 66), dot(358, 66)]),
+  Step("ث", ar"ثلاث فوقه، فهو ثاء" en"Three above: th", ar"نقطة زائدة تنقلك من «تاب» إلى «ثاب»." en"One dot more, and a different word.", [dot(302, 78), dot(358, 78), dot(330, 42)]),
+  Step("ن", ar"واحدة فوقه، فهو نون" en"One above: n", ar"في أول الكلمة ووسطها تلبس النون السن نفسه." en"At the start and in the middle of a word, n wears the same tooth.", [dot(330, 66)]),
+  Step("ي", ar"نقطتان تحته، فهو ياء" en"Two below: y", ar"خمسة أحرف، وجسم واحد. النقطة وحدها تفرّق بينها." en"Five letters and one body. Only the dot tells them apart.", [dot(302, 312), dot(358, 312)])
 ]
 
 view Dots(at list text)
@@ -64,22 +65,23 @@ page /
       text ar"خمسة أحرف عربية لها الجسم نفسه تمامًا. مرّر الصفحة لترى كيف تفرّق بينها النقطة." en"Five Arabic letters share exactly the same body. Scroll, and see how the dot tells them apart." size 1.2rem..1.5rem width..34ch lead 1.8 margin top 6
     section story relative bg surface
       grid columns 6 5 wrap gap 12 phone(columns 1 gap 0)
-        box sticky 0 height 100vh centered phone(height 52vh bg surface)
+        box sticky 0 height 100vh centered phone(height 52vh bg surface) still(hide)
           svg viewbox "20 20 600 330" width 100% spoken ar"سنّ واحد تتبدل نقاطه مع التمرير" en"One tooth whose dots change as you scroll"
             path d tooth fill ink
-            g opacity 0 scrub land story 11% 29%
-              Dots([dot(330, 312)])
-            g opacity 0 scrub land story 31% 49%
-              Dots([dot(302, 66), dot(358, 66)])
-            g opacity 0 scrub land story 51% 69%
-              Dots([dot(302, 78), dot(358, 78), dot(330, 42)])
-            g opacity 0 scrub land story 71% 89%
-              Dots([dot(330, 66)])
-            g opacity 0 scrub stay story 90% 100%
-              Dots([dot(302, 312), dot(358, 312)])
+            for s, i in steps
+              if i == 5
+                g scrub stay story 90% 100%
+                  Dots(s.dots)
+              else
+                g scrub land story (percent(i * 20 - 9)) (percent(i * 20 + 9))
+                  Dots(s.dots)
         column gap 0
           for s in steps
-            article gap 3 height 100vh push center phone(height 100vh push end pad bottom 14)
+            article gap 3 height 100vh push center phone(height 100vh push end pad bottom 14) still(height auto pad y 10)
+              -- Without motion the big picture is gone, and every letter has its own
+              svg viewbox "20 20 600 330" height 0 width 16rem decorative still(height auto)
+                path d tooth fill ink
+                Dots(s.dots)
               text s.letter size 5rem lead 1.3 display decorative
               h2 s.name size 1.75rem..2.5rem
               text s.words size 1.125rem lead 1.9 muted width..38ch
@@ -104,7 +106,7 @@ page /
           circle cx 210 cy 210 r 176 fill clear stroke line thick 2
           path d "M222 34C232 60 228 120 224 210C220 300 214 350 204 386C196 350 194 300 198 210C201 120 206 70 222 34Z" fill ink
           for n in 0..6
-            g opacity 0 scrub stay enter (percent(30 + n * 9)) (percent(44 + n * 9))
+            g scrub stay enter (percent(30 + n * 9)) (percent(44 + n * 9))
               polygon points dot_at(300, 59 + n * 50) fill brand
         column gap 4
           h2 ar"وفي الأخير صارت النقطة مسطرة" en"In the end the dot became a ruler" size 1.75rem..2.75rem
