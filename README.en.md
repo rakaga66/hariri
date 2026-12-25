@@ -71,4 +71,4 @@ The agent should run `hariri check` after each change. Every message says what i
 
 Version 0.2, tried on Windows 11 with Chrome and Edge. It has not been tried on macOS, Linux, Firefox or Safari. It runs on one server with a SQLite database. [FEATURES_STATUS.md](FEATURES_STATUS.md) says what was verified and how, and [ROADMAP.md](ROADMAP.md) says what is missing. Both are in Arabic.
 
-License: [MIT](LICENSE). The website's IBM Plex fonts are under the [OFL](site/public/fonts/OFL.txt).
+License: [MIT](LICENSE). The website's IBM Plex fonts are under the [OFL](site/public/fonts/OFL.txt). The site's name and first headline are drawings made with the thmanyah typeface, and the MIT license does not cover them.

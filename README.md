@@ -116,4 +116,4 @@ node bin\hariri.js dev site
 
 نسخة 0.2، تجربتها على ويندوز 11 مع Chrome وEdge. ما تجرّبت على macOS وLinux وFirefox وSafari. خادم واحد وقاعدة SQLite. التفاصيل في [ROADMAP.md](ROADMAP.md).
 
-الترخيص [MIT](LICENSE). خطوط الموقع IBM Plex بترخيص [OFL](site/public/fonts/OFL.txt).
+الترخيص [MIT](LICENSE). خطوط الموقع IBM Plex بترخيص [OFL](site/public/fonts/OFL.txt). واسم حريري وعنوان الصفحة الرئيسية رسم بخط ثمانية، وما يدخلون في ترخيص MIT.
