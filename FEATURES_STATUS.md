@@ -2,7 +2,7 @@
 
 هذا الملف يكتبه `node tools/status.mjs` من `tests/report.json`. ما فيه نتيجة مكتوبة باليد: الميزة اللي ما ينجح اختبارها تنزل إلى partial أو blocked من نفسها.
 
-آخر تشغيل: 40 من 40 مجموعة ناجحة، على win32 و Node v24.21.0، في 2026-12-25 04:00.
+آخر تشغيل: 40 من 40 مجموعة ناجحة، على win32 و Node v24.21.0، في 2026-12-25 04:21.
 
 ## المترجم
 
@@ -95,46 +95,46 @@
 
 | المجموعة | النتيجة | الثواني | آخر سطر |
 |---|---|---|---|
-| error codes | PASS | 0.4 | missing [] unused [] incomplete [] |
-| documentation | PASS | 6 | PASS 200 documentation examples, 0 bad |
-| language | PASS | 7.3 | ok   memory late rules hold on the server 144ms |
-| invalid programs | PASS | 11.3 | PASS 192 invalid programs |
-| grammar | PASS | 4.3 | PASS the grammar file describes the language |
-| attacks | PASS | 11.7 | PASS 635 guard checks |
-| compile speed | PASS | 5 | PASS 5 speed checks |
-| same answer everywhere | PASS | 25.1 | PASS 4110 answers are the same everywhere, 0 programs refused, seed 7, 24 s |
-| broken programs | PASS | 29.7 | PASS 14951 programs, no crash |
-| arabic keywords | PASS | 18.4 | PASS 888 checks: 34 programs give the same output in Arabic, using 287 of 344 words |
-| server security | PASS | 5.7 | PASS 79 security checks |
-| language server | PASS | 7.9 | PASS 65 language server checks |
-| examples | PASS | 15.9 | PASS 29 checks on 10 examples |
-| project settings | PASS | 4.9 | PASS 23 configuration checks |
-| jobs and stores | PASS | 34.5 | PASS 45 checks of jobs, first data and changed stores |
-| film rules | PASS | 6.3 | PASS rules: 28 checks |
-| skill for Claude | PASS | 0.7 | PASS the skill says what the documentation says |
-| command line | PASS | 122.7 | PASS 117 command line checks |
-| windows installer | PASS | 150.1 | PASS 31 installer checks |
-| read a clip | PASS | 141.6 | PASS  94 checks: a clip with known numbers was read back |
-| film graphics | PASS | 107.8 | PASS graphics: 20 checks |
-| film footage | PASS | 78.2 | PASS footage: 21 checks |
-| film live | PASS | 75.7 | PASS live: 40 checks |
-| film words | PASS | 41.4 | PASS words: 12 checks |
-| film late | PASS | 18.2 | PASS late: 13 checks |
-| film themes | PASS | 12.9 | PASS themes: 9 checks |
-| film camera | PASS | 35 | PASS camera: 13 checks |
-| film sound | PASS | 24.8 | PASS sound: 16 checks |
-| film server | PASS | 10.2 | PASS server: 18 checks |
-| film limits | PASS | 21.6 | PASS limits: 15 checks |
-| acceptance in chrome | PASS | 34 | PASS accept on Chrome/159.0.8154.113 |
-| live reload in chrome | PASS | 10.6 | PASS dev reload keeps state (474 ms from save to screen) |
-| examples in chrome | PASS | 16 | PASS 10 projects in Chrome/159.0.8154.113 |
-| website in chrome | PASS | 30 | PASS site in chrome: 3045 checks |
-| acceptance in edge | PASS | 22.1 | PASS accept on Edg/159.0.4402.78 |
-| live reload in edge | PASS | 4.6 | PASS dev reload keeps state (456 ms from save to screen) |
-| examples in edge | PASS | 12.9 | PASS 10 projects in Edg/159.0.4402.78 |
-| website in edge | PASS | 23.6 | PASS site in edge: 3045 checks |
-| website in a folder | PASS | 33.1 | PASS site in a folder: 3048 checks |
-| editor extension | PASS | 53.6 | PASS editor extension |
+| error codes | PASS | 0.1 | missing [] unused [] incomplete [] |
+| documentation | PASS | 5.3 | PASS 200 documentation examples, 0 bad |
+| language | PASS | 8.6 | ok   memory late rules hold on the server 134ms |
+| invalid programs | PASS | 11.4 | PASS 192 invalid programs |
+| grammar | PASS | 6 | PASS the grammar file describes the language |
+| attacks | PASS | 11.9 | PASS 635 guard checks |
+| compile speed | PASS | 4.2 | PASS 5 speed checks |
+| arabic keywords | PASS | 4.4 | PASS 888 checks: 34 programs give the same output in Arabic, using 287 of 344 words |
+| server security | PASS | 1.9 | PASS 79 security checks |
+| broken programs | PASS | 33.6 | PASS 11096 programs, no crash |
+| language server | PASS | 2.8 | PASS 65 language server checks |
+| command line | PASS | 21.4 | PASS 117 command line checks |
+| same answer everywhere | PASS | 35.2 | PASS 4110 answers are the same everywhere, 0 programs refused, seed 7, 35 s |
+| project settings | PASS | 1.4 | PASS 23 configuration checks |
+| examples | PASS | 8.4 | PASS 29 checks on 10 examples |
+| film rules | PASS | 2.4 | PASS rules: 28 checks |
+| skill for Claude | PASS | 0.1 | PASS the skill says what the documentation says |
+| jobs and stores | PASS | 10.4 | PASS 45 checks of jobs, first data and changed stores |
+| windows installer | PASS | 18.8 | PASS 31 installer checks |
+| read a clip | PASS | 31.7 | PASS  94 checks: a clip with known numbers was read back |
+| film graphics | PASS | 10.4 | PASS graphics: 20 checks |
+| film footage | PASS | 7.9 | PASS footage: 21 checks |
+| film live | PASS | 23.6 | PASS live: 40 checks |
+| film words | PASS | 36.5 | PASS words: 12 checks |
+| film late | PASS | 12.9 | PASS late: 13 checks |
+| film themes | PASS | 6.4 | PASS themes: 9 checks |
+| film camera | PASS | 11.8 | PASS camera: 13 checks |
+| film sound | PASS | 9.8 | PASS sound: 16 checks |
+| film server | PASS | 3.5 | PASS server: 18 checks |
+| film limits | PASS | 7.6 | PASS limits: 15 checks |
+| acceptance in chrome | PASS | 23.8 | PASS accept on Chrome/159.0.8154.113 |
+| live reload in chrome | PASS | 6.7 | PASS dev reload keeps state (485 ms from save to screen) |
+| examples in chrome | PASS | 13.1 | PASS 10 projects in Chrome/159.0.8154.113 |
+| website in chrome | PASS | 24 | PASS site in chrome: 3046 checks |
+| acceptance in edge | PASS | 22.5 | PASS accept on Edg/159.0.4402.78 |
+| live reload in edge | PASS | 2.9 | PASS dev reload keeps state (437 ms from save to screen) |
+| examples in edge | PASS | 10.9 | PASS 10 projects in Edg/159.0.4402.78 |
+| website in edge | PASS | 28.1 | PASS site in edge: 3046 checks |
+| website in a folder | PASS | 57.6 | PASS site in a folder: 3051 checks |
+| editor extension | PASS | 55.1 | PASS editor extension |
 
 ## القياسات
 

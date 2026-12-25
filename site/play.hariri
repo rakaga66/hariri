@@ -105,8 +105,8 @@ fn refresh()
       outline = tree(code)
     if not held
       start()
-  catch e
-    broken = e.message
+  catch _
+    broken = ar"ما قدرنا نشغّل المترجم. تأكد من النت وحاول مرة ثانية." en"We could not start the compiler. Check your connection and try again."
 
 fn edited()
   if calm(300) and code != ran
@@ -224,7 +224,9 @@ page /play bare
           if not built and broken == ""
             small ar"ننزّل المترجم لمتصفحك، مرة وحدة بس" en"Downloading the compiler to your browser, once" muted
         if broken != ""
-          text broken color bad pad 3 4 live
+          row pad 3 4 edge bottom between
+            text broken color bad grow live
+            button ar"حاول مرة ثانية" en"Try again" quiet little -> refresh()
         if held
           row pad 3 4 bg surface edge bottom between
             text ar"هذا الكود جاك من رابط. اقرأه قبل ما تشغله." en"This code came from a link. Read it before you run it." size .875rem grow

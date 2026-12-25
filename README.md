@@ -36,7 +36,7 @@ page /
 
 يحتاج [Node.js](https://nodejs.org) نسخة 24 أو أحدث، وما يحتاج أي حزمة ثانية ولا إنترنت.
 
-نزّل `hariri-0.1.1.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
+نزّل `hariri-0.1.2.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -50,7 +50,7 @@ cd my-site
 hariri dev
 ```
 
-إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.1.1.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
+إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.1.2.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
 
 ## فيديو بالكود
 

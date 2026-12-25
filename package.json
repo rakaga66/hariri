@@ -1,6 +1,6 @@
 {
   "name": "hariri",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Hariri: one small language for the whole website. Interface, style, server, database and rules in one file.",
   "type": "module",
   "bin": {

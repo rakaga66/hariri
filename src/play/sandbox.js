@@ -2,12 +2,13 @@
 import { createApp } from '../runtime/server.js'
 import { memdb } from '../runtime/memdb.js'
 import { $Fail } from '../runtime/core.js'
+import { $failed } from '../runtime/std.js'
 import { sha256, hmac } from './sha.js'
 
 const D = document, W = window, up = window.parent, say = (type, x = {}) => up.postMessage({ hariri: 1, type, ...x }, '*'), RTL = ['ar', 'he', 'fa', 'ur']
 const uid = (n = 26) => { let s = ''; for (const b of crypto.getRandomValues(new Uint8Array(n))) s += 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]; return s }
 const show = v => typeof v === 'string' ? v : v === undefined ? 'none' : JSON.stringify(v)
-const oops = e => say('error', { text: String(e?.message || e), stack: e?.fail ? '' : String(e?.stack || '') })
+const oops = e => say('error', { text: String(e?.message || e), stack: $failed(e) ? '' : String(e?.stack || '') })
 console.log = (...a) => say('log', { text: a.map(show).join(' ') }); console.warn = (...a) => say('warn', { text: a.map(show).join(' ') }); console.error = (...a) => a[0] instanceof Error ? oops(a[0]) : say('error', { text: a.map(show).join(' '), stack: '' })
 addEventListener('error', e => { oops(e.error || e.message) }); addEventListener('unhandledrejection', e => { e.preventDefault(); oops(e.reason) })
 
@@ -42,7 +43,7 @@ async function run(m) {
       r = q.f ? await app.act(c, q.f, local(q.a)) : app.mutate(c, local(q)); if (c.out.cookies.length) me = c.root.me?.id || null
       const o = { r: r ?? null, ...(c.wrote ? await app.refresh(k, c.wrote) : {}), me: app.me(ctx()) }; if (c.wrote) told(); return local(o)
     },
-    async up(f) { const q = { url: URL.createObjectURL(f), name: f.name, size: f.size, type: f.type }; host.files.set(q.url, q); return q }, oops: e => { if (e?.fail) A.notice(e.message, 'bad'); else { oops(e); A.notice(html.lang === 'ar' ? 'صار خطأ، شوف الكونسول' : 'Something broke, see the console', 'bad') } },
+    async up(f) { const q = { url: URL.createObjectURL(f), name: f.name, size: f.size, type: f.type }; host.files.set(q.url, q); return q }, oops: e => { if ($failed(e)) A.notice(e.message, 'bad'); else { oops(e); A.notice(html.lang === 'ar' ? 'صار خطأ، شوف الكونسول' : 'Something broke, see the console', 'bad') } },
     leave(u) { say('warn', { text: `The page wants to open ${u}. The playground does not leave this window.` }) }, setDark(v) { html.dataset.mode = v ? 'dark' : 'light' }, copy: t => say('copy', { text: t }), download: (n, t) => say('download', { name: n, text: t }), scroll: id => D.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), focus: id => D.getElementById(id)?.focus(), confirm: t => W.confirm(t), reload: () => say('reload'),
     watchSize(n, f) { const o = new MutationObserver(f); o.observe(n, { childList: true, subtree: true, characterData: true }); return () => o.disconnect() }, arrived(q, push) { const h = /#(.+)$/.exec(q); if (h) D.getElementById(decodeURIComponent(h[1]))?.scrollIntoView(); else if (push) scrollTo(0, 0) }
   }

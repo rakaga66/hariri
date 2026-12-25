@@ -2,7 +2,7 @@
   "name": "hariri",
   "displayName": "Hariri",
   "description": "The Hariri web language: highlighting, completion, errors as you type, formatting, running and debugging. Arabic and English keywords.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "hariri",
   "license": "MIT",
   "engines": { "vscode": "^1.75.0" },

@@ -3,13 +3,22 @@ import { $hl } from './gen/hl.js' // نفس تلوين صفحات التوثيق
 
 // ─── العامل ───
 const near = f => new URL('../play/' + f, import.meta.url).href // الموقع ممكن يكون داخل مجلد
-let W = null, up = null, seq = 0; const wait = new Map()
+let W = null, seq = 0
 function start() {
-  let here, gone; up = new Promise((y, n) => { here = y; gone = n }); up.catch(() => {}); const me = W = new Worker(near('worker.js')); W.onmessage = e => { if (e.data.up) return here(); const w = wait.get(e.data.id); if (!w) return; wait.delete(e.data.id); clearTimeout(w.t); e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.value) }
-  W.onerror = e => { gone(new Error('The compiler did not load')); if (W === me && !me.ran) { me.terminate(); W = null } for (const w of wait.values()) { clearTimeout(w.t); w.no(new Error(e.message || 'The compiler did not load')) } wait.clear() }
+  const w = W = new Worker(near('worker.js')), wait = w.wait = new Map(); let here, gone
+  w.up = new Promise((ok, no) => { here = ok; gone = no }); w.up.catch(() => {})
+  w.stop = (m, lost) => { if (W === w) W = null; w.terminate(); const e = Object.assign(new Error(m), { lost }); gone(e); for (const q of wait.values()) { clearTimeout(q.t); q.no(e) } wait.clear() }
+  w.onmessage = e => { if (e.data.up) return here(); const q = wait.get(e.data.id); if (!q) return; wait.delete(e.data.id); clearTimeout(q.t); e.data.error ? q.no(new Error(e.data.error)) : q.ok(e.data.value) }
+  w.onerror = e => w.stop(e.message || 'The compiler did not load', true); return w
 }
-// ملف المترجم ينزل أول مرة على حسب نت الزائر، فالمهلة للترجمة نفسها مو للتنزيل
-const ask = async (job, x) => { for (let w; !w || w !== W;) { if (!W) start(); w = W; await up; w.ran = 1 } return new Promise((ok, no) => { const id = ++seq; wait.set(id, { ok, no, t: setTimeout(() => { wait.delete(id); W?.terminate(); W = null; no(new Error('The compiler took more than 8 seconds and was restarted')) }, 8000) }); W.postMessage({ id, job, entry: 'main.hariri', ...x }) }) }
+// نزول المترجم على حسب نت الزائر، فما له مهلة، ولو انقطع نعيده مرتين. المهلة للترجمة نفسها، وطويلة لأن الجهاز المشغول يبطّئها عشر مرات
+async function ask(job, x, left = 2) {
+  const w = W || start()
+  try {
+    await w.up; const id = ++seq
+    return await new Promise((ok, no) => { w.wait.set(id, { ok, no, t: setTimeout(() => w.stop('The compiler took more than 40 seconds and was restarted'), 40000) }); w.postMessage({ id, job, entry: 'main.hariri', ...x }) })
+  } catch (e) { if (!e.lost || !left) { console.error(e); throw e } await new Promise(r => setTimeout(r, 700)); return ask(job, x, left - 1) }
+}
 const files = code => ({ 'main.hariri': code })
 export async function compile(code, lang) {
   const r = await ask('build', { files: files(code), lang }), s = r.size || { js: 0, css: 0, jsz: 0, cssz: 0 }
