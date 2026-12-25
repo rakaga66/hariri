@@ -102,7 +102,7 @@ page /
         row between items baseline
           h1 ar"نقش" en"Naqsh" size 2.25rem
           link ar"English" en"العربية" plain muted hover(color ink) to here(if lang == "ar" then "en" else "ar")
-        text ar"اسحب اللوحة يمينًا أو يسارًا لتغيّر الزاوية، ودوّر العجلة لتغيّر الحجم." en"Drag the board left or right to change the angle. Turn the wheel to change the size." muted
+        text ar"اسحب اللوحة يمينًا أو يسارًا لتغيّر الزاوية، والشريطان تحتها يغيّران الزاوية والحجم بالضبط." en"Drag the board left or right to change the angle. The two sliders set the angle and the size exactly." muted
         pick grid ar"البلاطة" en"Tile"
         pick glaze ar"اللون" en"Glaze"
         slider angle ar"الزاوية: {angle}°" en"Angle: {angle}°" within 10..80

@@ -201,3 +201,6 @@ page /pull
   button "Blue" -> tone = #0000ff
   button "Wide" -> far = 7rem
   box id "pf" height 10px width far bg brand
+  for q in [{c: #00ff00}]
+    box id "pl" height 10px bg linear(down, clear, clear) (if z > 1 then tone else ink)
+    box id "pm" height 10px bg linear(down, clear, clear) radial(clear, clear) q.c

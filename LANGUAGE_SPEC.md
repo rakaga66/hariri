@@ -437,7 +437,7 @@ every 5s
 text "{log.count}"
 ```
 
-Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes. `seen` and `unseen` run when an element comes into view and leaves it, `finished` when a video or sound ends.
+Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes. `seen` and `unseen` run when an element comes into view and leaves it, `finished` when a video or sound ends. `on key` straight under a `page` listens everywhere on that page. Under an element it listens only while the visitor is typing or standing inside that element.
 
 Some events tell you more when you give them a name:
 

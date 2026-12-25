@@ -74,23 +74,28 @@ box room
 theme
   brand #7a4a12
 
-motion open
-  from scale 0.7 opacity 0
-  to scale 1 opacity 1
+motion pass
+  from opacity 0 shift 0 24px
+  25% opacity 1 shift 0 0
+  75% opacity 1 shift 0 0
+  to opacity 0 shift 0 -24px
+motion arrive
+  from opacity 0 scale 0.7
+  to opacity 1 scale 1
 
 page /
   title "A story"
   main width 100% pad 0
     h1 "How dates travel" pad 8 bywords enter rise
-    section story height 400vh
-      center sticky 0 height 100vh
-        stack
-          text "They ripen in August." scrub open story 0% 30%
-          text "They are packed the same day." scrub open story 35% 65%
-          text "They reach you in two." scrub open story 70% 100%
+    section story height 400vh still(height auto)
+      center sticky 0 height 100vh still(height auto pad y 16)
+        grid zones "now" gap 4 align center size 2rem..4rem still(zones "first" "then" "last")
+          text "They ripen in August." zone "now" scrub pass story 0% 35% still(zone "first")
+          text "They are packed the same day." zone "now" scrub pass story 35% 70% still(zone "then")
+          text "They reach you in two." zone "now" scrub arrive story 70% 95% still(zone "last")
 ```
 
-`story` marks a tall element, `sticky` holds the picture still inside it, and each `scrub` takes its part of the way. The page has no JavaScript. Visitors who ask their device for less motion see everything at rest, so make sure the page still makes sense that way: `still(…)` is the style for them.
+`story` marks a tall element, `sticky` holds the picture still inside it, and each `scrub` takes its part of the way. The page has no JavaScript. Visitors who ask their device for less motion see every element at rest, exactly as its styles say. `still(…)` is the style for them, and for a browser that cannot tie motion to the scroll: here the three sentences leave the one cell they share and stand under each other. Leave `opacity 0` out of an element with a `scrub`: the motion hides it by itself, and without the motion it has to be seen.
 
 ## From one page to the next
 

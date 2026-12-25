@@ -170,7 +170,7 @@
 
 [[code]]
 
-الأحداث: `click submit input change enter key hover leave focus blur start stop drop`. الحدث `start` يشتغل لما تنفتح الصفحة في المتصفح، و`stop` لما تتسكر. و`seen` و`unseen` لما يدخل العنصر الشاشة أو يطلع منها، و`finished` لما ينتهي فيديو أو صوت.
+الأحداث: `click submit input change enter key hover leave focus blur start stop drop`. الحدث `start` يشتغل لما تنفتح الصفحة في المتصفح، و`stop` لما تتسكر. و`seen` و`unseen` لما يدخل العنصر الشاشة أو يطلع منها، و`finished` لما ينتهي فيديو أو صوت. و`on key` تحت `page` مباشرة تسمع في الصفحة كلها، وتحت عنصر تسمع بس والزائر يكتب أو واقف داخل هالعنصر.
 
 وفيه أحداث تعطيك تفاصيل لو سميتها:
 

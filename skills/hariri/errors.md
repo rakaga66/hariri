@@ -81,6 +81,8 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `P056` | This address has to start with a fixed https site | The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{id}" |
 | `P057` | on … works only inside … | Write it under the element, two spaces in: canvas 600 300, then on draw pen -> |
 | `P058` | … is not in its place | It goes straight inside a table: thead before the rows, tfoot after them. |
+| `P061` | … belongs on … | Nothing else has a use for it. Move it there, or remove it. |
+| `P060` | dash takes numbers, not "…" | The length of each piece, then the space after it: dash "4 2" |
 | `P059` | … takes its text before its styles | Write the text first: h1 "Hello" size 3rem. If its words are in elements under it, give it an empty text: h1 "" size 3rem |
 
 ## Names
@@ -165,7 +167,7 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `S002` | This needs a browser, but the code runs on the server | Return a value, and act on it from the page. |
 | `S003` | Nobody is allowed to … … | Add a rule to the store, for example: … … |
 | `S004` | … has "login by" but no password field | Add: password password |
-| `S005` | "…" is a secret; pages run in the browser | Use it inside a server function and call that function. |
+| `S005` | "…" is a secret; pages run in the browser | A page cannot ask about it either, for example in if or where. Use it inside a server function and call that function. |
 | `S006` | "…" lives in each visitor's browser; the server cannot see it | Pass it as a parameter. |
 | `S007` | There are no accounts in this app yet | Add "login by email" to the store that holds your users. |
 | `S008` | "…" works on the server only | Put it inside a function and call the function from here. |
@@ -271,4 +273,5 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `W005` | This value is not used | Store it, show it, or remove the line. |
 | `W006` | This can never be none, a plain dot is enough | Replace ?. with . |
 | `W008` | "…" is never used | Remove it, or start its name with _ |
+| `W010` | Visitors who ask for less motion will never see this | … does not run for them, so they see the style as it is: opacity 0. Leave opacity out, the motion hides it by itself. Or add still(opacity 1). |
 | `W009` | "…" never changes | Declare it with let. |

@@ -424,7 +424,7 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `landscape` | وضع_عرضي | Style while the screen is wider than it is tall |
 | `touch` | لمس | Style on screens used by finger |
 | `print` | اطبع | Style on paper |
-| `still` | بلا_حركة | Style for visitors who ask for less motion |
+| `still` | بلا_حركة | Style for visitors who ask for less motion, and for browsers that cannot tie motion to the scroll |
 | `rtl` | يمين_يسار | Style where words run right to left |
 | `ltr` | يسار_يمين | Style where words run left to right |
 | `behind` | وراء | A layer behind the content: behind(bg brand opacity 0.2) |

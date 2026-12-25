@@ -432,7 +432,7 @@ every 5s
 text "{log.count}"
 ```
 
-Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes. `seen` and `unseen` run when an element comes into view and leaves it, `finished` when a video or sound ends.
+Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes. `seen` and `unseen` run when an element comes into view and leaves it, `finished` when a video or sound ends. `on key` straight under a `page` listens everywhere on that page. Under an element it listens only while the visitor is typing or standing inside that element.
 
 Some events tell you more when you give them a name:
 
@@ -584,12 +584,12 @@ page /
     h1 "Eight worlds" bywords enter rise shared "title"
     box height 4px bg brand pin screen top start width 100% scrub widen page
     section story height 300vh
-      box sticky 0 height 100vh
+      box sticky 0 height 100vh still(height auto)
         text "First half" scrub rise story 0% 50%
         text "Second half" scrub rise story 50% 100%
 ```
 
-`scrub` ties a motion to the scroll itself, forward and back, with no JavaScript: `enter` while the element comes in, `leave` while it goes out, `cross` for its whole way over the screen, `page` for the whole page, and `story` for the way through the element marked `story`. Two percentages choose a part of that way. A browser without scroll timelines shows the finished state.
+`scrub` ties a motion to the scroll itself, forward and back, with no JavaScript: `enter` while the element comes in, `leave` while it goes out, `cross` for its whole way over the screen, `page` for the whole page, and `story` for the way through the element marked `story`. Two percentages choose a part of that way. A browser without scroll timelines, and a visitor who asks for less motion, see each element at rest, as its styles say. `still(…)` holds the styles for both of them.
 
 `travel fade 200ms` in `theme` is the motion between two pages. An element with the same `shared "name"` on both pages moves from its place on the first to its place on the second.
 
@@ -633,7 +633,7 @@ page /
 
 `sign`, `hash` and `same` use secrets without revealing them, and `http` may send one to the service it belongs to.
 
-The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. It does not follow a fact about it: a comparison, a length, or which way an `if` went may be shown. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
+The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. A page cannot read a secret field at all, not even in an `if`, a style, `where` or `by`: a search box over `where pin == q` would let a visitor guess it. Ask in a function, which then runs on the server. What the compiler does not follow is a fact that such a function sends back: a comparison, a length, or which way an `if` went. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
 
 An `api GET` only reads: browsers, search engines and link previews open such addresses on their own, so a change in one is an error (S023). Use `api POST`. A row in the parameters is looked up by its `id`, under the store's read rule, and an unknown one answers 404.
 

@@ -427,7 +427,7 @@ export class Parser {
         const own = !adj && (this.mine.looks.has(k.v) || (args.length < def.need + def.opt && this.mine.any.has(k.v))), d = own ? null : propOf(W(k), def.svg)
         // button name quiet: خاصية تحتاج نص وما بعدها نص، يعني هذا اسم متغير وهو المحتوى
         const z = this.peek(), bare = d && d[0][0] === 'text' && args.length < def.need + def.opt && (STMT_END.has(z.t) || z.v === '->' || (z.t === 'id' && (propOf(W(z), def.svg) || VARIANTS.has(W(z)) || z.v === 'if')))
-        if (d && !adj && !bare) { props.push(this.prop(d, def.svg)); continue }
+        if (d && !adj && !bare) { this.open = args.length < def.need + def.opt; try { props.push(this.prop(d, def.svg)) } finally { this.open = false } continue }
         if (!d && !adj && args.length >= def.need + def.opt) { if (z.t === 'num') this.misplaced(props.at(-1), def.svg, k); this.next(); if (own) k.nm = 1; props.push(this.cond({ k: 'Prop', s: k.s, e: k.e, name: k.v, look: true, args: [] })); continue }
       }
       if (def.need === 1 && !def.input && args.length === 1 && args[0].k === 'Id' && propOf(args[0].name, def.svg)) this.fail('P059', { tag: t.raw || t.v }, [args[0].s, args[0].e]) // h1 size 3rem: التنسيق جا قبل النص
@@ -464,7 +464,8 @@ export class Parser {
     this.want(')'); return this.n('Paint', k, o)
   }
   // طبقة ثانية في bg: تدرج أو صورة أو لون صريح. غير كذا يمكن يكون اسم look
-  layer() { const c = this.k, adj = this.peek().v === '(' && !this.peek().sb; return c.t === 'color' || (c.t === 'id' && (adj ? PAINTS.has(W(c)) || ['fade', 'mix', 'rgb'].includes(c.v) : COLORS.includes(c.v) && !propOf(c.v, false))) }
+  // ولون محسوب: (تعبير) أو صف.حقل، إلا لو العنصر للحين ينتظر محتواه، فهو المحتوى
+  layer() { const c = this.k, z = this.peek(), adj = z.v === '(' && !z.sb; if (!this.open && ((this.is('(') && c.sb) || (c.t === 'id' && z.v === '.' && !z.sb))) return true; return c.t === 'color' || (c.t === 'id' && (adj ? PAINTS.has(W(c)) || ['fade', 'mix', 'rgb'].includes(c.v) : COLORS.includes(c.v) && !propOf(c.v, false))) }
   // ترتيب قيم الخاصية كما ينكتب، لرسالة اللي كتبها بترتيب ثاني
   shape(name, def) { return [name, ...def[0].map(q => { const t = q.kw ? q.kw.join('|') : { dur: '300ms', color: 'brand', num: '2', text: '"…"', size: '20px', dim: '20px' }[q.replace('?', '')] || '4'; return q.opt || (!q.kw && q.endsWith('?')) ? `[${t}]` : t })].join(' ') }
   misplaced(p, svg, k) { const def = p && !p.look && propOf(p.name, svg); if (def && def[0].some(q => q.kw?.includes(W(k)))) this.fail('P041', { got: k.raw || k.v, prop: p.name, shape: this.shape(p.name, def) }, [k.s, k.e]) }

@@ -34,14 +34,16 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `<canvas>` | `canvas 300 100 spoken "A line"`  `on draw pen -> pen.line(0, 0, 300, 100, ink)` |
 | `<form>` and its submit | `form`  `field a "Name"`  `button "Send"`  `on submit -> a = ""` |
 | `<label> <input>` | `field a "Name"` |
-| `type="email"`, `type="number"`, `min`, `max` | `field m "Email"` |
-| `type="date"` | `field when "Day" dateonly` |
+| `type="email"` | `var m email? = none` `field m "Email"` |
+| `type="password"` | `var p password? = none` `field p "Password"` |
+| `type="number"`, `min`, `max` | `field n "Count" within 1..9` |
+| `type="date"` | `var when time? = none` `field when "Day" dateonly` |
 | `<textarea>` | `area a "Message" rows 4` |
 | `<select>` | `choice a "Size" from ["S", "M"]` |
 | `type="radio"` | `pick a "Size" from ["S", "M"]` |
 | `type="checkbox"` | `check on1 "I agree"` |
 | `type="range"` | `slider n "Volume" within 0..10` |
-| `type="file"` | `pick photo "Photo"` |
+| `type="file"` | `var photo image? = none` `pick photo "Photo"` |
 | `<datalist>` | `field a "City" suggest ["Riyadh", "Jeddah"]` |
 | `<fieldset> <legend>` | `fields "Address"`  `field a "Street"` |
 | `<progress> <meter>` | `meter 0.6 within 0..1 spoken "Used"` |
@@ -74,6 +76,8 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `@font-face`, and a font for each role | `theme`  `title "Georgia"` |
 | `font-size: clamp()` | `text "Hi" size 1rem..3rem` |
 | `font-feature-settings`, `font-variation-settings` | `text "012" features "ss01" axis "wdth" 90` |
+| `letter-spacing`, `line-height` | `text "Hi" track 0.04em lead 1.8` |
+| `text-align` | `text "Hi" align center` |
 | `font-variant-numeric` | `text "012" tabular` |
 | `text-wrap: balance`, `pretty` | `h2 "A long heading" balance` |
 | `line-clamp` | `text "Long words" lines 2` |
@@ -94,6 +98,8 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `subgrid` | `grid columns 2`  `box subgrid 3` |
 | `position: sticky`, `fixed`, `absolute` | `box sticky 0` |
 | `aspect-ratio`, `object-fit` | `image "/a.webp" alt "A cup" ratio 1.6 cover` |
+| `overflow` | `box clip height 4rem`  `box height 8rem` |
+| `z-index` | `box relative layer 2` |
 | `scroll-snap-type` | `row scroll x snap x`  `box width 100%` |
 | `scrollbar-width` | `box scroll y bars thin` |
 | `transform`, `perspective`, `preserve-3d` | `box deep 900px`  `box turn 10 20 0 solid` |
@@ -140,6 +146,7 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `ResizeObserver` | `box height 4rem`  `on resize s -> x = s.width` |
 | `requestAnimationFrame` | `every frame dt -> x += dt.seconds` |
 | `setInterval` | `every 5s`  `n += 1` |
+| `setTimeout` | `button "Later"`  `on click`   `wait(2s)`   `n += 1` |
 | `getContext("2d")` | `canvas 300 100 spoken "A dot"`  `on draw pen -> pen.circle(150, 50, 20, brand)` |
 | `localStorage` | `var seen = 0 saved` |
 | `history.pushState` | `button "Docs" -> go /docs` |
@@ -150,6 +157,7 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `Math` | `text "{sin(30) + (16).sqrt}"` |
 | `map`, `filter`, `sort`, `reduce` | `text [3, 1, 2].keep(x => x > 1).sort().join(", ")` |
 | `fetch` from your own server | `store Note`  `body text`  `read, create everyone` |
+| `EventSource`: what one visitor saves, the others see | `for m in Note`  `text m.body` |
 | a library written in JavaScript | `use js "./chart.js"`  `client fn draw(n int)` |
 
 ## What Hariri has no word for
@@ -160,10 +168,11 @@ Better to know this before you begin than after.
 |---|---|
 | `float`, `shape-outside` | Words do not flow around a picture. Put them side by side in a `row` or a `grid`. |
 | Selectors of your own, such as `.a > .b ~ .c` | A style belongs to its element. `group`, `not`, `first`, `odd` and `room` cover the usual cases. |
+| `<picture>`, `srcset` | One file goes to every screen. Save it as `webp`, no larger than it is shown. |
 | SVG gradients, filters, `<use>`, `<textPath>` | Shapes take one colour each. A file of your own works with `image`. |
 | Turning, clipping and gradients inside a `canvas` | The pen draws shapes, lines, words and pictures in one colour each. |
 | CSS counters, anchor positioning, `border-image` | No word for them yet. |
-| WebGL, WebGPU, Web Audio, WebRTC, workers, IndexedDB | Bring a JavaScript library with `use js`, and show what it draws with `native`. |
+| WebGL, WebGPU, Web Audio, WebRTC, WebSocket, workers, IndexedDB | Bring a JavaScript library with `use js`, and show what it draws with `native`. |
 | Service workers and pages that open offline | Not made by the compiler. |
 | Custom elements and Shadow DOM | A `view` does their work inside a Hariri program. Other sites cannot load it as an element. |
 | `contenteditable` | Editing is in `field` and `area`, in plain words. |

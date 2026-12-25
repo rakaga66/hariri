@@ -50,11 +50,11 @@ fn earths(w World) num = (w.km / 12756).round(1)
 view Disc(w World, wide size)
   box width wide ratio 1 fixed solid
     box shared w.id width 100% height 100% round clip
-      box width 100% height 100% rotate (if w.id == "uranus" then 82 else 8) bg linear(down, w.deep 0%, w.light 18%, w.band 30%, w.light 42%, w.band 55%, w.light 66%, w.band 80%, w.deep 100%) if w.km > 40000 bg w.light if w.km <= 40000
+      box width 100% height 100% rotate (if w.id == "uranus" then 82 else 8) bg linear(down, w.deep 0%, w.light 18%, w.band 30%, w.light 42%, w.band 55%, w.light 66%, w.band 80%, w.deep 100%) if w.km > 40000 bg radial(at 66% 34%, fade(w.band, 0.8), clear 26%) radial(at 34% 58%, fade(w.band, 0.75), clear 30%) radial(at 72% 82%, fade(w.band, 0.8), clear 24%) (w.light) if w.km <= 40000
       box pin cover round bg radial(at 32% 28%, clear 35%, fade(w.deep, 0.55) 72%, fade(black, 0.62) 100%)
     if w.id == "saturn"
       box pin cover centered solid through
-        box width 215% ratio 1 fixed round turn 76 0 mask radial(clear 57%, black 58%, black 64%, clear 65%, black 66%, black 70%, clear 71%) bg w.band
+        box width 215% ratio 1 fixed round turn 76 0 phone(width 165%) mask radial(clear 57%, black 58%, black 64%, clear 65%, black 66%, black 70%, clear 71%) bg w.band
 
 look page_width = width..76rem hcenter pad x 5
 
@@ -77,10 +77,10 @@ page /
   section page_width pad top 6
     h1 ar"لو وقفت الكواكب في صف واحد" en"If the planets stood in one row" size 2.25rem..4.25rem width..18ch balance
   section scroll x bars thin pad top 10 pad bottom 6 spoken ar"الكواكب بمقياس واحد" en"The planets at one scale"
-    row tight items end width 74rem hcenter gap 3 pad x 5
+    row items end hcenter gap 3 pad x 5 above(640px, width 74rem tight) phone(push center gap 6)
       for w in worlds
         link to /world/{w.id} plain group fixed
-          column items center gap 4 width (if w.km > 20000 then px(w.km / 620) else 3.6rem) margin x (if w.id == "saturn" then 7rem else 0px)
+          column items center gap 4 width (if w.km > 20000 then px(w.km / 620) else 3.6rem) margin x (if w.id == "saturn" then 7rem else 0px) phone(margin x (if w.id == "saturn" then 3.5rem else 0px))
             Disc(w, px(w.km / 620))
             text w.name weight 600 group(hover(color brand underline))
   section page_width pad top 10

@@ -195,7 +195,7 @@ page /
       h1 "" size 3rem..7rem color white
         span "Dates, "
         span "from tree to door" weight 300
-    section story height 220vh
+    section story height 220vh still(height auto)
       grid sticky 0 height 100vh items center pad 8 gap 8 zones "photo words" phone(zones "photo" "words")
         box zone "photo" bg conic(brand, warn, brand) height 60vh cut hexagon scrub open story 0% 60%
         text "Picked in August, packed the same day." size 2rem zone "words" scrub fade story 30% 70%
@@ -689,7 +689,7 @@ every 5s
 text "{log.count}"
 ```
 
-Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes. `seen` and `unseen` run when an element comes into view and leaves it, `finished` when a video or sound ends.
+Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes. `seen` and `unseen` run when an element comes into view and leaves it, `finished` when a video or sound ends. `on key` straight under a `page` listens everywhere on that page. Under an element it listens only while the visitor is typing or standing inside that element.
 
 Some events tell you more when you give them a name:
 
@@ -841,12 +841,12 @@ page /
     h1 "Eight worlds" bywords enter rise shared "title"
     box height 4px bg brand pin screen top start width 100% scrub widen page
     section story height 300vh
-      box sticky 0 height 100vh
+      box sticky 0 height 100vh still(height auto)
         text "First half" scrub rise story 0% 50%
         text "Second half" scrub rise story 50% 100%
 ```
 
-`scrub` ties a motion to the scroll itself, forward and back, with no JavaScript: `enter` while the element comes in, `leave` while it goes out, `cross` for its whole way over the screen, `page` for the whole page, and `story` for the way through the element marked `story`. Two percentages choose a part of that way. A browser without scroll timelines shows the finished state.
+`scrub` ties a motion to the scroll itself, forward and back, with no JavaScript: `enter` while the element comes in, `leave` while it goes out, `cross` for its whole way over the screen, `page` for the whole page, and `story` for the way through the element marked `story`. Two percentages choose a part of that way. A browser without scroll timelines, and a visitor who asks for less motion, see each element at rest, as its styles say. `still(…)` holds the styles for both of them.
 
 `travel fade 200ms` in `theme` is the motion between two pages. An element with the same `shared "name"` on both pages moves from its place on the first to its place on the second.
 
@@ -890,7 +890,7 @@ page /
 
 `sign`, `hash` and `same` use secrets without revealing them, and `http` may send one to the service it belongs to.
 
-The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. It does not follow a fact about it: a comparison, a length, or which way an `if` went may be shown. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
+The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. A page cannot read a secret field at all, not even in an `if`, a style, `where` or `by`: a search box over `where pin == q` would let a visitor guess it. Ask in a function, which then runs on the server. What the compiler does not follow is a fact that such a function sends back: a comparison, a length, or which way an `if` went. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
 
 An `api GET` only reads: browsers, search engines and link previews open such addresses on their own, so a change in one is an error (S023). Use `api POST`. A row in the parameters is looked up by its `id`, under the store's read rule, and an unknown one answers 404.
 
@@ -1276,23 +1276,28 @@ box room
 theme
   brand #7a4a12
 
-motion open
-  from scale 0.7 opacity 0
-  to scale 1 opacity 1
+motion pass
+  from opacity 0 shift 0 24px
+  25% opacity 1 shift 0 0
+  75% opacity 1 shift 0 0
+  to opacity 0 shift 0 -24px
+motion arrive
+  from opacity 0 scale 0.7
+  to opacity 1 scale 1
 
 page /
   title "A story"
   main width 100% pad 0
     h1 "How dates travel" pad 8 bywords enter rise
-    section story height 400vh
-      center sticky 0 height 100vh
-        stack
-          text "They ripen in August." scrub open story 0% 30%
-          text "They are packed the same day." scrub open story 35% 65%
-          text "They reach you in two." scrub open story 70% 100%
+    section story height 400vh still(height auto)
+      center sticky 0 height 100vh still(height auto pad y 16)
+        grid zones "now" gap 4 align center size 2rem..4rem still(zones "first" "then" "last")
+          text "They ripen in August." zone "now" scrub pass story 0% 35% still(zone "first")
+          text "They are packed the same day." zone "now" scrub pass story 35% 70% still(zone "then")
+          text "They reach you in two." zone "now" scrub arrive story 70% 95% still(zone "last")
 ```
 
-`story` marks a tall element, `sticky` holds the picture still inside it, and each `scrub` takes its part of the way. The page has no JavaScript. Visitors who ask their device for less motion see everything at rest, so make sure the page still makes sense that way: `still(…)` is the style for them.
+`story` marks a tall element, `sticky` holds the picture still inside it, and each `scrub` takes its part of the way. The page has no JavaScript. Visitors who ask their device for less motion see every element at rest, exactly as its styles say. `still(…)` is the style for them, and for a browser that cannot tie motion to the scroll: here the three sentences leave the one cell they share and stand under each other. Leave `opacity 0` out of an element with a `scrub`: the motion hides it by itself, and without the motion it has to be seen.
 
 ## From one page to the next
 
@@ -1420,14 +1425,16 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `<canvas>` | `canvas 300 100 spoken "A line"`<br> `on draw pen -> pen.line(0, 0, 300, 100, ink)` |
 | `<form>` and its submit | `form`<br> `field a "Name"`<br> `button "Send"`<br> `on submit -> a = ""` |
 | `<label> <input>` | `field a "Name"` |
-| `type="email"`, `type="number"`, `min`, `max` | `field m "Email"` |
-| `type="date"` | `field when "Day" dateonly` |
+| `type="email"` | `var m email? = none`<br>`field m "Email"` |
+| `type="password"` | `var p password? = none`<br>`field p "Password"` |
+| `type="number"`, `min`, `max` | `field n "Count" within 1..9` |
+| `type="date"` | `var when time? = none`<br>`field when "Day" dateonly` |
 | `<textarea>` | `area a "Message" rows 4` |
 | `<select>` | `choice a "Size" from ["S", "M"]` |
 | `type="radio"` | `pick a "Size" from ["S", "M"]` |
 | `type="checkbox"` | `check on1 "I agree"` |
 | `type="range"` | `slider n "Volume" within 0..10` |
-| `type="file"` | `pick photo "Photo"` |
+| `type="file"` | `var photo image? = none`<br>`pick photo "Photo"` |
 | `<datalist>` | `field a "City" suggest ["Riyadh", "Jeddah"]` |
 | `<fieldset> <legend>` | `fields "Address"`<br> `field a "Street"` |
 | `<progress> <meter>` | `meter 0.6 within 0..1 spoken "Used"` |
@@ -1460,6 +1467,8 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `@font-face`, and a font for each role | `theme`<br> `title "Georgia"` |
 | `font-size: clamp()` | `text "Hi" size 1rem..3rem` |
 | `font-feature-settings`, `font-variation-settings` | `text "012" features "ss01" axis "wdth" 90` |
+| `letter-spacing`, `line-height` | `text "Hi" track 0.04em lead 1.8` |
+| `text-align` | `text "Hi" align center` |
 | `font-variant-numeric` | `text "012" tabular` |
 | `text-wrap: balance`, `pretty` | `h2 "A long heading" balance` |
 | `line-clamp` | `text "Long words" lines 2` |
@@ -1480,6 +1489,8 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `subgrid` | `grid columns 2`<br> `box subgrid 3` |
 | `position: sticky`, `fixed`, `absolute` | `box sticky 0` |
 | `aspect-ratio`, `object-fit` | `image "/a.webp" alt "A cup" ratio 1.6 cover` |
+| `overflow` | `box clip height 4rem`<br> `box height 8rem` |
+| `z-index` | `box relative layer 2` |
 | `scroll-snap-type` | `row scroll x snap x`<br> `box width 100%` |
 | `scrollbar-width` | `box scroll y bars thin` |
 | `transform`, `perspective`, `preserve-3d` | `box deep 900px`<br> `box turn 10 20 0 solid` |
@@ -1526,6 +1537,7 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `ResizeObserver` | `box height 4rem`<br> `on resize s -> x = s.width` |
 | `requestAnimationFrame` | `every frame dt -> x += dt.seconds` |
 | `setInterval` | `every 5s`<br> `n += 1` |
+| `setTimeout` | `button "Later"`<br> `on click`<br>  `wait(2s)`<br>  `n += 1` |
 | `getContext("2d")` | `canvas 300 100 spoken "A dot"`<br> `on draw pen -> pen.circle(150, 50, 20, brand)` |
 | `localStorage` | `var seen = 0 saved` |
 | `history.pushState` | `button "Docs" -> go /docs` |
@@ -1536,6 +1548,7 @@ Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you.
 | `Math` | `text "{sin(30) + (16).sqrt}"` |
 | `map`, `filter`, `sort`, `reduce` | `text [3, 1, 2].keep(x => x > 1).sort().join(", ")` |
 | `fetch` from your own server | `store Note`<br> `body text`<br> `read, create everyone` |
+| `EventSource`: what one visitor saves, the others see | `for m in Note`<br> `text m.body` |
 | a library written in JavaScript | `use js "./chart.js"`<br> `client fn draw(n int)` |
 
 ## What Hariri has no word for
@@ -1546,10 +1559,11 @@ Better to know this before you begin than after.
 |---|---|
 | `float`, `shape-outside` | Words do not flow around a picture. Put them side by side in a `row` or a `grid`. |
 | Selectors of your own, such as `.a > .b ~ .c` | A style belongs to its element. `group`, `not`, `first`, `odd` and `room` cover the usual cases. |
+| `<picture>`, `srcset` | One file goes to every screen. Save it as `webp`, no larger than it is shown. |
 | SVG gradients, filters, `<use>`, `<textPath>` | Shapes take one colour each. A file of your own works with `image`. |
 | Turning, clipping and gradients inside a `canvas` | The pen draws shapes, lines, words and pictures in one colour each. |
 | CSS counters, anchor positioning, `border-image` | No word for them yet. |
-| WebGL, WebGPU, Web Audio, WebRTC, workers, IndexedDB | Bring a JavaScript library with `use js`, and show what it draws with `native`. |
+| WebGL, WebGPU, Web Audio, WebRTC, WebSocket, workers, IndexedDB | Bring a JavaScript library with `use js`, and show what it draws with `native`. |
 | Service workers and pages that open offline | Not made by the compiler. |
 | Custom elements and Shadow DOM | A `view` does their work inside a Hariri program. Other sites cannot load it as an element. |
 | `contenteditable` | Editing is in `field` and `area`, in plain words. |
@@ -1977,7 +1991,7 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `landscape` | وضع_عرضي | Style while the screen is wider than it is tall |
 | `touch` | لمس | Style on screens used by finger |
 | `print` | اطبع | Style on paper |
-| `still` | بلا_حركة | Style for visitors who ask for less motion |
+| `still` | بلا_حركة | Style for visitors who ask for less motion, and for browsers that cannot tie motion to the scroll |
 | `rtl` | يمين_يسار | Style where words run right to left |
 | `ltr` | يسار_يمين | Style where words run left to right |
 | `behind` | وراء | A layer behind the content: behind(bg brand opacity 0.2) |
@@ -3001,6 +3015,8 @@ Search it for a code.
 | `P056` | This address has to start with a fixed https site | The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{id}" |
 | `P057` | on … works only inside … | Write it under the element, two spaces in: canvas 600 300, then on draw pen -> |
 | `P058` | … is not in its place | It goes straight inside a table: thead before the rows, tfoot after them. |
+| `P061` | … belongs on … | Nothing else has a use for it. Move it there, or remove it. |
+| `P060` | dash takes numbers, not "…" | The length of each piece, then the space after it: dash "4 2" |
 | `P059` | … takes its text before its styles | Write the text first: h1 "Hello" size 3rem. If its words are in elements under it, give it an empty text: h1 "" size 3rem |
 
 ## Names
@@ -3085,7 +3101,7 @@ Search it for a code.
 | `S002` | This needs a browser, but the code runs on the server | Return a value, and act on it from the page. |
 | `S003` | Nobody is allowed to … … | Add a rule to the store, for example: … … |
 | `S004` | … has "login by" but no password field | Add: password password |
-| `S005` | "…" is a secret; pages run in the browser | Use it inside a server function and call that function. |
+| `S005` | "…" is a secret; pages run in the browser | A page cannot ask about it either, for example in if or where. Use it inside a server function and call that function. |
 | `S006` | "…" lives in each visitor's browser; the server cannot see it | Pass it as a parameter. |
 | `S007` | There are no accounts in this app yet | Add "login by email" to the store that holds your users. |
 | `S008` | "…" works on the server only | Put it inside a function and call the function from here. |
@@ -3191,4 +3207,5 @@ Search it for a code.
 | `W005` | This value is not used | Store it, show it, or remove the line. |
 | `W006` | This can never be none, a plain dot is enough | Replace ?. with . |
 | `W008` | "…" is never used | Remove it, or start its name with _ |
+| `W010` | Visitors who ask for less motion will never see this | … does not run for them, so they see the style as it is: opacity 0. Leave opacity out, the motion hides it by itself. Or add still(opacity 1). |
 | `W009` | "…" never changes | Declare it with let. |

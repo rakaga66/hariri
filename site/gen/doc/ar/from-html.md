@@ -34,14 +34,16 @@
 | `<canvas>` | `canvas 300 100 spoken "A line"`  `on draw pen -> pen.line(0, 0, 300, 100, ink)` |
 | `<form>` and its submit | `form`  `field a "Name"`  `button "Send"`  `on submit -> a = ""` |
 | `<label> <input>` | `field a "Name"` |
-| `type="email"`, `type="number"`, `min`, `max` | `field m "Email"` |
-| `type="date"` | `field when "Day" dateonly` |
+| `type="email"` | `var m email? = none` `field m "Email"` |
+| `type="password"` | `var p password? = none` `field p "Password"` |
+| `type="number"`, `min`, `max` | `field n "Count" within 1..9` |
+| `type="date"` | `var when time? = none` `field when "Day" dateonly` |
 | `<textarea>` | `area a "Message" rows 4` |
 | `<select>` | `choice a "Size" from ["S", "M"]` |
 | `type="radio"` | `pick a "Size" from ["S", "M"]` |
 | `type="checkbox"` | `check on1 "I agree"` |
 | `type="range"` | `slider n "Volume" within 0..10` |
-| `type="file"` | `pick photo "Photo"` |
+| `type="file"` | `var photo image? = none` `pick photo "Photo"` |
 | `<datalist>` | `field a "City" suggest ["Riyadh", "Jeddah"]` |
 | `<fieldset> <legend>` | `fields "Address"`  `field a "Street"` |
 | `<progress> <meter>` | `meter 0.6 within 0..1 spoken "Used"` |
@@ -74,6 +76,8 @@
 | `@font-face`, and a font for each role | `theme`  `title "Georgia"` |
 | `font-size: clamp()` | `text "Hi" size 1rem..3rem` |
 | `font-feature-settings`, `font-variation-settings` | `text "012" features "ss01" axis "wdth" 90` |
+| `letter-spacing`, `line-height` | `text "Hi" track 0.04em lead 1.8` |
+| `text-align` | `text "Hi" align center` |
 | `font-variant-numeric` | `text "012" tabular` |
 | `text-wrap: balance`, `pretty` | `h2 "A long heading" balance` |
 | `line-clamp` | `text "Long words" lines 2` |
@@ -94,6 +98,8 @@
 | `subgrid` | `grid columns 2`  `box subgrid 3` |
 | `position: sticky`, `fixed`, `absolute` | `box sticky 0` |
 | `aspect-ratio`, `object-fit` | `image "/a.webp" alt "A cup" ratio 1.6 cover` |
+| `overflow` | `box clip height 4rem`  `box height 8rem` |
+| `z-index` | `box relative layer 2` |
 | `scroll-snap-type` | `row scroll x snap x`  `box width 100%` |
 | `scrollbar-width` | `box scroll y bars thin` |
 | `transform`, `perspective`, `preserve-3d` | `box deep 900px`  `box turn 10 20 0 solid` |
@@ -140,6 +146,7 @@
 | `ResizeObserver` | `box height 4rem`  `on resize s -> x = s.width` |
 | `requestAnimationFrame` | `every frame dt -> x += dt.seconds` |
 | `setInterval` | `every 5s`  `n += 1` |
+| `setTimeout` | `button "Later"`  `on click`   `wait(2s)`   `n += 1` |
 | `getContext("2d")` | `canvas 300 100 spoken "A dot"`  `on draw pen -> pen.circle(150, 50, 20, brand)` |
 | `localStorage` | `var seen = 0 saved` |
 | `history.pushState` | `button "Docs" -> go /docs` |
@@ -150,6 +157,7 @@
 | `Math` | `text "{sin(30) + (16).sqrt}"` |
 | `map`, `filter`, `sort`, `reduce` | `text [3, 1, 2].keep(x => x > 1).sort().join(", ")` |
 | `fetch` from your own server | `store Note`  `body text`  `read, create everyone` |
+| `EventSource`: what one visitor saves, the others see | `for m in Note`  `text m.body` |
 | a library written in JavaScript | `use js "./chart.js"`  `client fn draw(n int)` |
 
 ## اللي ما له كلمة في حريري
@@ -160,10 +168,11 @@
 |---|---|
 | `float`, `shape-outside` | الكلام ما يلتف حول الصورة. حطهم جنب بعض في `row` أو `grid`. |
 | Selectors of your own, such as `.a > .b ~ .c` | الشكل ينكتب على عنصره. و`group` و`not` و`first` و`odd` و`room` تغطي الحالات المعتادة. |
+| `<picture>`, `srcset` | ملف واحد لكل الشاشات. احفظه `webp`، وبمقاس ظهوره. |
 | SVG gradients, filters, `<use>`, `<textPath>` | كل شكل ياخذ لون واحد. وملف SVG جاهز ينعرض بـ `image`. |
 | Turning, clipping and gradients inside a `canvas` | القلم يرسم أشكال وخطوط وكلام وصور، وكل واحد بلون واحد. |
 | CSS counters, anchor positioning, `border-image` | ما لها كلمة للحين. |
-| WebGL, WebGPU, Web Audio, WebRTC, workers, IndexedDB | هات مكتبة JavaScript بـ `use js`، واعرض اللي ترسمه بـ `native`. |
+| WebGL, WebGPU, Web Audio, WebRTC, WebSocket, workers, IndexedDB | هات مكتبة JavaScript بـ `use js`، واعرض اللي ترسمه بـ `native`. |
 | Service workers and pages that open offline | المترجم ما يسويها. |
 | Custom elements and Shadow DOM | `view` تقوم مقامها داخل برنامج حريري. والمواقع الثانية ما تقدر تحمّلها كعنصر. |
 | `contenteditable` | الكتابة في `field` و`area` بنص عادي. |

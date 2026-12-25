@@ -67,23 +67,28 @@ box room
 theme
   brand #7a4a12
 
-motion open
-  from scale 0.7 opacity 0
-  to scale 1 opacity 1
+motion pass
+  from opacity 0 shift 0 24px
+  25% opacity 1 shift 0 0
+  75% opacity 1 shift 0 0
+  to opacity 0 shift 0 -24px
+motion arrive
+  from opacity 0 scale 0.7
+  to opacity 1 scale 1
 
 page /
   title "قصة"
   main width 100% pad 0
     h1 "كيف يوصلك التمر" pad 8 bywords enter rise
-    section story height 400vh
-      center sticky 0 height 100vh
-        stack
-          text "ينضج في أغسطس." scrub open story 0% 30%
-          text "ويتغلّف في نفس اليوم." scrub open story 35% 65%
-          text "ويوصلك خلال يومين." scrub open story 70% 100%
+    section story height 400vh still(height auto)
+      center sticky 0 height 100vh still(height auto pad y 16)
+        grid zones "now" gap 4 align center size 2rem..4rem still(zones "first" "then" "last")
+          text "ينضج في أغسطس." zone "now" scrub pass story 0% 35% still(zone "first")
+          text "ويتغلّف في نفس اليوم." zone "now" scrub pass story 35% 70% still(zone "then")
+          text "ويوصلك خلال يومين." zone "now" scrub arrive story 70% 95% still(zone "last")
 ```
 
-`story` تعلّم عنصر طويل، و`sticky` تثبّت الصورة داخله، وكل `scrub` تاخذ جزءها من الطريق. والصفحة ما فيها JavaScript. واللي طالب من جهازه يقلل الحركة يشوف كل شي ثابت، فتأكد إن الصفحة مفهومة كذا بعد، و`still(…)` هي الشكل اللي يخصه.
+`story` تعلّم عنصر طويل، و`sticky` تثبّت الصورة داخله، وكل `scrub` تاخذ جزءها من الطريق. والصفحة ما فيها JavaScript. واللي طالب من جهازه يقلل الحركة يشوف كل عنصر واقف، مثل ما تقول أنماطه بالضبط. و`still(…)` هي الشكل اللي يخصه، ويخص المتصفح اللي ما يعرف يربط الحركة بالتمرير: هنا الجمل الثلاث تطلع من الخانة اللي تتشارك فيها وتوقف تحت بعض. ولا تكتب `opacity 0` على عنصر عليه `scrub`: الحركة تخفيه بنفسها، وبدونها لازم ينشاف.
 
 ## من صفحة إلى صفحة
 
