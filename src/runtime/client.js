@@ -68,7 +68,7 @@ function $tx(n, v) {
 function $on_(v, f) { typeof v === 'function' ? $fx(() => f(v())) : f(v) }
 function $at(n, k, v) {
   $on_(v, x => {
-    if (k === 'href') { x = $href(x); if (n.$nav && x[0] === '/') $fx(() => { if ($read(x.split(/[?#]/)[0]) === $pre($route())) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current') }) } else if (k === 'src') x = $url(x)
+    if (k === 'href') { x = $href(x); if (n.$nav && x[0] === '/') $fx(() => { if ($read(x.split(/[?#]/)[0]) === $pre($route())) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current') }); x = $based(x) } else if (k === 'src') x = $based($url(x)); else if (k === 'poster' && x) x = $based($url(x))
     if (x == null || x === false) n.removeAttribute(k); else { x = x === true ? '' : String(x); if (!$H || n.getAttribute(k) !== x) n.setAttribute(k, x); if (k === 'muted') n.muted = true }
   })
 }
@@ -82,7 +82,7 @@ function $html(p, s) {
 }
 $html.c = new Map()
 function $icon(p, v, c) { const n = $el(p, 'svg', c, 1); if (!$H) n.setAttribute('viewBox', '0 0 24 24'); $on_(v, x => { n.innerHTML = x || '' }); return n }
-function $md(p, v, c) { const n = $el(p, 'div', c); $on_(v, x => { const h = $markdown(x ?? '', $href); if (!$H) n.innerHTML = h }); return n }
+function $md(p, v, c) { const n = $el(p, 'div', c); $on_(v, x => { const h = $markdown(x ?? '', u => $based($href(u))); if (!$H) n.innerHTML = h }); return n }
 function $native(p, c, f) { const n = $el(p, 'div', c); if (!E.ssr && !E.test) { const s = $S; n.watch = h => { $scope(() => $fx(() => { h() }), s) }; $mount(() => { const r = f(n); if (typeof r === 'function') s.push(r) }) } return n }
 function $exit(n, m, d) { n.$x = [m, d] }
 function $kill(n) {
@@ -275,6 +275,8 @@ function $pre(p) { const l = $lng(); return E.langs && l !== E.langs[0] ? '/' + 
 // here("en"): عنوان نفس الصفحة بلغة ثانية. الرابط اللي يبدأ بلغة من لغات التطبيق ما ينضاف له لغة ثانية
 function $here(l) { const p = E.status === 404 ? '/' : $route(); return '/' + l + (p === '/' ? '' : p) }
 function $href(u) { u = $url(u); if (u[0] !== '/' || u[1] === '/' || /\.\w+$/.test(u) || /^\/_h\//.test(u)) return u; const m = E.langs && /^\/([a-z-]+)(?=[/?#]|$)/.exec(u); return m && E.langs.includes(m[1]) ? (m[1] === E.langs[0] ? u.slice(m[0].length) || '/' : u) : $pre(u) }
+// ملفات ثابتة داخل مجلد: البرنامج يقول /about، والصفحة تقول /my-site/about
+function $based(u) { return E.base && u[0] === '/' && u[1] !== '/' ? E.base + u : u }
 function $split(u) { const m = /^([^?#]*)([^]*)$/.exec(u), s = m[1].split('/'); let l = E.langs ? E.langs[0] : E.lang, p = m[1]; if (E.langs && E.langs.slice(1).includes(s[1])) { l = s[1]; p = '/' + s.slice(2).join('/') } return { l, p: p.length > 1 ? p.replace(/\/$/, '') : p || '/', q: m[2] } }
 function $match(path) {
   path = $seg(path)

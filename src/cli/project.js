@@ -49,20 +49,21 @@ export function hostFor(P, over = {}) {
 const walk = (d, o = [], b = d) => { if (fs.existsSync(d)) for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) { const f = path.join(d, e.name); e.isDirectory() ? walk(f, o, b) : o.push(sl(path.relative(b, f))) } return o }
 // أبعاد الصور من رأس الملف، عشان الصفحة ما تنط وقت التحميل
 export function imageSize(f) { let b; try { const h = fs.openSync(f, 'r'); b = Buffer.alloc(65536); const n = fs.readSync(h, b, 0, 65536, 0); fs.closeSync(h); b = b.subarray(0, n) } catch { return null } if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)]; if (b.toString('latin1', 0, 3) === 'GIF') return [b.readUInt16LE(6), b.readUInt16LE(8)]; if (b[0] === 0xff && b[1] === 0xd8) { let i = 2; while (i + 9 < b.length) { if (b[i] !== 0xff) { i++; continue } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2) } } if (b.toString('latin1', 8, 12) === 'WEBP') { const t = b.toString('latin1', 12, 16); if (t === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; if (t === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; if (t === 'VP8L') { const v = b.readUInt32LE(21); return [(v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1] } } return null }
-// مكتبات JS للمتصفح: كل ملف يبقى موديول لحاله، واسمه من بصمته
+// مكتبات JS للمتصفح: كل ملف يبقى موديول لحاله، واسمه من بصمته. كلها في مجلد واحد، فالعنوان بينها نسبي
 function jsGraph(P, entries, assets) {
   const done = new Map(), go = f => {
     if (done.has(f)) return done.get(f); done.set(f, ''); let s = rd(f); if (!/\bexport\b/.test(s) && /\bmodule\.exports\b|\bexports\./.test(s)) throw new Oops(`${P.rel(f)} is a CommonJS file. Browsers need ES modules (export …).`)
-    s = s.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])([^"'\n]+)\2/g, (m, a, q, sp) => { if (/^(https?:|\/)/.test(sp)) return m; const t = /^\./.test(sp) ? [sp, sp + '.js', sp + '.mjs', sp + '/index.js'].map(x => path.resolve(path.dirname(f), x)).find(isF) : npmEntry(sp, path.dirname(f)); if (!t) throw new Oops(`${P.rel(f)} imports "${sp}", which was not found`); return a + q + go(t) + q })
+    s = s.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])([^"'\n]+)\2/g, (m, a, q, sp) => { if (/^(https?:|\/)/.test(sp)) return m; const t = /^\./.test(sp) ? [sp, sp + '.js', sp + '.mjs', sp + '/index.js'].map(x => path.resolve(path.dirname(f), x)).find(isF) : npmEntry(sp, path.dirname(f)); if (!t) throw new Oops(`${P.rel(f)} imports "${sp}", which was not found`); return a + q + '.' + go(t).slice(3) + q })
     const u = `/_a/${path.basename(f).replace(/\.m?js$/, '').replace(/[^\w-]/g, '')}-${hash(s).slice(0, 8)}.js`; assets.set(u, { body: Buffer.from(s), type: mime('x.js') }); done.set(f, u); return u
   }; const o = {}; for (const e of entries) o[e] = go(path.resolve(P.root, e)); return o
 }
 export function build(P, opts = {}) {
   const host = hostFor(P, opts.over), files = walk(P.public).map(f => '/' + f), sizes = {}; for (const f of files) if (/\.(png|jpe?g|gif|webp)$/i.test(f)) { const s = imageSize(path.join(P.public, f)); if (s) sizes[f] = s }
-  const out = compile(P.rel(P.entry), host, runtime(), { files: new Set(files), sizes, dev: opts.dev, tests: opts.tests, late: opts.late }); out.reads = host.reads; if (!out.ok) return out
+  const out = compile(P.rel(P.entry), host, runtime(), { files: new Set(files), sizes, dev: opts.dev, tests: opts.tests, late: opts.late, base: opts.base }); out.reads = host.reads; if (!out.ok) return out
   const assets = new Map(), put = (n, x, t) => { const b = Buffer.from(t), u = `/_a/${n}-${hash(t).slice(0, 8)}.${x}`; assets.set(u, { body: b, type: mime('.' + x) }); return u }
+  if (opts.base) out.css = out.css.replace(/url\("\/(?!\/)/g, () => `url("${opts.base}/`)
   out.meta.css = put('app', 'css', out.css)
-  if (out.browser) { const g = jsGraph(P, out.externs.client, assets); let js = out.browser; for (const e in g) js = js.replace(`"hariri-ext:${e}"`, JSON.stringify(g[e])); if (opts.dev || opts.maps) { const u = put('app', 'js.map', JSON.stringify(out.map)); js += `\n//# sourceMappingURL=${u}` } out.meta.js = put('app', 'js', js) }
+  if (out.browser) { const g = jsGraph(P, out.externs.client, assets); let js = out.browser; for (const e in g) js = js.replace(`"hariri-ext:${e}"`, JSON.stringify('.' + g[e].slice(3))); if (opts.dev || opts.maps) { const u = put('app', 'js.map', JSON.stringify(out.map)); js += `\n//# sourceMappingURL=${u}` } out.meta.js = put('app', 'js', js) }
   out.assets = assets; out.files = files; return out
 }
 // ينفذ كود الخادم والرسم مع خرائط المصدر، فالأخطاء تأشر على ملف hariri

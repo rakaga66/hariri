@@ -448,6 +448,7 @@ export class Gen {
   // ─── عنصر ───
   // يبحث داخل القطع (view) والشروط والحلقات بعد، لأن main ممكن يكون داخل قطعة
   hasTag(b, t, seen = new Set()) { const go = x => Array.isArray(x) && this.hasTag(x, t, seen); return b.some(n => (n.k === 'El' && n.tag === t) || go(n.body) || go(n.then) || go(n.els) || (n.cases || []).some(c => go(c.body)) || (n.view && !seen.has(n.view) && (seen.add(n.view), go(n.view.body)))) }
+  based(u) { const b = this.opts.base; return b && u[0] === '/' && u[1] !== '/' ? b + u : u }
   outer(body, seen = new Set()) { return body.flatMap(b => b.view && !seen.has(b.view) ? (seen.add(b.view), this.outer(b.view.body, seen)) : [b]) }
   stat(b) { // HTML ثابت بالكامل؟
     if (b.k !== 'El' || b.act || b.tag === 'native') return null; const d = TAGS[b.tag]; if (d.meta || d.film || d.input || b.tag === 'dialog' || b.tag === 'form' || (b.tag === 'link' && (this.inNav || (this.ck.langs?.length > 1)))) return null
@@ -456,10 +457,10 @@ export class Gen {
     if (b.props.some(p => p.cond || p.name === 'exit' || p.name === 'follow' || p.args.some(a => a && a.k !== 'Kw' && a.k !== 'Range' && constant(a) === undefined))) return null
     const n0 = this.css.v; const R = this.css.resolve(b.props, d); if (R.vars.length || R.cond.length || R.fit) { this.css.v = n0; return null }
     const at = this.attrs(b, R), vals = []; for (const [k, a, raw] of at) { const v = raw !== undefined ? raw : constant(a); if (v === undefined) return null; vals.push([k, v]) }
-    const cls = [this.base(b), ...R.cls].filter(Boolean).join(' '), A = (cls ? ` class="${cls}"` : '') + vals.map(([k, v]) => v === true ? ` ${k}` : v === false || v === null ? '' : ` ${k}="${esc(k === 'href' || k === 'src' ? std.$url(v) : v)}"`).join('')
+    const cls = [this.base(b), ...R.cls].filter(Boolean).join(' '), A = (cls ? ` class="${cls}"` : '') + vals.map(([k, v]) => v === true ? ` ${k}` : v === false || v === null ? '' : ` ${k}="${esc(k === 'href' || k === 'src' || k === 'poster' ? this.based(std.$url(v)) : v)}"`).join('')
     this.ck.uses.add(b.tag)
     if (b.tag === 'icon') return this.icon(constant(b.args[0]), cls, vals)
-    if (b.tag === 'markdown' && (this.ck.langs?.length > 1) && /\]\(\//.test(constant(b.args[0]))) return null // روابط داخلية تتبع اللغة
+    if (b.tag === 'markdown' && (this.ck.langs?.length > 1 || this.opts.base) && /\]\(\//.test(constant(b.args[0]))) return null // روابط داخلية تتبع اللغة والمجلد
     if (b.tag === 'markdown') return `<div${A}>${std.$markdown(constant(b.args[0]))}</div>`
     const text = b.args.length && !['image', 'video', 'audio', 'progress'].includes(b.tag) ? esc(this.txt(b.args[0])) : ''
     if (['img', 'hr'].includes(d.h)) return `<${d.h}${A}>`

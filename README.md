@@ -2,6 +2,8 @@
 
 [English](README.en.md)
 
+الموقع: [rakaga66.github.io/hariri](https://rakaga66.github.io/hariri/). تجرّبها من المتصفح بدون تركيب في [الـ Playground](https://rakaga66.github.io/hariri/play/).
+
 لغة وحدة لتطبيق الويب كامل: الصفحة وشكلها وحركتها، والبيانات وقواعد من يلمسها، وكود الخادم. تكتبها في ملف `.hariri`، والمترجم يقرر وش يشتغل في المتصفح ووش يشتغل في الخادم.
 
 ```hariri
@@ -34,7 +36,7 @@ page /
 
 يحتاج [Node.js](https://nodejs.org) نسخة 24 أو أحدث، وما يحتاج أي حزمة ثانية ولا إنترنت.
 
-نزّل `hariri-0.1.0.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
+نزّل `hariri-0.1.1.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -48,7 +50,7 @@ cd my-site
 hariri dev
 ```
 
-إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.1.0.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
+إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.1.1.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
 
 ## فيديو بالكود
 
@@ -103,6 +105,8 @@ hariri film play
 </div>
 
 ## الموقع والـ Playground على جهازك
+
+نفس الموقع المنشور، ويشتغل بدون إنترنت:
 
 ```powershell
 node bin\hariri.js dev site

@@ -221,6 +221,8 @@ page /play bare
           pick tab ar"وش تشوف" en"Show" hidelabel
           if built and built.ok
             small ar"انترجم في {built.ms} مللي ثانية. ينزل للزائر {size_of(built.jsz + built.cssz)}" en"Compiled in {built.ms} ms. A visitor downloads {size_of(built.jsz + built.cssz)}" muted
+          if not built and broken == ""
+            small ar"ننزّل المترجم لمتصفحك، مرة وحدة بس" en"Downloading the compiler to your browser, once" muted
         if broken != ""
           text broken color bad pad 3 4 live
         if held

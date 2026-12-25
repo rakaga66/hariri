@@ -46,7 +46,7 @@ hariri run
 
 `build` makes a folder called `dist` with everything in it: the pages, the server and a file called `start.js`. `run` starts it on your machine so you can look.
 
-* **A site without data:** `hariri build --static` makes plain files for any file hosting.
+* **A site without data:** `hariri build --static` makes plain files for any file hosting. If the site opens in a folder there, as on GitHub Pages, give its address so that every link starts in the right place: `hariri build --static --url https://me.github.io/my-site`.
 * **A site with data:** needs a machine or server with Node.js 24. Copy `dist` there and run `node start.js`.
 
 ## Server settings

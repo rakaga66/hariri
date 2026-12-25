@@ -4,6 +4,8 @@ One language for a whole web app: the page with its style and motion, the data a
 
 [العربية](README.md)
 
+The website is [rakaga66.github.io/hariri](https://rakaga66.github.io/hariri/en/). Try the language in your browser, with nothing to install, in the [Playground](https://rakaga66.github.io/hariri/en/play/).
+
 ```hariri
 app "Notes"
 
@@ -32,7 +34,7 @@ This is a complete app: a database, checks on both sides, and live updates betwe
 
 ## Install on Windows
 
-You need [Node.js](https://nodejs.org) 24 or newer. There are no other packages, and installing needs no internet. Get `hariri-0.1.0.zip` from the [releases page](https://github.com/rakaga66/hariri/releases/latest), unpack it, open a terminal in its folder, and run:
+You need [Node.js](https://nodejs.org) 24 or newer. There are no other packages, and installing needs no internet. Get `hariri-0.1.1.zip` from the [releases page](https://github.com/rakaga66/hariri/releases/latest), unpack it, open a terminal in its folder, and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -46,7 +48,7 @@ cd my-site
 hariri dev
 ```
 
-The editor extension (VS Code and Antigravity) is `editor/hariri-0.1.0.vsix`: run the installer with `-Editor`, or in the Extensions tab choose Install from VSIX.
+The editor extension (VS Code and Antigravity) is `editor/hariri-0.1.1.vsix`: run the installer with `-Editor`, or in the Extensions tab choose Install from VSIX.
 
 ## Learn it
 

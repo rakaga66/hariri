@@ -600,7 +600,7 @@
 | `hariri dev [path]` | يشغّله ويحدّث الصفحة مع كل حفظ. `--port 3000` و`--host 0.0.0.0` |
 | `hariri check [path]` | يفحص بدون تشغيل. و`--json` يطلّع النتيجة لبرنامج ثاني |
 | `hariri test [path]` | يشغّل الاختبارات. و`--only text` لاختبارات اسمها فيه هالكلمة |
-| `hariri build [path]` | النسخة النهائية في `dist`. و`--out folder` لمجلد ثاني، و`--static` ملفات عادية، و`--maps` مع خرائط المصدر |
+| `hariri build [path]` | النسخة النهائية في `dist`. و`--out folder` لمجلد ثاني، و`--static` ملفات عادية، و`--url https://me.github.io/my-site` لو تفتح من داخل مجلد، و`--maps` مع خرائط المصدر |
 | `hariri run [path]` | يشغّل النسخة النهائية |
 | `hariri format [paths]` | يرتب الملفات. `--check` يفحص بس، و`--ar` و`--en` يحوّل الكلمات |
 | `hariri add <package>` | يضيف حزمة من `file:` أو `https:` أو `github:owner/name` أو `git+https:` أو `npm:` |

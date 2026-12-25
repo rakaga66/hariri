@@ -11,4 +11,5 @@ const jobs = {
   complete({ files, entry, lang, at }) { const k = lang + files[entry]; if (k !== seen || !help) { help = new Help(files, entry, lang); seen = k } return help.complete(at) },
   hover({ files, entry, lang, at }) { const k = lang + files[entry]; if (k !== seen || !help) { help = new Help(files, entry, lang); seen = k } return help.hover(at) }
 }
+postMessage({ up: 1 }) // وصل المترجم، ومن هنا تبدأ المهلة
 onmessage = async e => { const { id, job } = e.data; try { postMessage({ id, value: await jobs[job](e.data) }) } catch (x) { postMessage({ id, error: String(x?.stack || x) }) } }

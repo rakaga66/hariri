@@ -607,7 +607,7 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `hariri dev [path]` | Runs it and refreshes the page on every save. `--port 3000`, `--host 0.0.0.0` |
 | `hariri check [path]` | Finds problems without running. `--json` for other programs |
 | `hariri test [path]` | Runs the tests. `--only text` for tests with this in their name |
-| `hariri build [path]` | The final version in `dist`. `--out folder` for another folder, `--static` for plain files, `--maps` with source maps |
+| `hariri build [path]` | The final version in `dist`. `--out folder` for another folder, `--static` for plain files, `--url https://me.github.io/my-site` when they open in a folder, `--maps` with source maps |
 | `hariri run [path]` | Runs the final version |
 | `hariri format [paths]` | Tidies files. `--check` only looks, `--ar` and `--en` change the keywords |
 | `hariri add <package>` | Adds a package from `file:`, `https:`, `github:owner/name`, `git+https:` or `npm:` |

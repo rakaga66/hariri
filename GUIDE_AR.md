@@ -27,7 +27,7 @@ node --version
 
 ### ركّب حريري
 
-1. نزّل `hariri-0.1.0.zip` من [صفحة النسخ على GitHub](https://github.com/rakaga66/hariri/releases/latest) وفكّه.
+1. نزّل `hariri-0.1.1.zip` من [صفحة النسخ على GitHub](https://github.com/rakaga66/hariri/releases/latest) وفكّه.
 2. اضغط بالزر اليمين على `install.ps1` واختر Run with PowerShell. أو من الطرفية:
 
 ```powershell
@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.hariri-lang\uninstal
 
 ### المحرر
 
-الإضافة تعطيك تلوين، وإكمال، والأخطاء تحت السطر وأنت تكتب، والذهاب للتعريف، والترتيب عند الحفظ. موجودة في مجلد `editor` داخل نفس الملف المضغوط باسم `hariri-0.1.0.vsix`. بدونها يفتح المحرر ملفات `.hariri` كنص عادي.
+الإضافة تعطيك تلوين، وإكمال، والأخطاء تحت السطر وأنت تكتب، والذهاب للتعريف، والترتيب عند الحفظ. موجودة في مجلد `editor` داخل نفس الملف المضغوط باسم `hariri-0.1.1.vsix`. بدونها يفتح المحرر ملفات `.hariri` كنص عادي.
 
 لـ VS Code وAntigravity، المثبّت يركّبها معه:
 
@@ -731,7 +731,7 @@ hariri run
 
 `build` يطلّع مجلد `dist` فيه كل شي: الصفحات، والخادم، وملف `start.js`. و`run` يشغّله عندك عشان تتأكد.
 
-* **موقع بدون بيانات:** `hariri build --static` يطلّع ملفات عادية ترفعها على أي استضافة ملفات.
+* **موقع بدون بيانات:** `hariri build --static` يطلّع ملفات عادية ترفعها على أي استضافة ملفات. لو الموقع بيفتح من داخل مجلد، مثل GitHub Pages، عطه عنوانه عشان كل رابط يبدأ من المكان الصح: `hariri build --static --url https://me.github.io/my-site`.
 * **موقع فيه بيانات:** يحتاج جهاز أو سيرفر فيه Node.js 24. انسخ `dist` له وشغّل `node start.js`.
 
 ### إعدادات الخادم

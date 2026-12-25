@@ -1,15 +1,17 @@
 // قبول الموقع والـ Playground في متصفح حقيقي: node tests/site.mjs chrome|edge
+// ومع folder يشتغل داخل مجلد وبدون ترويسات، مثل GitHub Pages: node tests/site.mjs folder
 import fs from 'node:fs'
 import path from 'node:path'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import { launch } from './cdp.mjs'
+import { host } from './host.mjs'
 import { files } from '../src/cli/static.js'
 import { bundle } from '../src/cli/main.js'
 import { project } from '../src/cli/project.js'
-const kind = process.argv[2] || 'chrome', only = process.argv[3], SHOTS = process.env.SHOTS, out = path.resolve('.hariri', 'site-' + kind); let n = 0; const ok = (v, t) => { n++; if (!v) throw Error('FAILED: ' + t) }
-const log = console.log; console.log = () => {}; const built = await bundle(project('site'), { out }, 'en'); console.log = log; ok(built && fs.existsSync(path.join(out, 'index.html')), 'the site builds as plain files')
-const web = await files(out), B = await launch(kind), U = web.url, fails = []
+const folder = process.argv[2] === 'folder', kind = folder ? 'chrome' : process.argv[2] || 'chrome', BASE = folder ? '/hariri' : '', only = process.argv[3], SHOTS = process.env.SHOTS, out = path.resolve('.hariri', 'site-' + (folder ? 'folder' : kind)); let n = 0; const ok = (v, t) => { n++; if (!v) throw Error('FAILED: ' + t) }
+const log = console.log; console.log = () => {}; const built = await bundle(project('site'), folder ? { out, static: true, url: 'https://pages.invalid' + BASE } : { out }, 'en'); console.log = log; ok(built && fs.existsSync(path.join(out, 'index.html')), 'the site builds as plain files')
+const web = folder ? await host(out, BASE) : await files(out), B = await launch(kind), U = web.url + BASE, fails = [], here = p => `location.pathname.replace(/(.)\\/$/,'$1')===${JSON.stringify(BASE + p)}`
 const frame = async P => { // نافذة المعاينة معزولة، فندخلها من جلسة الإطار نفسه
   const t = Date.now(); for (;;) { const c = P.ctx.filter(c => c.frame !== P.main && !c.gone).at(-1); if (c) { const r = await P.cmd('Runtime.evaluate', { expression: 'document.body?document.body.innerText:""', contextId: c.id, returnByValue: true }, c.session).catch(() => { c.gone = 1; return null }); if (r) return { text: r.result.value, eval: async x => { const q = await P.cmd('Runtime.evaluate', { expression: x, contextId: c.id, returnByValue: true, awaitPromise: true, userGesture: true }, c.session); if (q.exceptionDetails) throw Error(q.exceptionDetails.exception?.description || q.exceptionDetails.text); return q.result.value } } } if (Date.now() - t > 8000) throw Error('no preview frame'); await new Promise(r => setTimeout(r, 60)) }
 }
@@ -23,15 +25,15 @@ const T = {
   },
   async links() { // كل رابط داخلي ومرساة موجودين، والصفحة الإنجليزية ما تطلع منها لعربية إلا من زر اللغة
     const pages = fs.readdirSync(out, { recursive: true }).filter(f => f.endsWith('index.html')).map(f => '/' + f.replace(/\\/g, '/').replace(/\/?index\.html$/, '')), H = Object.fromEntries(pages.map(u => [u, fs.readFileSync(path.join(out, u, 'index.html'), 'utf8')])), ids = u => new Set([...H[u].matchAll(/ id="([^"]*)"/g)].map(m => m[1])); let links = 0
-    for (const u of pages) for (const m of H[u].matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)/g)) { const h = m[1].replace(/&amp;/g, '&'); if (/^https?:/.test(h)) continue; links++; const [p, a] = h.split('#'), t = p.split('?')[0].replace(/\/$/, '') || (p ? '/' : u); if (/\.\w+$/.test(t)) { ok(fs.existsSync(path.join(out, t)), `${u} links to ${h}`); continue } ok(H[t] !== undefined, `${u} links to ${h}`); if (a) ok(ids(t).has(decodeURIComponent(a)), `${u} links to ${h}`); if (u.startsWith('/en') && m[2] !== 'العربية') ok(t.startsWith('/en'), `${u} leaves English for ${h}`) }
+    for (const u of pages) for (const m of H[u].matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)/g)) { let h = m[1].replace(/&amp;/g, '&'); if (/^https?:/.test(h)) continue; if (h[0] === '/') { ok(h.startsWith(BASE + '/') || h === BASE, `${u} leaves the folder for ${h}`); h = h.slice(BASE.length) || '/' } links++; const [p, a] = h.split('#'), t = p.split('?')[0].replace(/\/$/, '') || (p ? '/' : u); if (/\.\w+$/.test(t)) { ok(fs.existsSync(path.join(out, t)), `${u} links to ${h}`); continue } ok(H[t] !== undefined, `${u} links to ${h}`); if (a) ok(ids(t).has(decodeURIComponent(a)), `${u} links to ${h}`); if (u.startsWith('/en') && m[2] !== 'العربية') ok(t.startsWith('/en'), `${u} leaves English for ${h}`) }
     ok(pages.length >= 40 && links > 900, `${pages.length} pages and ${links} links`); for (const u of pages) { const js = /<script(?![^>]*json)/.test(H[u]); ok(js === /^(\/en)?(\/play)?\/?$/.test(u), `${u} ${js ? 'has' : 'has no'} JavaScript`) }
   },
   async pages() { // كل صفحة بلغتين، على الجوال وسطح المكتب، وفاتح وداكن
     for (const [w, h, dark] of [[1280, 860, false], [375, 760, true]]) { const P = await B.page({ width: w, height: h, mobile: w < 700, dark }); for (const l of ['', '/en']) for (const u of ['/', '/start', '/philosophy', '/roadmap', '/recipes', '/reference', '/api', '/errors', '/learn', '/learn/1', '/learn/5', '/examples', '/compare', '/download']) { await P.goto(U + (l + u).replace(/(.)\/$/, '$1')); const r = await P.eval(PAGE); ok(!r.length, `${l + u} at ${w}: ${r.join('; ')}`); if (SHOTS) await P.shot(path.join(SHOTS, `${kind}${(l + u).replace(/\//g, '-')}-${w}.png`), true) } const bad = P.log.filter(x => !/favicon/.test(x)); ok(!bad.length, 'console: ' + bad.join('\n')); await P.close() }
   },
   async language() { // نضغط زر اللغة فور ما تفتح الصفحة، وحركة الانتقال ما تبلع الضغطة
-    const P = await B.page(), still = `document.readyState==='complete'&&document.fonts.status==='loaded'`; await P.goto(U + '/en/learn/3'); await P.until(still); await P.click('العربية'); await P.until(`location.pathname==='/learn/3'&&document.documentElement.dir==='rtl'&&${still}`, 4000, 'the same chapter in Arabic'); await P.click('English'); await P.until(`location.pathname==='/en/learn/3'`, 4000, 'back to English'); n += 2
-    await P.goto(U + '/en/examples'); await P.click('css:article h2'); await P.until(`location.pathname.startsWith('/en/play')&&/example=/.test(location.search)`, 5000, 'an example opens in the playground'); await P.until(`document.querySelector('textarea')?.value.length>50`, 8000, 'its code'); n++; await P.close()
+    const P = await B.page(), still = `document.readyState==='complete'&&document.fonts.status==='loaded'`; await P.goto(U + '/en/learn/3'); await P.until(still); await P.click('العربية'); await P.until(`${here('/learn/3')}&&document.documentElement.dir==='rtl'&&${still}`, 4000, 'the same chapter in Arabic'); await P.click('English'); await P.until(here('/en/learn/3'), 4000, 'back to English'); n += 2
+    await P.goto(U + '/en/examples'); await P.click('css:article h2'); await P.until(`location.pathname.startsWith('${BASE}/en/play')&&/example=/.test(location.search)`, 5000, 'an example opens in the playground'); await P.until(`document.querySelector('textarea')?.value.length>50`, 8000, 'its code'); n++; await P.close()
   },
   async playground() {
     const P = await open(); if (SHOTS) await P.cmd('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
@@ -45,6 +47,14 @@ const T = {
     await code(P, 'app "X"\n\npage /\n  title "X"\n  var n = 1\n  button "Spin"\n    on click\n      while n > 0\n        n += 1\n'); await inside(P, `document.querySelector('button')?.innerText==='Spin'`, 'the button'); await inside(P, `(()=>{setTimeout(()=>document.querySelector('button').click());return true})()`); await P.sees('1.5 seconds', 8000)
     await code(P, 'app "X"\n\npage /\n  title "X"\n  hea'); await P.until(`[...document.querySelectorAll('.hj-l li')].some(l=>l.innerText.startsWith('header'))`, 5000, 'suggestions'); await P.press('Enter'); await P.until(`document.querySelector('textarea').value.endsWith('  header')`, 3000, 'the suggestion typed')
     ok(!P.log.length, 'console is clean: ' + P.log.join('\n')); await P.close()
+  },
+  async guard() { // موقع ثاني يحط صفحة التشغيل داخله بدون عزل: الكود ما يشتغل، لأن العنوان مشترك مع مواقع ثانية لنفس الشخص
+    const evil = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(`<iframe id=f src="${U}/play/frame.html"></iframe><script>const run={hariri:1,type:'run',css:'',client:'',server:'',meta:{langs:[],lang:'en'}};let said=[];addEventListener('message',e=>said.push(e.data.type+' '+(e.data.text||'')));f.onload=()=>{f.contentWindow.postMessage({...run,server:'parent.postMessage({type:"stole",text:origin},"*")'},'*')}</script>`) }); await new Promise(y => evil.listen(0, '127.0.0.1', y))
+    const P = await B.page(); await P.goto(`http://localhost:${evil.address().port}/`); await new Promise(r => setTimeout(r, 1500)); const said = await P.eval(`said.join('|')`); ok(!/stole/.test(said) && !/hello/.test(said), 'code from another site ran in our address: ' + said); await P.close(); evil.closeAllConnections(); evil.close()
+    if (!folder) return; const Q = await B.page(); await Q.goto(U + '/en/learn/1'); const n0 = web.asked.length; await Q.eval(`document.querySelector('nav a[href$="/play"]').click()`); await Q.until(here('/en/play') + `&&document.querySelector('textarea')?.value.length>50`, 9000, 'the playground after a click'); await Q.eval(`document.querySelector('a[href="${BASE}/en"]').click()`); await Q.until(here('/en') + `&&document.querySelector('h1')`, 6000, 'a page after the playground'); await Q.eval('history.back()'); await Q.until(here('/en/play') + `&&document.querySelector('textarea')`, 6000, 'back'); const lost = web.asked.slice(n0).filter(p => !p.startsWith(BASE + '/') || p.includes('/_h/')); ok(!lost.length, 'asked outside the folder: ' + lost.join()); await Q.goto(U + '/no/such/page'); ok(await Q.eval(`document.body.innerText.includes('404')&&getComputedStyle(document.querySelector('header')).display!=='inline'`), 'the page for a wrong address'); await Q.close()
+  },
+  async slow() { // نت بطيء: ملف المترجم يوصل بعد عشر ثواني، والزائر ينتظره وما يشوف خطأ
+    if (!folder) return; web.slow[BASE + '/play/worker.js'] = 10000; const P = await open(); await P.goto(U + '/en/play'); await new Promise(r => setTimeout(r, 9000)); ok(!/Something went wrong/.test(await P.eval(`document.body.innerText`)), 'a slow connection shows an error'); await P.sees('Downloading the compiler', 500); await inside(P, `document.querySelector('h1,h2,button')!==null`, 'the program after a slow start', 9000); delete web.slow[BASE + '/play/worker.js']; await P.close()
   },
   async linked() { // كود جاي من رابط: ما يشتغل لين توافق، حتى بعد ما تطلع وترجع. ولا يقدر يتصل ولا ينزّل من نفسه
     let hits = 0; const spy = http.createServer((q, r) => { hits++; r.end('x') }); await new Promise(y => spy.listen(0, '127.0.0.1', y)); const away = `http://127.0.0.1:${spy.address().port}/`
@@ -60,4 +70,4 @@ const T = {
   }
 }
 for (const [k, f] of Object.entries(T)) { if (only && k !== only) continue; const t = Date.now(); try { await f(); log(`ok   ${k} ${Date.now() - t}ms`) } catch (e) { fails.push(k); log(`FAIL ${k} ${e.message}`) } }
-await B.close(); await web.close(); fs.rmSync(out, { recursive: true, force: true }); log(`${fails.length ? 'FAIL' : 'PASS'} site in ${kind}: ${n} checks`); process.exit(fails.length ? 1 : 0)
+await B.close(); await web.close(); fs.rmSync(out, { recursive: true, force: true }); log(`${fails.length ? 'FAIL' : 'PASS'} site in ${folder ? 'a folder' : kind}: ${n} checks`); process.exit(fails.length ? 1 : 0)

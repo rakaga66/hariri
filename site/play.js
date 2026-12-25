@@ -2,12 +2,14 @@
 import { $hl } from './gen/hl.js' // نفس تلوين صفحات التوثيق، يولّده tools/site.mjs
 
 // ─── العامل ───
-let W = null, seq = 0; const wait = new Map()
+const near = f => new URL('../play/' + f, import.meta.url).href // الموقع ممكن يكون داخل مجلد
+let W = null, up = null, seq = 0; const wait = new Map()
 function start() {
-  W = new Worker('/play/worker.js'); W.onmessage = e => { const w = wait.get(e.data.id); if (!w) return; wait.delete(e.data.id); clearTimeout(w.t); e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.value) }
-  W.onerror = e => { for (const w of wait.values()) { clearTimeout(w.t); w.no(new Error(e.message || 'The compiler did not load')) } wait.clear() }
+  let here, gone; up = new Promise((y, n) => { here = y; gone = n }); up.catch(() => {}); const me = W = new Worker(near('worker.js')); W.onmessage = e => { if (e.data.up) return here(); const w = wait.get(e.data.id); if (!w) return; wait.delete(e.data.id); clearTimeout(w.t); e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data.value) }
+  W.onerror = e => { gone(new Error('The compiler did not load')); if (W === me && !me.ran) { me.terminate(); W = null } for (const w of wait.values()) { clearTimeout(w.t); w.no(new Error(e.message || 'The compiler did not load')) } wait.clear() }
 }
-const ask = (job, x) => new Promise((ok, no) => { if (!W) start(); const id = ++seq; wait.set(id, { ok, no, t: setTimeout(() => { wait.delete(id); W.terminate(); W = null; no(new Error('The compiler took more than 8 seconds and was restarted')) }, 8000) }); W.postMessage({ id, job, entry: 'main.hariri', ...x }) })
+// ملف المترجم ينزل أول مرة على حسب نت الزائر، فالمهلة للترجمة نفسها مو للتنزيل
+const ask = async (job, x) => { for (let w; !w || w !== W;) { if (!W) start(); w = W; await up; w.ran = 1 } return new Promise((ok, no) => { const id = ++seq; wait.set(id, { ok, no, t: setTimeout(() => { wait.delete(id); W?.terminate(); W = null; no(new Error('The compiler took more than 8 seconds and was restarted')) }, 8000) }); W.postMessage({ id, job, entry: 'main.hariri', ...x }) }) }
 const files = code => ({ 'main.hariri': code })
 export async function compile(code, lang) {
   const r = await ask('build', { files: files(code), lang }), s = r.size || { js: 0, css: 0, jsz: 0, cssz: 0 }
@@ -74,7 +76,7 @@ export function jump(at) { live?.jump(at) }
 // ─── المعاينة: كل تشغيل في iframe جديد معزول ───
 let frame = null, last = null, fenced = 0; const host = { el: null, label: null, queued: null }
 // الإطار ما يفتح إلا صفحة المعاينة نفسها، حتى لو حاول البرنامج ينقله لعنوان ثاني
-function fence() { if (fenced) return; fenced = 1; const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = `frame-src ${location.origin}/play/frame.html`; document.head.append(m) }
+function fence() { if (fenced) return; fenced = 1; const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = `frame-src ${near('frame.html')}`; document.head.append(m) }
 export function preview(el, name, on) {
   el.dataset.box = 'preview'; const s = el.style; s.position = 'relative'; s.height = '100%'; s.minHeight = 0
   const hear = e => { const d = e.data; if (!d || d.hariri !== 1) return; const f = [...el.children].find(x => x.contentWindow === e.source); if (!f) return; if (d.type === 'hello') { if (f.$run) f.contentWindow.postMessage({ hariri: 1, type: 'run', ...f.$run }, '*'); return } if (d.type === 'ready' || d.type === 'error') { if (f !== frame) return; for (const x of [...el.children]) if (x !== f) x.remove(); f.style.visibility = 'visible' } if (f !== frame) return; const asked = navigator.userActivation?.isActive // بعد ضغطة من الشخص بس: برنامج جاي من رابط ما ينسخ ولا ينزّل ملف من نفسه
@@ -83,14 +85,14 @@ export function preview(el, name, on) {
 }
 export function run(raw, path, mode) { if (raw) open({ ...raw, path, mode }) }
 function open(m) {
-  const el = host.el; if (!el) { host.queued = m; return } fence(); last = m; const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals'); f.title = host.label(); f.src = '/play/frame.html'; f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:' + (el.children.length ? 'hidden' : 'visible'); f.$run = m; while (el.children.length > 1) el.lastChild.remove(); el.append(f); frame = f
+  const el = host.el; if (!el) { host.queued = m; return } fence(); last = m; const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals'); f.title = host.label(); f.src = near('frame.html'); f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:' + (el.children.length ? 'hidden' : 'visible'); f.$run = m; while (el.children.length > 1) el.lastChild.remove(); el.append(f); frame = f
   let n = 0; f.onload = () => { if (++n > 1) { f.remove(); if (frame === f) frame = null } } // إطار راح لعنوان ثاني؟ ينشال
 }
 export function send(type, path) { frame?.contentWindow?.postMessage({ hariri: 1, type, path }, '*') }
 export function halt() { if (!host.el) return; host.el.textContent = ''; frame = last = null }
 
 let book = null
-export async function sample(id) { book ||= (await fetch('/play/examples.json')).json(); const v = (await book)[id] ?? ''; return typeof v === 'string' ? v : v[document.documentElement.lang] ?? v.en }
+export async function sample(id) { book ||= (await fetch(near('examples.json'))).json(); const v = (await book)[id] ?? ''; return typeof v === 'string' ? v : v[document.documentElement.lang] ?? v.en }
 let calls = 0
 export async function calm(ms) { const n = ++calls; await new Promise(r => setTimeout(r, ms)); return n === calls }
 export const rows = t => Object.entries(t || {}).map(([name, x]) => { const c = [...new Set(x.rows.flatMap(r => Object.keys(r)))]; return { name, count: x.count, columns: c, rows: x.rows.map(r => c.map(k => r[k] == null ? '' : typeof r[k] === 'object' ? JSON.stringify(r[k]) : typeof r[k] === 'number' && r[k] > 1e12 ? new Date(r[k]).toISOString().slice(0, 16).replace('T', ' ') : String(r[k]).slice(0, 60))) } })

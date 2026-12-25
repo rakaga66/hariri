@@ -371,7 +371,7 @@ A page with nothing interactive is sent as plain HTML with no JavaScript.
 
 A page gets a readable frame: 48rem wide with space around it. A page that has its own `main` or `section`, or whose only element has both `hcenter` and `pad`, draws its own frame.
 
-`page /city/{name text} for ["riyadh", "jeddah"]` gives `build --static` the addresses to write as files.
+`page /city/{name text} for ["riyadh", "jeddah"]` gives `build --static` the addresses to write as files. A program always writes its addresses from `/`. When the files open in a folder of a site, `--url https://me.github.io/my-site`, or `url` in `app`, puts the folder in front of every link, picture and font.
 
 ## 10. Elements
 

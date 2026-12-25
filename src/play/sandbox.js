@@ -52,5 +52,9 @@ async function run(m) {
   app.jobs()
   say('path', { text: E.here }); told(); say('ready')
 }
-addEventListener('message', function first(e) { if (e.source !== up || e.data?.type !== 'run' || !e.data.hariri) return; removeEventListener('message', first); run(e.data).catch(oops) })
-say('hello')
+// هذي الصفحة تشغّل أي كود يوصلها، فما تشتغل إلا داخل إطار معزول ما له عنوان. بدونه الكود يقرأ اللي محفوظ لموقعنا ولكل موقع يشاركه العنوان
+if (W.origin !== 'null') D.body.textContent = 'This page only runs inside the Hariri playground.'
+else {
+  addEventListener('message', function first(e) { if (e.source !== up || e.data?.type !== 'run' || !e.data.hariri) return; removeEventListener('message', first); run(e.data).catch(oops) })
+  say('hello')
+}

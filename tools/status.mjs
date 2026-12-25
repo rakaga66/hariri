@@ -27,7 +27,7 @@ const F = [
   ['وكلاء الذكاء', [
     ['السكل و`hariri guide` و`llms-full.txt` مطابقة للمواصفة والوثائق', ['skill for Claude', 'documentation']], ['`AGENTS.md` و`CLAUDE.md` و`GEMINI.md` في كل مشروع جديد، والأمر يشتغل من Git Bash', ['windows installer']]]],
   ['المشاريع والموقع', [
-    ['عشرة مشاريع كاملة', ['examples', 'examples in chrome', 'examples in edge']], ['الموقع الرسمي بلغتين', ['website in chrome', 'website in edge']], ['الـ Playground: كتابة وتشغيل وأخطاء وكود ناتج وAST وتنزيل وعزل', ['website in chrome', 'website in edge']]]]]
+    ['عشرة مشاريع كاملة', ['examples', 'examples in chrome', 'examples in edge']], ['الموقع الرسمي بلغتين', ['website in chrome', 'website in edge']], ['موقع ثابت داخل مجلد وبدون ترويسات، مثل GitHub Pages', ['website in a folder', 'command line']], ['الـ Playground: كتابة وتشغيل وأخطاء وكود ناتج وAST وتنزيل وعزل', ['website in chrome', 'website in edge']]]]]
 const BENCH = JSON.parse(fs.readFileSync(path.join(R, 'bench/results.json'), 'utf8'))
 // كل قياس تفوز فيه نسخة React، من الأرقام نفسها: ما نكتب القائمة باليد عشان ما ننسى وحدة
 const LOST = (() => { const B = BENCH, row = (w, g, unit = 'ms', more = 0) => { const a = g(k => k.hariri), b = g(k => k.react); return (more ? b > a : b < a) ? `${w} (${b} مقابل ${a} ${unit})` : null }, l = [
