@@ -7,6 +7,6 @@ shape File
   sum text
 
 let files list File = [
-  File("hariri-0.3.0.zip", ar"حريري كاملة مع المثبّت والأمثلة والتوثيق" en"All of Hariri with the installer, the examples and the documentation", "/download/hariri-0.3.0.zip", 2493356, "f024d8e1b859fccdaa93037860674cf7463b18cadb3279090e02c959840f7bce"),
-  File("hariri-0.3.0.vsix", ar"إضافة المحرر لحالها، لـ VS Code واللي مبني عليه" en"The editor extension on its own, for VS Code and editors built on it", "/download/hariri-0.3.0.vsix", 409917, "a53f62aa137e6106086ead475bf6249ee78a171a7022e617d06936ab9faa8a05")
+  File("hariri-0.3.0.zip", ar"حريري كاملة مع المثبّت والأمثلة والتوثيق" en"All of Hariri with the installer, the examples and the documentation", "/download/hariri-0.3.0.zip", 2523299, "84dca58708c6cb57ef0425b0f014364f9e8d463c7c8471291222f624ce6da783"),
+  File("hariri-0.3.0.vsix", ar"إضافة المحرر لحالها، لـ VS Code واللي مبني عليه" en"The editor extension on its own, for VS Code and editors built on it", "/download/hariri-0.3.0.vsix", 413408, "7c65d11468064b139573b254fdd5419608a2614f94ae5a7c0544f1ea2d12ebd6")
 ]

@@ -30,6 +30,19 @@ export class Gen {
   m(n) { return n && n.s !== undefined && this.mod ? mark(this.mod, n) : '' }
   err(n, code, x) { this.mod.diag.err([n.s, n.e], code, x) }
   un(t) { t = r(t); if (t.k === 'secret') t = r(t.of); if (t.k === 'opt') t = r(t.of); return t.k === 'secret' ? r(t.of) : t } // secret flag? تنكتب بأي ترتيب
+  // صف ناقص ما يساوي صف ناقص، إلا لو الاثنين مكتوبة بـ ?. وحساب ناقص ما يساوي حساب ناقص أبدًا: الزائر ما هو صاحب شي ما له صاحب، ولا شي مستور عنه
+  nil(n) { // النوع اللي كتبه صاحب المخزن: حقل له قاعدة قراءة يصير اختياري عند المترجم، وهو في الأصل موجود دايم
+    const of = n.field ? this.rowSt(n) : n.k === 'Mem' && !n.meth && !n.safe && this.un(n.o.ty).k === 'row' && !this.isOpt(n.o.ty) ? this.un(n.o.ty).st : null, t = r(of && !of.rec && of.fmap[n.name] ? of.fmap[n.name].ty : n.ty)
+    return this.isOpt(t.k === 'secret' ? t.of : t)
+  }
+  who(q) { const t = q.k === 'Mem' && !q.meth && q.name === 'id' ? this.un(q.o.ty) : this.un(q.ty); return t.k === 'row' && !!t.st && t.st === this.ck.user } // حساب، أو رقمه
+  lone(q) { return q.k !== 'None' && (this.who(q) || !this.nil(q)) } // ما يلقى none في قائمة
+  // رقم الصف للمقارنة: علاقة لها قاعدة قراءة ما تسمح لهذا الشخص ما تساوي شي، حتى صف ناقص
+  idIs(n) { if (this.side === 'server' && (n.k === 'Mem' || n.field) && !n.meth && !this.pmap?.has(n)) { const st = n.field ? this.rowSt(n) : this.un(n.o.ty).st; if (st && !st.rec && this.hid(st, n.name)) return `$db.same(${this.C},${n.field ? 'it' : this.x(n.o)},"${n.name}")` } return this.idOf(n) }
+  sure(n) { return this.who(n.a) || this.who(n.b) || ([n.a, n.b].some(q => this.un(q.ty).k === 'row') && (!this.nil(n.a) || !this.nil(n.b))) }
+  rowsIn(l) { return l.k === 'List' && l.items.length && l.items.every(q => !q.spread && (q.k === 'None' || this.un(q.ty).k === 'row')) }
+  ids(l) { return this.rowsIn(l) ? `[${l.items.map(q => this.idIs(q)).join(',')}]` : this.x(l) } // قائمة مكتوبة في مكانها: بأرقام صفوفها، مثل ==
+  idVal(q) { return this.un(q.ty).k === 'row' || q.k === 'None' ? this.idIs(q) : this.x(q) }
   isOpt(t) { t = r(t); return t.k === 'opt' || t.k === 'none' || t.k === 'json' || t.k === 'var' }
   // صاحب الطلب. قيمة أعلى الملف ما لها طلب. usedC: عشان نتأكد إن الدالة اللي تستخدمه يوصلها
   get C() { if (this.top) return 'null'; this.usedC = true; return '$c' }
@@ -64,6 +77,8 @@ export class Gen {
   // هل هذا التعبير سلسلة على مخزن؟ يرجّع {st, q, agg}
   // حقل عليه قاعدة قراءة خاصة: ينقرأ عن طريق $db.get1 بس، حتى داخل where و by
   hid(st, name) { return !st.rec && !this.trusted && st.rules.some(q => q.verbs.includes('read') && q.only.includes(name)) }
+  // حقل سري: ما هو في الصف أصلًا، ينقرأ من المخزن لحظة ما ينكتب اسمه
+  vault(st, name) { return !st.rec && name !== 'id' && !!st.fmap[name] && holds(st.fmap[name].ty) }
   open(st) { return st.rec || this.trusted || st.rules.some(q => q.verbs.includes('read') && !q.only.length && q.all === true) }
   chain(n) {
     if (n.get) return { st: n.get, get: n.args[0] }
@@ -95,7 +110,7 @@ export class Gen {
     if (c.get) return `{st:${J(c.st.name)},get:${this.x(c.get)}}`
     const q = c.q, o = [`st:${J(c.st.name)}`]
     if (q?.where) o.push(...this.small(() => this.pred(q.where)))
-    if (q?.by?.length) { o.push(`by:[${q.by.map(b => `[it=>${this.small(() => this.x(b.x))},${b.desc ? 1 : 0}]`).join(',')}]`); const s = q.by.map(b => [this.sql(b.x), b.desc]); if (s.every(([z]) => z && !z.b.length)) o.push(`so:${J(s.map(([z, d]) => z.s + (d ? ' DESC' : '')).join(','))}`) }
+    if (q?.by?.length) { o.push(`by:[${q.by.map(b => `[it=>${this.small(() => this.x(b.x))},${b.desc ? 1 : 0}]`).join(',')}]`); const s = q.by.map(b => [this.sql(b.x), b.desc, b.x.k === 'Bin' && this.un(b.x.ty).k === 'flag']); if (s.every(([z]) => z && !z.b.length)) o.push(`so:${J(s.map(([z, d, f]) => (f ? `IFNULL(${z.s},0)` : z.s) + (d ? ' DESC' : '')).join(','))}`) }
     if (q?.limit) o.push(`lim:${this.x(q.limit)}`); if (q?.skip) o.push(`skip:${this.x(q.skip)}`); if (c.agg) o.push(`agg:${J(c.agg)}`); if (c.sel) o.push(`sel:${J(c.sel)}`)
     return `{${o.join(',')}}`
   }
@@ -108,27 +123,30 @@ export class Gen {
   }
   sqlc(n) { const t = this.un(n.ty || { k: 'flag' }); if (n.k !== 'Not' && t.k !== 'flag') { const a = this.sql(n); return a && { s: `(${a.s} IS NOT NULL)`, b: a.b } } const a = this.sql(n); return a && (/^\((?!SELECT)|^NOT/.test(a.s) ? a : { s: `(${a.s} IS 1)`, b: a.b }) } // flag? فيها none: ما هي yes، و not عليها yes
   hasIt(n) { return !!(n.field || (n.k === 'Id' && n.sym?.kind === 'it')) || kids(n).some(q => this.hasIt(q)) }
-  sql(n) {
-    if (!this.hasIt(n)) { const id = this.un(n.ty || {}).k === 'row'; if (['list', 'rec', 'shape', 'map'].includes(this.un(n.ty || {}).k)) return null; return { s: '?', b: [`$b(${id ? this.idOf(n) : this.may(n)})`] } }
+  sql(n) { const at = (st, s) => s && `"${st.name}".${s}`
+    if (!this.hasIt(n)) { const id = this.un(n.ty || {}).k === 'row'; if (['list', 'rec', 'shape', 'map'].includes(this.un(n.ty || {}).k)) return null; return { s: '?', b: [`$b(${id ? this.idIs(n) : this.may(n)})`] } }
+    const val = q => { const a = this.sql(q); return a && q.k === 'Bin' && this.un(q.ty).k === 'flag' ? { s: `IFNULL(${a.s},0)`, b: a.b } : a } // نعم أو لا جوا غيرها: لو طلعت NULL يختلف الجواب عن الذاكرة
     const col = (st, name) => name === 'id' ? '"id"' : this.hid(st, name) ? null : ['text', 'num', 'int', 'flag', 'time', 'dur', 'money', 'row'].includes(this.un(st.fmap[name].ty).k) || (this.un(st.fmap[name].ty).k === 'kind' && !this.un(st.fmap[name].ty).d.cases.some(c => c.fields.length)) ? `"${name}"` : null
-    if (n.k === 'Id' && n.field) { const s = col(this.rowSt(n), n.name); return s && { s, b: [] } }
-    if (n.k === 'Id') return { s: '"id"', b: [] }
-    if (n.k === 'Mem' && !n.meth) { const ot = this.un(n.o.ty); if (ot.k !== 'row') return null; if (n.o.k === 'Id' && n.o.sym?.kind === 'it') { const s = col(ot.st, n.name); return s && { s, b: [] } } const o = this.sql(n.o), s = col(ot.st, n.name); if (!o || !s) return null; if (n.name === 'id') return o; if (!this.open(ot.st)) return null; return { s: `(SELECT ${s} FROM "${ot.st.name}" WHERE "id"=${o.s})`, b: o.b } }
+    if (n.k === 'Id' && n.field) { const s = at(this.rowSt(n), col(this.rowSt(n), n.name)); return s && { s, b: [] } }
+    if (n.k === 'Id') return { s: at(this.un(n.ty).st, '"id"'), b: [] }
+    if (n.k === 'Mem' && !n.meth) { const ot = this.un(n.o.ty); if (ot.k !== 'row') return null; if (n.o.k === 'Id' && n.o.sym?.kind === 'it') { const s = at(ot.st, col(ot.st, n.name)); return s && { s, b: [] } } const o = this.sql(n.o), s = col(ot.st, n.name); if (!o || !s) return null; if (n.name === 'id') return o; if (!this.open(ot.st)) return null; return { s: `(SELECT _r.${s} FROM "${ot.st.name}" _r WHERE _r."id"=${o.s})`, b: o.b } }
     if (n.k === 'Not') { const a = this.sqlc(n.x); return a && { s: `(NOT IFNULL(${a.s},0))`, b: a.b } }
     if (n.k === 'Call' && n.meth && n.f.meth === 'text' && ['has', 'starts', 'ends'].includes(n.f.name)) { const a = this.sql(n.f.o), b = this.sql(n.args[0]); return a && b && { s: `(h_${n.f.name}(${a.s},${b.s})=1)`, b: [...a.b, ...b.b] } }
     if (n.k === 'Bin') {
       if (n.op === 'and' || n.op === 'or') { const a = this.sqlc(n.a), b = this.sqlc(n.b); return a && b && { s: `(${a.s} ${n.op.toUpperCase()} ${b.s})`, b: [...a.b, ...b.b] } }
-      if (n.op === 'in') { const a = this.sql(n.a); if (!a || this.hasIt(n.b) || r(n.b.ty).k !== 'list') return null; const id = this.un(r(n.b.ty).of).k === 'row'; return { s: `(${a.s} IN (SELECT value FROM json_each(?)))`, b: [...a.b, `JSON.stringify(${this.x(n.b)}${id ? '.map(x=>x.id)' : ''})`] } }
+      if (n.op === 'in') { const a = val(n.a); if (!a || this.hasIt(n.b) || r(n.b.ty).k !== 'list') return null; const id = this.un(r(n.b.ty).of).k === 'row'; if (id && !this.lone(n.a)) return null; return { s: `(${a.s} IN (SELECT value FROM json_each(?)))`, b: [...a.b, `JSON.stringify(${this.ids(n.b)}${id && !this.rowsIn(n.b) ? '.map(x=>x?.id)' : ''})`] } }
       if (n.b.k === 'None' || n.a.k === 'None') { const a = this.sql(n.b.k === 'None' ? n.a : n.b); return a && { s: `(${a.s} IS ${n.op === '==' ? '' : 'NOT '}NULL)`, b: a.b } }
-      const a = this.sql(n.a), b = this.sql(n.b), op = { '==': 'IS', '!=': 'IS NOT', '<': '<', '<=': '<=', '>': '>', '>=': '>=', '+': '+', '-': '-', '*': '*' }[n.op]; if (!a || !b || !op) return null
+      const a = val(n.a), b = val(n.b), op = { '==': 'IS', '!=': 'IS NOT', '<': '<', '<=': '<=', '>': '>', '>=': '>=', '+': '+', '-': '-', '*': '*' }[n.op]; if (!a || !b || !op) return null
       if (['+', '*', '/'].includes(n.op) && this.un(n.a.ty).k === 'text') return null
-      const eq = n.op === '==' && (n.a.field || n.b.field) && ![n.a, n.b].some(z => this.isOpt(z.ty)); return { s: `(${a.s} ${eq ? '=' : op} ${b.s})`, b: [...a.b, ...b.b] }
+      if (n.op === '!=' && this.sure(n)) return { s: `((${a.s} = ${b.s}) IS NOT 1)`, b: [...a.b, ...b.b] }
+      const eq = n.op === '==' && (this.sure(n) || ((n.a.field || n.b.field) && ![n.a, n.b].some(z => this.nil(z)))); return { s: `(${a.s} ${eq ? '=' : op} ${b.s})`, b: [...a.b, ...b.b] }
     }
     return null
   }
   rowSt(n) { return r(n.itsym.type).st }
   idOf(n) { // رقم الصف بدون تحميله
-    if (this.side === 'server' && (n.k === 'Mem' || n.field) && !n.meth && !this.pmap?.has(n)) { const ot = n.field ? this.rowSt(n) : this.un(n.o.ty); if (n.field && !ot.rec && !this.hid(ot, n.name)) return `it.${n.name}`; if (ot.k === 'row' && !this.hid(ot.st, n.name)) return `${this.x(n.o)}?.${n.name}` }
+    if (this.side === 'server' && (n.k === 'Mem' || n.field) && !n.meth && !this.pmap?.has(n)) { const ot = n.field ? this.rowSt(n) : this.un(n.o.ty); if (n.field && !ot.rec && !this.hid(ot, n.name) && !this.vault(ot, n.name)) return `it.${n.name}`; if (ot.k === 'row' && !this.hid(ot.st, n.name) && !this.vault(ot.st, n.name)) return `${this.x(n.o)}?.${n.name}` }
+    if (this.side === 'server' && (n.k === 'Mem' || n.field) && !n.meth && !this.pmap?.has(n)) { const ot = n.field ? this.rowSt(n) : this.un(n.o.ty).st; if (ot && this.vault(ot, n.name)) return `$db.lock(${this.C},${n.field ? 'it' : this.x(n.o)},"${n.name}")` } // علاقة سرية: رقمها، حتى لو ما يشوف الشخص الصف اللي وراها
     if (n.k === 'None') return 'null'
     return `${this.x(n)}?.id`
   }
@@ -225,7 +243,7 @@ export class Gen {
     this.lam++; const o = this.lamSyms; this.lamSyms = new Set([...(o || []), ...n.params.map(p => p.sym)]); const s = `(${n.params.map(p => p.sym?.js || p.name).join(',')})=>${n.truthy ? this.cond(n.x) : this.x(n.x).replace(/^\{/, '({')}`; this.lamSyms = o; this.lam--; return s }
   id(n) {
     const S = this.side === 'server', k = this.m(n)
-    if (n.field) return k + (n.itsym && this.un(n.ty).k === 'row' && S && !this.rowSt(n).rec ? `$db.rel(${this.C},it,"${n.name}")` : S && this.hid(this.rowSt(n), n.name) ? `$db.get1(${this.C},it,"${n.name}")` : `it.${n.name}`)
+    if (n.field) return k + (n.itsym && this.un(n.ty).k === 'row' && S && !this.rowSt(n).rec ? `$db.rel(${this.C},it,"${n.name}")` : S && this.vault(this.rowSt(n), n.name) ? `$db.lock(${this.C},it,"${n.name}")` : S && this.hid(this.rowSt(n), n.name) ? `$db.get1(${this.C},it,"${n.name}")` : `it.${n.name}`)
     if (n.theme) return J(colorVar(n.name))
     const s = n.pick || n.sym; if (!s) return 'null'
     switch (s.kind) {
@@ -253,11 +271,14 @@ export class Gen {
     const S = this.side === 'server', o = this.isOpt(n.o.ty)
     if (n.meth) { if (S) { const c = this.chain(n); if (c) return `$db.find(${this.C},${this.plan(c)})` } return this.meth(n, n.name, this.x(n.o), [], o) }
     const ot = this.un(n.o.ty); if (S && ot.k === 'row' && !ot.st.rec && n.name !== 'id' && this.un(ot.st.fmap[n.name].ty).k === 'row') return `$db.rel(${this.C},${this.x(n.o)},"${n.name}")`
+    if (S && ot.k === 'row' && this.vault(ot.st, n.name)) return `$db.lock(${this.C},${this.x(n.o)},"${n.name}")`
     if (S && ot.k === 'row' && this.hid(ot.st, n.name)) return `$db.get1(${this.C},${this.x(n.o)},"${n.name}")`
     return `${this.tail(n.o)}${o || n.safe ? '?.' : '.'}${this.m(n)}${n.name}`
   }
-  meth(n, name, o, a, safe) {
+  meth(n, name, o, a, safe, args = []) {
     const k = n.meth, q = this.un(n.o.ty); if (k === 'kind') return name === 'name' ? `$kn(${o})` : `$label(${this.kd(q.d)},${o})`
+    if (k === 'list' && (name === 'has' || name === 'index') && this.un(q.of).k === 'row') { if (!safe) o = this.ids(n.o); a = a.map((x, i) => !args[i] || args[i].k === 'None' ? x : this.lone(args[i]) ? `(${this.idIs(args[i])})??$no` : this.idIs(args[i])) }
+    else if (k === 'list' && (name === 'has' || name === 'index')) a = a.map((x, i) => args[i] && this.who(args[i]) ? `(${x})??$no` : x) // رقم حساب
     if (k === 'list' && name === 'count' && !safe) return `${this.tail(n.o)}.length`
     if (k === 'pen') return a.length || PENDO.has(name) ? `${this.tail(n.o)}.${name}(${a.join(',')})` : `${this.tail(n.o)}.${name}`
     if (k === 'file') return `${this.tail(n.o)}${safe ? '?.' : '.'}${name}`
@@ -268,11 +289,12 @@ export class Gen {
   bin(n) {
     const { op } = n, ta = this.un(n.a.ty), tb = this.un(n.b.ty)
     if (op === 'and' || op === 'or') return `(${this.cond(n)})`
-    if (op === 'in') return `$has(${this.x(n.b)},${this.x(n.a)})`
+    if (op === 'in') return ta.k === 'row' ? `${this.lone(n.a) ? '$holds' : '$has'}(${this.ids(n.b)},${this.idIs(n.a)})` : `${this.who(n.a) ? '$holds' : '$has'}(${this.x(n.b)},${this.x(n.a)})`
     if (op === '==' || op === '!=') {
       const no = op === '!=' ? '!' : ''
       if (n.b.k === 'None' || n.a.k === 'None') return `(${this.x(n.b.k === 'None' ? n.a : n.b)}${no || '='}=null)`
-      if (ta.k === 'row' || tb.k === 'row') return `(($s(${this.idOf(n.a)})${no || '='}==$s(${this.idOf(n.b)})))`
+      if (this.sure(n)) return `${no}$own(${this.idVal(n.a)},${this.idVal(n.b)})`
+      if (ta.k === 'row' || tb.k === 'row') return `(($s(${this.idIs(n.a)})${no || '='}==$s(${this.idIs(n.b)})))`
       if (['rec', 'list', 'shape', 'map', 'json', 'var'].includes(ta.k) || (ta.k === 'kind' && ta.d.cases.some(c => c.fields.length)) || this.isOpt(n.a.ty) || this.isOpt(n.b.ty)) return `${no}$eq(${this.x(n.a)},${this.x(n.b)})`
       return `(${this.tail(n.a)}${no || '='}==${this.tail(n.b)})`
     }
@@ -323,7 +345,7 @@ export class Gen {
     if (n.pagem) return `(await $t.${n.pagem}(${[this.x(n.f.o), ...A()].join(',')}))`
     if (n.cast) return `$as(${this.side === 'server' ? `$plain(${this.C},${this.x(n.f.o)})` : this.x(n.f.o)},${D$(this.desc(n.cast))})`
     if (n.mut) return this.setTo(n.f.o, v => `$mut_${n.mk}_${n.mut}(${[v, ...A()].join(',')})`)
-    if (n.meth) { if (S) { const c = this.chain(n); if (c) return `$db.find(${this.C},${this.plan(c)})` } return k + this.meth(n.f, n.f.name, this.x(n.f.o), A(), this.isOpt(n.f.o.ty)) }
+    if (n.meth) { if (S) { const c = this.chain(n); if (c) return `$db.find(${this.C},${this.plan(c)})` } return k + this.meth(n.f, n.f.name, this.x(n.f.o), A(), this.isOpt(n.f.o.ty), n.args) }
     if (n.prop) return this.x(n.f)
     if (n.val && !S && this.mode === 'act' && !this.lam && n.f.sym?.kind === 'vparam') { // دالة انعطت لعرض ممكن تكون دالة خادم. غيرها ما ينتظر
       this.async = true; return `(await ${k}${this.tail(n.f)}(${A().join(',')}))` }
@@ -347,7 +369,7 @@ export class Gen {
     const p = []; let o = t
     while (o.k !== 'Id' && o.lv === 'path') { p.unshift(o.k === 'Mem' ? J(o.name) : this.x(o.i)); o = o.o }
     if (o.lv === 'row') { // t.field = v
-      const row = this.x(o.o), v = p.length ? `$put(${row}.${o.name},[${p.join(',')}],v=>${f('v')})` : f(`${row}.${o.name}`)
+      const row = this.x(o.o), was = S && this.vault(o.st, o.name) ? `$db.lock(${this.C}.trust(),${row},"${o.name}")` : `${row}.${o.name}`, v = p.length ? `$put(${was},[${p.join(',')}],v=>${f('v')})` : f(was)
       if (S) return `$db.set(${this.C},${J(o.st.name)},${row},{${o.name}:${v}})`; if (this.lam) { this.err(t, 'Q002', { name: 'change' }); return 'null' } this.async = true; return `(await $change("${this.site('change', o.st, [o.name])}",${J(o.st.name)},${row},{${o.name}:${v}}))`
     }
     const s = o.sym; if (s.top) this.used.tops.add(s.d); const b = `$put(${s.reactive && !S ? s.js + '()' : s.js},[${p.join(',')}],v=>${f('v')})`; return s.reactive && !S ? `${s.js}.set(${b})` : `${s.js}=${b}`

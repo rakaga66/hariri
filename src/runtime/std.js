@@ -2,6 +2,7 @@
 export const $env = { lang: 'en', cur: 'USD', f: 100, now: null }
 export function $loc() { return $env.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : $env.lang }
 export function $now() { return $env.now ?? Date.now() }
+export function $own(a, b) { return a != null && a === b }
 export function $s(v) { return v == null ? '' : v }
 // خطأ يقصده البرنامج ونصه يوصل للزائر. العلامة رمز، فخطأ من مكتبة JavaScript فيه حقل fail ما ينحسب منه
 export const $OURS = Symbol.for('hariri.fail')
@@ -24,9 +25,12 @@ function $room(n) { if (n > 1e7) throw Error('A text of this length is too long 
 // دالة JavaScript داخل دالة صغيرة أو where: لازم تجاوب فورًا
 export function $sync(v, n) { if (v != null && typeof v.then === 'function') throw Error(`${n}() answers later (it returned a promise), but here it has to answer at once`); return v }
 export function $range(a, b) { if (b - a >= $MOST) throw Error(`A range holds at most ${$MOST} numbers`); const o = []; for (let i = a; i <= b; i++) o.push(i); return o }
-export function $q(list, w, by, lim, skip) { let o = w ? list.filter(w) : list.slice(); if (by) o.sort((a, b) => { for (const [f, d] of by) { const c = $cmp(f(a), f(b)); if (c) return d ? -c : c } return 0 }); if (skip) o = o.slice(skip); return lim == null ? o : o.slice(0, lim) }
+export function $q(list, w, by, lim, skip) { let o = w ? list.filter(w) : list.slice(); if (by) { by = by.map(([f, d]) => [$once(f), d]); o.sort((a, b) => { for (const [f, d] of by) { const c = $cmp(f(a), f(b)); if (c) return d ? -c : c } return 0 }) } if (skip) o = o.slice(skip); return lim == null ? o : o.slice(0, lim) }
 export function $has(b, a) { return typeof b === 'string' ? b.includes(a) : b.some(x => x === a || $eq($key(x), $key(a))) }
+export const $no = {} // صف ناقص ما هو في أي قائمة، حتى لو فيها صف مستور
+export function $holds(b, a) { return a != null && $has(b, a) }
 export function $sel(f, v) { return f ? f(v) : v }
+export function $once(f) { const m = new Map(); return x => { if (m.has(x)) return m.get(x); const v = f ? f(x) : x; m.set(x, v); return v } }
 
 export function $text_length(s) { let n = s.length; for (let i = 0; i < s.length - 1; i++) { const c = s.charCodeAt(i); if (c > 55295 && c < 56320) { const d = s.charCodeAt(i + 1); if (d > 56319 && d < 57344) { n--; i++ } } } return n }
 export function $text_upper(s) { return s.toUpperCase() }
@@ -104,8 +108,8 @@ export function $list_sum(l, f) { return l.reduce((a, x) => a + ($sel(f, x) || 0
 export function $list_avg(l, f) { return l.length ? $list_sum(l, f) / l.length : 0 }
 export function $list_min(l, f) { return l.length ? l.map(x => $sel(f, x)).reduce((a, b) => $cmp(a, b) <= 0 ? a : b) : null }
 export function $list_max(l, f) { return l.length ? l.map(x => $sel(f, x)).reduce((a, b) => $cmp(a, b) >= 0 ? a : b) : null }
-export function $list_sort(l, f) { return l.slice().sort((a, b) => $cmp($sel(f, a), $sel(f, b))) }
-export function $list_sortdesc(l, f) { return l.slice().sort((a, b) => $cmp($sel(f, b), $sel(f, a))) }
+export function $list_sort(l, f) { f = $once(f); return l.slice().sort((a, b) => $cmp(f(a), f(b))) }
+export function $list_sortdesc(l, f) { f = $once(f); return l.slice().sort((a, b) => $cmp(f(b), f(a))) }
 // قيمة نوعها ما ينعرف إلا وقت التشغيل: رقم، أو نص، أو json
 export function $say(v) { return v == null ? '' : typeof v === 'number' ? $num(v) : typeof v === 'object' ? JSON.stringify(v) : String(v) }
 export function $list_join(l, s, f = $say) { if (l == null) return ''; const p = l.map(x => f(x)); $room(p.reduce((n, x) => n + (x.length || 0) + s.length, 0)); return p.join(s) }

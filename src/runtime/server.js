@@ -45,7 +45,8 @@ export const fromJson = s => { if (std.$deep(s)) throw Error('nested too deeply'
 export function createApp({ client, server, meta, db, host, dev, limits = {} }) {
   let book = null, key = null // سجل التدقيق ومفتاحه، لو البرنامج يبيه
   const progs = {}, langs = meta.langs.length ? meta.langs : [meta.lang || 'en'], now = () => host.now(), P0 = () => prog(langs[0])
-  const bind = v => v === undefined || v === null ? null : typeof v === 'boolean' ? (v ? 1 : 0) : typeof v === 'object' ? JSON.stringify(v) : v
+  const bind = v => v === undefined || v === null ? null : v !== v ? '' : // NaN: علاقة مستورة (شف same)، وما فيه صف رقمه فاضي
+    typeof v === 'boolean' ? (v ? 1 : 0) : typeof v === 'object' ? JSON.stringify(v) : v
   const prog = l => progs[l] ||= server({ lang: l, cur: meta.currency, now, $db, $b: bind, $as: (v, d) => { try { return v == null || holds(d) ? null : as({ lang: l, fmt: String }, v, d) } catch { return null } }, $bg: f => { depth ? later.push(f) : bg(f) }, $plain: (c, v, js) => plain(c, v, js), $js: js, $hush: hush, $open: (c, v) => v && typeof v === 'object' && isRow(v) ? plain(c, v) : v, $spread: (c, v, fs) => spread(c, v, fs), ext: host.ext || {}, $rand: host.rand })
   const S = st => P0().stores[st], names = () => Object.keys(P0().stores), D = d => d[0] === 'opt' ? d[1] : d
   let touched = null, depth = 0, later = [], undo = [], marks = 0 // اللي بالخلفية يبدأ بعد الحفظ، وما يبدأ لو فشلت الخطوة
@@ -72,7 +73,7 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
       // نسأل كل العدّادات أول، وما نعد إلا لو كلها سمحت: المحاولة المرفوضة ما تعبي عدّاد غيرها، ولا تحجز مكان جديد في الذاكرة
       const spent = tag ? [['tag:' + tag, 8, 300000], ['devices:' + row.id, 40, 600000, guesses]] : [['login:' + home(this) + ':' + who, 8, 300000], ['login:' + home(this), 40, 300000], ...(tight ? [row ? [row.id, 10, 600000, guesses] : ['account:' + who, 10, 600000]] : [])]
       if (!spent.every(q => fits(...q))) this.fail('slow', 429); for (const [k, n, ms, of] of spent) limit(k, n, ms, 1, of)
-      const ok = await host.checkPw(String(p ?? ''), row ? row[s.pw] : null); if (!row || !ok) { if (book) $db.tx(() => book.sign(this, 'failed', row ? st : '', row), this); this.fail('login', 401) }
+      const ok = await host.checkPw(String(p ?? ''), row ? db.secret(st, row.id, s.pw) : null); if (!row || !ok) { if (book) $db.tx(() => book.sign(this, 'failed', row ? st : '', row), this); this.fail('login', 401) }
       for (const [k, , , of = hits] of spent) { const h = of.get(k); if (h) h.a = Math.max(0, h.a - 1) } hits.delete(spent[0][0]); await start(this, row, tag) // الدخول الصحيح ما ينعد محاولة
     }
     async logout() { const was = this.root.me; $db.tx(() => { if (this.root.sid) db.session.del(this.root.sid); if (book && was) book.sign(this, 'logout', P0().user, was) }, this); this.root.sid = null; this.root.me = null; this.out.cookies.push(['', 0]) }
@@ -81,7 +82,7 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   const tight = meta.strict, LIFE = tight ? 43200 : 30 * 86400 // الصارم: الدخول 12 ساعة، واللي دخل قبل ما ينكتب strict يدخل من جديد
   const sid = t => tight ? host.hmac(`strict session ${LIFE}\n${t}`, key) : book ? host.hmac('session\n' + t, key) : host.sha(t)
   // علامة المتصفح اللي سبق ودخل هذا الحساب: ما تدخّل أحد، بس تفرقه عن غريب يجرّب كلمات سر. مختومة على الحساب وكلمة سره الحالية، فاللي يعرف كلمة سر قديمة ما تنفعه
-  const tagOf = (row, n) => host.hmac(`tag\n${row.id}\n${n}\n${row[S(P0().user).pw]}`, key)
+  const tagOf = (row, n) => host.hmac(`tag\n${row.id}\n${n}\n${db.secret(P0().user, row.id, S(P0().user).pw)}`, key)
   const tagged = (c, row) => { const m = /^([\w-]{22})\.([0-9a-f]{64})$/.exec(c.root.tag || ''); return m && host.same(tagOf(row, m[1]), m[2]) ? m[1] : '' }
   // الصارم: عنوان الملف ما يفتح إلا مع إثبات مختوم باسم الشخص. الإثبات ينعطى مع الصف اللي يحق له يقراه، وعمره يومين كحد أقصى
   const proof = (id, who, day) => host.hmac(`file\n${id}\n${who}\n${day}`, key).slice(0, 32), today = () => Math.floor(now() / 864e5), far = c => { if (!tight) return c; const o = Object.create(c); o.far = 1; return o }
@@ -119,7 +120,11 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   const touch = (c, st) => { c.root.writes++; (c.root.wrote ||= new Set()).add(st); c.root.rows.clear(); (touched ||= new Set()).add(st); if (!depth) commit() }
   // قيمة تطلع كاملة (json و print وحقل json وجسم http): كل صف فيها يصير سجل عادي، بدون أسرار وبدون اللي ما يحق للشخص يقراه
   const isRow = v => typeof v.$st === 'string' && !Object.prototype.propertyIsEnumerable.call(v, '$st')
-  const cell = (c, r, f) => { if (r.$st === undefined) return r[f] ?? null; const fr = (c ? c.p : P0()).stores[r.$st].fr.read?.[f]; return fr && !c?.trusted && !(c && pass(c, fr, r)) ? null : r[f] ?? null }
+  // الأسرار ما هي في الصف. هذا بابها الوحيد: المترجم يناديه لما ينكتب اسم الحقل، والقص والطباعة وJavaScript ما يوصلونه
+  // fresh: أسرار صف ما انحفظ للحين، لأن قواعد create و change ممكن تسأل عنها. و late: أسرار صف راح في نفس الطلب (انحذف، أو انضاف داخل try فشلت)، ما عدا كلمة السر
+  const fresh = new WeakMap(), late = new WeakMap(), isSec = (st, f) => !!S(st).f[f]?.sec, keep1 = (c, st, id, x) => { x = Object.fromEntries(Object.entries(x).filter(([f]) => isSec(st, f) && D(S(st).f[f].d)[3] !== 'password')); let m = late.get(c.root); if (!m) late.set(c.root, m = new Map()); m.set(st + ':' + id, x) }, part = (st, r) => { const o = {}, x = {}; for (const f in r) (isSec(st, f) ? x : o)[f] = r[f]; return [o, x] }
+  const lock = (c, r, f) => { if (r == null) return null; if (!isRow(r)) return r[f] ?? null; const fr = c.p.stores[r.$st].fr.read?.[f]; if (fr && !c.trusted && !pass(c, fr, r)) return null; const x = fresh.get(r); if (x && Object.hasOwn(x, f)) return x[f] ?? null; const v = db.secret(r.$st, r.id, f), was = v === undefined && late.get(c.root)?.get(r.$st + ':' + r.id); if (v === undefined && !(was && Object.hasOwn(was, f))) c.fail('gone', 404); return was ? was[f] : v }
+  const cell = (c, r, f) => { if (!isRow(r)) return r[f] ?? null; const fr = (c ? c.p : P0()).stores[r.$st].fr.read?.[f]; return fr && !c?.trusted && !(c && pass(c, fr, r)) ? null : r[f] ?? null }
   const plain = (c, v, go) => { // go: 2 أو 3 داخلة على JavaScript، و3 لو دوالنا اللي فيها ممكن تستلم دوال منه. 1 طالعة لشخص، فملفات صفوفها معها إثباتها
     // دالة تنعطى لكود JavaScript: اللي ترجعه له ينقص بعد. ونفس الدالة تطلع له نفسها كل مرة، عشان يقدر يشيلها بعد ما يحفظها
     if (typeof v === 'function') {
@@ -145,10 +150,10 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   const js = (c, v, fn) => { if (v !== null && typeof v === 'object' && typeof v.then === 'function') return Promise.resolve(v).then(x => js(c, x, fn)); if (fn) return inn(c, v); mark(v); return v }
   // مكان نوعه «ما يرجّع شي»: d وين الدوال داخل القيمة
   const still = new WeakMap(), hush = (v, d) => { if (v == null) return v; if (d === 1) { let f = still.get(v); if (!f) still.set(v, f = like(v, (...a) => { const x = v(...a); return typeof x?.then === 'function' ? x.then(() => null) : null })); return f } if (Array.isArray(d)) return Array.isArray(v) ? v.map(x => hush(x, d[0])) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hush(x, d[0])])); const o = { ...v }; for (const k in d) o[k] = hush(v[k], d[k]); return o }
-  const spread = (c, r, fs) => { const o = {}; if (r) for (const f of fs) o[f] = f === 'id' ? r.id : r.$st === undefined ? r[f] ?? null : D(S(r.$st).f[f].d)[0] === 'row' ? $db.rel(c, r, f) : cell(c, r, f); return o }
+  const spread = (c, r, fs) => { const o = {}; if (r) for (const f of fs) o[f] = f === 'id' ? r.id : !isRow(r) ? r[f] ?? null : D(S(r.$st).f[f].d)[0] === 'row' ? $db.rel(c, r, f) : isSec(r.$st, f) ? lock(c, r, f) : cell(c, r, f); return o }
   const norm = (c, st, f, v) => { const s = S(st).f[f]; if (!s) DESC_FAIL(c, 'type', f); let x = as(c, v, s.d, f); const d = D(s.d); if (x === null) return null; if (d[0] === 'row') { if (!db.get(d[1], x.id)) c.fail('gone', 404); return x.id } if (s.sec && d[3] === 'password') return host.hashPw(x); return typeof x === 'object' ? plain(c, x) : x }
   // صف انحذف أو تغيّر حقله: ملفاته القديمة ترجع مرشحة للحذف، والتنظيف يتأكد إن ما فيه صف ثاني يستخدمها
-  const loose = (row, fs) => { for (const f of fs) if (row[f] && typeof row[f] !== 'number') for (const id of fileIds(row[f])) db.file.loose(id) }
+  const loose = (row, fs) => { for (const f of fs) { const v = isSec(row.$st, f) ? D(S(row.$st).f[f].d)[3] === 'password' ? null : db.secret(row.$st, row.id, f) : row[f]; if (v && typeof v !== 'number') for (const id of fileIds(v)) db.file.loose(id) } }
   const uniq = (c, st, row, only) => { for (const [f, s] of Object.entries(S(st).f)) if (s.u && row[f] != null && (!only || only.includes(f))) { const o = db.find1(st, f, row[f]); if (o && o.id !== row.id) DESC_FAIL(c, 'unique', f) } }
   const ruleSql = (c, st) => { // قاعدة القراءة كشرط
     if (c.trusted) return { all: 1 }; const rs = c.p.stores[st].r.read; if (rs.some(q => q.all === true)) return { all: 1 }; const ps = rs.filter(q => q.f && !(q.me && !c.me)).map(q => q.f(c.trust())); if (!ps.length) return { none: 1 }
@@ -171,21 +176,24 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
       if (!(pure && so)) rows = std.$q(rows, null, (sql && so) || !p.by ? null : p.by, lim, p.skip)
       switch (p.agg) { case 'count': return rows.length; case 'empty': return !rows.length; case 'first': return rows[0] || null; case 'sum': return rows.reduce((a, r) => a + (r[p.sel] || 0), 0) } return rows
     },
+    lock,
+    // للمقارنة بس: NaN ما تساوي شي، ولا نفسها
+    same(c, row, f) { if (row == null) return null; const fr = isRow(row) && c.p.stores[row.$st].fr.read?.[f]; return fr && !c.trusted && !pass(c, fr, row) ? NaN : isRow(row) && isSec(row.$st, f) ? lock(c, row, f) : row[f] ?? null },
     get1(c, row, f) { if (row == null) return null; const st = row.$st; return cell(c, row, f) },
     add(c, st, rec, signup) {
-      const s = c.p.stores[st], row = { id: host.uid() }; for (const k in rec) if (!s.f[k]) DESC_FAIL(c, 'type', k)
-      for (const [f, q] of Object.entries(s.f)) { if (Object.hasOwn(rec, f) && rec[f] !== undefined) row[f] = norm(c, st, f, rec[f]); else if (q.init) { const v = q.init(c); if (v == null && q.d[0] !== 'opt' && q.d[0] !== 'json') c.fail('sign', 401); row[f] = norm(c, st, f, v) } else if (q.d[0] === 'opt') row[f] = null; else DESC_FAIL(c, 'need', f) }
-      tag(st, row); if (!signup && !allowed(c, 'create', st, row, Object.keys(rec))) c.deny(); uniq(c, st, row); kept(c, () => { db.insert(st, row); touch(c, st); book?.add(c, st, db.get(st, row.id)) }); return row
+      const s = c.p.stores[st], all = { id: host.uid() }; for (const k in rec) if (!s.f[k]) DESC_FAIL(c, 'type', k)
+      for (const [f, q] of Object.entries(s.f)) { if (Object.hasOwn(rec, f) && rec[f] !== undefined) all[f] = norm(c, st, f, rec[f]); else if (q.init) { const v = q.init(c); if (v == null && q.d[0] !== 'opt' && q.d[0] !== 'json') c.fail('sign', 401); all[f] = norm(c, st, f, v) } else if (q.d[0] === 'opt') all[f] = null; else DESC_FAIL(c, 'need', f) }
+      const [row, hid] = part(st, all); tag(st, row); fresh.set(row, hid); if (!signup && !allowed(c, 'create', st, row, Object.keys(rec))) c.deny(); uniq(c, st, all); kept(c, () => { db.insert(st, all); touch(c, st); book?.add(c, st, db.full(st, row.id)) }); fresh.delete(row); if (depth && Object.keys(hid).length) undo.push(() => keep1(c, st, row.id, hid)); return row
     },
     set(c, st, row, patch) {
       if (row == null) c.fail('gone', 404); const old = db.get(st, row.id); if (!old) c.fail('gone', 404); const fs = Object.keys(patch); if (!allowed(c, 'change', st, old, fs)) c.deny()
-      const p = {}; for (const f of fs) p[f] = norm(c, st, f, patch[f]); const next = tag(st, { ...old, ...p }); if (!allowed(c, 'change', st, next, fs)) c.deny(); uniq(c, st, next, fs); loose(old, fs); kept(c, () => { db.update(st, row.id, p); book?.set(c, st, old, db.get(st, row.id)) }); const hold = o => { if (depth) { const was = Object.fromEntries(fs.map(f => [f, o[f]])); undo.push(() => Object.assign(o, was)) } if (isRow(o)) return Object.assign(o, p); for (const f of fs) if (!S(st).f[f].sec) o[f] = cell(c, next, f) /* صف سواه JavaScript وهو ماسكه: ما ينكتب فيه سر ولا حقل مخفي */ }; hold(row); if (st === P0().user && fs.some(f => S(st).f[f].sec)) { const own = c.root.me?.id === row.id; db.session.drop(row.id, own ? c.root.sid : null); if (own && tight && c.ip) /* اللي غيّر كلمة سره بنفسه، متصفحه يبقى معروف */ c.out.mark ||= host.token().slice(0, 22) } if (c.root.me && c.root.me !== row && c.root.me.id === row.id && st === P0().user) hold(c.root.me); touch(c, st); return row
+      const p = {}; for (const f of fs) p[f] = norm(c, st, f, patch[f]); const [pub, hid] = part(st, p), next = tag(st, { ...old, ...pub }), seen = Object.keys(pub); fresh.set(next, hid); if (!allowed(c, 'change', st, next, fs)) c.deny(); uniq(c, st, { ...next, ...p }, fs); loose(old, fs); kept(c, () => { const was = book && db.full(st, row.id); db.update(st, row.id, p); book?.set(c, st, was, db.full(st, row.id)) }); const hold = o => { if (depth) { const was = Object.fromEntries(seen.map(f => [f, o[f]])); undo.push(() => Object.assign(o, was)) } if (isRow(o)) return Object.assign(o, pub); for (const f of seen) o[f] = cell(c, next, f) /* صف سواه JavaScript وهو ماسكه: ما ينكتب فيه حقل مخفي */ }; hold(row); if (st === P0().user && fs.some(f => S(st).f[f].sec)) { const own = c.root.me?.id === row.id; db.session.drop(row.id, own ? c.root.sid : null); if (own && tight && c.ip) /* اللي غيّر كلمة سره بنفسه، متصفحه يبقى معروف */ c.out.mark ||= host.token().slice(0, 22) } if (c.root.me && c.root.me !== row && c.root.me.id === row.id && st === P0().user) hold(c.root.me); touch(c, st); return row
     },
     del(c, st, x) {
       for (const r of Array.isArray(x) ? [...x] : [x]) {
         if (r == null) continue; const old = db.get(st, r.id); if (!old) continue; if (!allowed(c, 'delete', st, old)) c.deny()
-        const empty = []; for (const o of names()) for (const [f, q] of Object.entries(S(o).f)) { const d = D(q.d); if (d[0] !== 'row' || d[1] !== st) continue; const n = db.count1(o, f, r.id); if (!n) continue; if (q.d[0] === 'opt') { empty.push([o, f]) } else if ($db.find(c, { st: o, agg: 'count', w: x => cell(c, x, f) === r.id }) === n) c.fail('used', 409, { n, st: o }); else c.fail('held', 409) } // عدد صفوف ما يشوفها، أو ما يشوف إنها تشير لهذا الصف، ما ينقال له
-        kept(c, () => { for (const [o, f] of empty) { const L = book ? db.using(o, f, r.id) : []; db.nullify(o, f, r.id); touch(c, o); for (const x of L) if (!(o === st && x.id === r.id)) book.set(c, o, x, { ...x, [f]: null }) } const last = db.get(st, r.id); loose(old, Object.keys(S(st).f)); db.remove(st, r.id); book?.del(c, st, last) }); if (st === P0().user) db.session.drop(r.id); touch(c, st)
+        const empty = []; for (const o of names()) for (const [f, q] of Object.entries(S(o).f)) { const d = D(q.d); if (d[0] !== 'row' || d[1] !== st) continue; const n = db.count1(o, f, r.id); if (!n) continue; if (q.d[0] === 'opt') { empty.push([o, f]) } else if ($db.find(c, { st: o, agg: 'count', w: x => (isSec(o, f) ? lock : cell)(c, x, f) === r.id }) === n) c.fail('used', 409, { n, st: o }); else c.fail('held', 409) } // عدد صفوف ما يشوفها، أو ما يشوف إنها تشير لهذا الصف، ما ينقال له
+        kept(c, () => { for (const [o, f] of empty) { const L = book ? db.using(o, f, r.id).map(x => db.full(o, x.id)) : []; db.nullify(o, f, r.id); touch(c, o); for (const x of L) if (!(o === st && x.id === r.id)) book.set(c, o, x, { ...x, [f]: null }) } const last = book && db.full(st, r.id), kept1 = Object.keys(S(st).f).filter(f => isSec(st, f) && D(S(st).f[f].d)[3] !== 'password'); if (kept1.length) keep1(c, st, r.id, Object.fromEntries(kept1.map(f => [f, db.secret(st, r.id, f)]))); loose(old, Object.keys(S(st).f)); db.remove(st, r.id); book?.del(c, st, last) }); if (st === P0().user) db.session.drop(r.id); touch(c, st)
       }
     },
     // علامة رجوع. try يمسك الفشل، فترجع تغييرات اللي داخله بس: القاعدة، والصفوف اللي بيد الكود، واللي كان بيبدأ بالخلفية
@@ -199,11 +207,11 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
     try(c, f) { const k = $db.mark(c); try { const v = f(); $db.keep(k); return v } catch { $db.back(k); return null } }
   }
   const tag = (st, r) => { Object.defineProperty(r, '$st', { value: st, enumerable: false, configurable: true }); return r }; db.tag = tag
-  $db.rel = (c, row, f) => { if (row == null) return null; if (row.$st === undefined) return typeof row[f] === 'object' ? row[f] : null; const id = cell(c, row, f); if (id == null) return null; if (typeof id === 'object') return id; const st = D(S(row.$st).f[f].d)[1], k = st + ':' + id; c.root.reads?.add(st); let r = c.root.rows.get(k); if (!r) { r = db.get(st, id); if (r) c.root.rows.set(k, r) } if (!r) return null; if (c.trusted) return r; const ru = ruleSql(c, st); return ru.all || (!ru.none && ru.w(r)) ? r : null }
+  $db.rel = (c, row, f) => { if (row == null) return null; if (!isRow(row)) return typeof row[f] === 'object' ? row[f] : null; const id = isSec(row.$st, f) ? lock(c, row, f) : cell(c, row, f); if (id == null) return null; if (typeof id === 'object') return id; const st = D(S(row.$st).f[f].d)[1], k = st + ':' + id; c.root.reads?.add(st); let r = c.root.rows.get(k); if (!r) { r = db.get(st, id); if (r) c.root.rows.set(k, r) } if (!r) return null; if (c.trusted) return r; const ru = ruleSql(c, st); return ru.all || (!ru.none && ru.w(r)) ? r : null }
 
   // ─── ما يطلع للمتصفح: الحقول المطلوبة بس ───
   // صف ما له $st جاي من JavaScript: كل اللي فيه نقص قبل ما يوصله
-  const project = (c, p, r) => { if (r == null || typeof r !== 'object') return null; const o = { id: r.id ?? null }, st = r.$st === undefined ? null : S(r.$st), fr = st && c.p.stores[r.$st].fr.read; for (const f in p) { if (f === 'id') continue; if (fr && fr[f] && !c.trusted && !pass(c, fr[f], r)) { o[f] = null; continue } if (Array.isArray(p[f])) { const q = $db.rel(c, r, f); o[f] = q === null ? null : project(c, p[f][1], q) } else o[f] = (st ? hand(c, r[f], st.f[f]?.d) : plain(c, r[f], 1)) ?? null } return o }
+  const project = (c, p, r) => { if (r == null || typeof r !== 'object') return null; const o = { id: r.id ?? null }, st = !isRow(r) ? null : S(r.$st), fr = st && c.p.stores[r.$st].fr.read; for (const f in p) { if (f === 'id') continue; if (fr && fr[f] && !c.trusted && !pass(c, fr[f], r)) { o[f] = null; continue } if (Array.isArray(p[f])) { const q = $db.rel(c, r, f); o[f] = q === null ? null : project(c, p[f][1], q) } else o[f] = (st ? hand(c, r[f], st.f[f]?.d) : plain(c, r[f], 1)) ?? null } return o }
   const out = (c, v, d) => {
     if (v == null) return null
     switch (d[0]) { case 'unit': return null; case 'json': return plain(c, v, 1); case 'file': return hand(c, plain(c, v), d); case 'opt': return out(c, v, d[1]); case 'never': throw Error('A secret was about to leave the server'); case 'row': return project(c, d[2] || {}, v); case 'list': return v.map(x => out(c, x, d[1])); case 'map': return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, out(c, x, d[1])])); case 'rec': return Object.fromEntries(Object.keys(d[1]).map(k => [k, out(c, v[k], d[1][k])])); case 'kind': { if (typeof v !== 'object') return v; const o = { $: v.$ }; for (const k in d[1][v.$]) o[k] = out(c, v[k], d[1][v.$][k]); return o } } return typeof v === 'object' ? plain(c, v, 1) : v

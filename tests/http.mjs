@@ -17,7 +17,7 @@ for (const [what, t] of [['js', js], ['css', o.css], ['html', await (await fetch
 const su = (email, x = {}) => call('/_h/do', { l: 'en', auth: 'signup', a: { email, password: 'password-1', name: 'N', ...x } })
 const a = await su('a@x.co'), b = await su('b@x.co'); ok(a.s === 200 && a.c, JSON.stringify(a)); ok(/HttpOnly/.test(a.c) && /SameSite=Lax/.test(a.c)); const A = { cookie: a.c.split(';')[0] }, B = { cookie: b.c.split(';')[0] }
 ok((await su('c@x.co', { admin: true })).s === 400, 'signup took admin'); ok((await su('a@x.co')).s === 400, 'duplicate email'); ok((await call('/_h/do', { l: 'en', auth: 'signup', a: { email: 'q@x.co', password: 'short', name: 'N' } })).s === 400, 'short password')
-ok(db.all('User').every(u => u.admin === false && /^s\$/.test(u.password)), 'passwords are hashed')
+ok(db.all('User').every(u => u.admin === false && /^s\$/.test(db.secret('User', u.id, 'password'))), 'passwords are hashed')
 // 3. تعديلات مزورة
 const add = M('create', 'Note')[0], chg = M('change', 'Note')[0], del = M('delete', 'Note')[0]; ok(add && chg && del, 'manifest ' + [add, chg, del])
 const c1 = await call('/_h/do', { l: 'en', m: add, v: { body: 'mine' } }, A); ok(c1.s === 200, JSON.stringify(c1.j)); const id = c1.j.r.id, bad = async (m, h, why, codes = [400, 401, 403, 404]) => { const r = await call('/_h/do', { l: 'en', ...m }, h); ok(codes.includes(r.s), `${why}: ${r.s} ${JSON.stringify(r.j)}`) }
