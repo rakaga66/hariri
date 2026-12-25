@@ -880,6 +880,7 @@ test "adding an item"
 | أساسي | `brand` | حبر | `ink` | ورق | `paper` |
 | سطح | `surface` | ناجح | `good` | سيئ | `bad` |
 | تحذير | `warn` | أبيض | `white` | أسود | `black` |
+| تدقيق | `audit` | أظهر | `show` | صارم | `strict` |
 
 ## 20. المكتبة
 
@@ -945,3 +946,98 @@ film sale(name text = "Desk lamp", price text = "240 SAR")
 الفيلم ما يقرا المخازن ولا `me` ولا الشبكة ولا الوقت ولا رقم عشوائي (S024). و`noise(a, b)` تعطي رقم من 0 إلى 1 ثابت دايم لنفس الرقمين.
 
 `theme NAME` تغيّر بعض ألوان `theme` الأساسية. اخترها بـ `theme NAME` في الفيلم أو بـ `--theme NAME`. و[دليل الأفلام](/films) يوريك كل هذا وهو يشتغل.
+
+## 23. الوضع الصارم وسجل التدقيق
+
+```hariri
+app "Payroll"
+  strict
+    everyone page /login
+    http "https://api.bank.example"
+
+store User
+  email email unique
+  password password
+  role member | admin = member
+  salary money = 0
+  login by email
+  read when me
+  read salary when it == me or me.role == admin
+  change salary when me.role == admin and it != me
+
+audit
+  show User.salary
+  read when me.role == admin
+
+fn pay(u User) needs me.role == admin
+  let r = http.post("https://api.bank.example/pay", {to: u.email, amount: u.salary})
+  if not r.ok
+    fail "The bank refused"
+
+page /login
+  title "Sign in"
+  var email = ""
+  var password = ""
+  form
+    field email "Email"
+    field password "Password"
+    button "Sign in" primary
+    on submit
+      login(email, password)
+      go /
+
+page / needs me.role == admin else /login
+  title "Payroll"
+  for u in User
+    row between
+      field u.salary "Salary of {u.email}"
+      button "Pay" -> pay(u)
+  for a in Audit by n desc limit 20
+    text "{a.at.clock} {a.who} {a.verb} {a.store}"
+```
+
+للبرامج اللي الغلطة فيها تكلّف: رواتب، عقود، مرضى. `strict` يخلي المترجم والخادم يرفضون الشي الخطر إلا لو البرنامج قاله بصوت واضح، و`audit` يكتب مين غيّر وش.
+
+**القائمة.** تحت `strict` ينكتب كل شي يوصل له واحد ما سجّل دخوله، وكل موقع برا موقعك. والقائمة مضبوطة بالضبط: شي مفتوح ومو فيها خطأ (S025)، وسطر ما يحتاجه شي خطأ بعد (S030). فاللي يراجع البرنامج يبدأ بالقائمة. و`hariri strict` يكتبها لك.
+
+| السطر | يسمح بـ |
+|---|---|
+| `everyone page /login, read Notice, signup, GET /api/health, apply` | صفحة، أو قاعدة مخزن، أو فتح حساب، أو `api`، أو دالة خادم، مفتوحة لأي زائر |
+| `http "https://api.example.com"` | طلبات من خادمك لهذا الموقع |
+| `image` و`video` و`audio` و`embed` و`font "https://cdn.example.com"` | اللي تحمّله الصفحة من هذا الموقع |
+| `js "./chart.js"` | ملف JavaScript. فحوص اللغة توقف عند بابه، فاقراه بنفسك |
+
+القاعدة تنحسب مقفولة بس لو المترجم يقدر يثبت إنها ما تصير بدون حساب: `when me` و`when owner == me` و`when me.role == admin`. وقاعدة مثل `when public` مفتوحة للزوار، ومكانها في القائمة. والموقع `https` واسمه بس. و`http` يقبل `http://localhost:4000` للشغل على جهازك.
+
+**وش يسوي الخادم مع `strict`**
+
+- يرسل الطلبات للمواقع المكتوبة بس. والعنوان اللي يتركب وقت التشغيل ينفحص قبل ما ينستخدم، وكل تحويل بعده.
+- يعطي المتصفح نفس القائمة في `content-security-policy`.
+- ما يرد إلا على `https`، أو على نفس الجهاز. حطه ورا proxy يخدم `https` ويكتب `x-forwarded-proto` بنفسه، وشغّله بـ `TRUST_PROXY=1`.
+- ينهي الدخول بعد 12 ساعة بدل 30 يوم، وكلمة السر الجديدة 12 حرف أو أكثر. والقديمة الأقصر تبقى تدخل.
+- يبطّئ التخمين على حساب واحد من عناوين كثيرة: 10 محاولات كل 10 دقايق. واللي دخل قبل من نفس العنوان ما يتعطل. والخادم يتذكر هالعناوين لين يعيد التشغيل.
+- يفتح الملف المرفوع بالإثبات اللي يجي مع صفّه بس، يعني لشخص يحق له يقرا الصف. الإثبات باسم الشخص نفسه، ويعيش يوم أو يومين. فملف انشال عنك صفّه ممكن يفتح لك لين اليوم الجاي لو احتفظت بعنوانه. والرفع للمسجّلين بس. وملفات `public/` مفتوحة للكل زي دايم.
+- يرفض `csp` و`limits` الأوسع، والترويسات اللي تلمس أي شي من هذا في `hariri.json`.
+
+`strict` ما يحكم على معنى قواعدك. `read when me` يخلي كل موظف يقرا، و`trusted fn` تتخطى القواعد، فـ `hariri strict` يسميها لك عشان تقراها.
+
+**سجل التدقيق.** `audit` يحفظ سطر لكل صف ينضاف أو يتغير أو ينحذف، ولكل دخول ومحاولة دخول فاشلة وخروج: `n at who person ip via verb store row changes`. و`via` الدالة أو الصفحة أو الـ `api` اللي جا منها. وكل واحد من `changes` فيه `{field, before, after, hidden}`. السطر ينحفظ مع التغيير سوا، أو ما ينحفظ ولا واحد. ومع `strict` هو موجود دايم، وما تكتب الكلمة إلا لو احتجت السطور اللي تحتها:
+
+| السطر | المعنى |
+|---|---|
+| `read when me.role == admin` | مين يقرا `Audit` في صفحة. بدونه محد |
+| `skip Visit, Post.body` | يترك مخزن أو حقل برا السجل |
+| `show User.salary` | يكتب قيم حقل له قاعدة قراءة لحاله. بدونه السجل يقول إنه تغيّر، وما يقول لوش. وقيم حقول `password` و`secret` ما تنكتب أبدًا |
+
+ما فيه كود يقدر يكتب في `Audit`، ولا حتى `trusted fn` (S026). كل سطر مختوم بالمفتاح اللي في `HARIRI_AUDIT_KEY` ومربوط باللي قبله، والتطبيق المنشور ما يشتغل بدون المفتاح (32 حرف أو أكثر). و`hariri dev` يسوي مفتاح لنفسه.
+
+```
+hariri audit                       who changed what, and when
+hariri audit check                 was the log or the data changed behind the app?
+hariri audit check --seal 1204:3fa9…    and is it still the log of that day?
+hariri audit accept --why "…"      keep rows that were put right by hand. The log says so
+```
+
+`check` يمر على السجل كله ويقارنه بالصفوف زي ما هي الحين، فيلقى حتى راتب غيّره أحد في ملف القاعدة. والتطبيق يطبع آخر ختم لما يشتغل وكل ساعة. احفظ هالسطور في جهاز ثاني: بواحد منها يكشف `check --seal` لو أحد قص آخر السجل أو رجّع نسخة قديمة.
+
+واللي ما يقدر عليه: اللي عنده القاعدة والمفتاح سوا يقدر يكتب سجل مزوّر، فخل المفتاح بعيد عن القاعدة. والقراءة ما تنكتب. واللي صار و`audit` مقفول مو في السجل، و`check` يقول إن الصفوف تختلف. وعلى جهازنا أخذ السطر حوالي 0.1 ملي ثانية زيادة مع كل حفظ.

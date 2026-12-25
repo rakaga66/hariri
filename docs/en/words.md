@@ -5,6 +5,9 @@
 
 | Word | In Arabic | Meaning |
 |---|---|---|
+| `strict` | صارم | Refuses what is risky unless it is listed here: what a visitor can reach, sites outside, JavaScript files. hariri strict writes the list |
+| `audit` | تدقيق | Keeps a sealed log of who changed what, when and from where. Nobody can edit it, and hariri audit check finds out if anyone did |
+| `show` | أظهر | Writes the values of this field in the log, although it has a read rule of its own |
 | `app` | تطبيق | The name of the program, and its languages, currency, address and icon |
 | `theme` | هوية | Colours, fonts and numbers for the whole program |
 | `use` | استخدم | Takes names from another file or package |

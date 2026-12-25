@@ -205,6 +205,22 @@ page /
 
 Keep designs quiet: one accent colour, no loud gradients, motion that explains something.
 
+## Programs that must not leak
+
+When the user asks for something for a company, or for salaries, contracts or patients, start with `strict`, and close things before you list them.
+
+```hariri part
+app "Payroll"
+  strict
+    everyone page /login
+```
+
+* `strict` refuses everything a visitor can reach, every outside site and every JavaScript file, unless it is listed. `hariri strict` prints the list. Do not paste it as it is: read each line, close what should be closed with `when me` or `needs me`, and run it again.
+* The rules of a store do not hold inside a `trusted fn`. `needs me` lets every employee in, so check inside it that the row belongs to the caller, or drop `trusted` and let the rules do it. Write a test in which the wrong person tries.
+* Under `strict` the audit log is always on. Write `audit` with `read when me.role == admin` to show it in a page, and `show User.salary` to keep the values of a field that has a read rule of its own.
+* The published app needs `HARIRI_AUDIT_KEY` (32 letters or more) and `https` in front of it, with `TRUST_PROXY=1`. Ask the user to set them. Never write a key or a password into the program: use `secret`.
+* Never tell the user that it cannot be broken into. Say what is closed, and what [language.md](language.md) section 23 says is not covered.
+
 ## Films
 
 A `film` is a video drawn from code. `hariri new my-film --from story` starts one with ready scenes. Read [films.md](films.md) before writing one.

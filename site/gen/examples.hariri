@@ -22,5 +22,6 @@ let examples = [
   Example("accounts", ar"تسجيل دخول وصلاحيات" en"Accounts and roles", ar"حسابات وأدوار ومنع في الخادم" en"Accounts, roles, and rules the server keeps", ar"صفحة تسجيل دخول" en"A sign-in page", "07-accounts", 200),
   Example("chat", ar"شات مباشر" en"Realtime chat", ar"غرف ورسائل توصل لحالها" en"Rooms, and messages that arrive by themselves", ar"غرف محادثة ورسائل" en"Chat rooms and messages", "08-chat", 181),
   Example("library", ar"مكتبة كاملة" en"Library", ar"كتب وإعارة وبحث وأدوار" en"Books, loans, search and staff", ar"قائمة كتب مع بحث" en"A list of books with search", "09-library", 310),
-  Example("teams", ar"خدمة SaaS متعددة الفرق" en"Multi-team SaaS", ar"فرق وأعضاء وخطط وحدود" en"Teams, members, plans and limits", ar"لوحة مهام لفريق" en"A task board for a team", "10-teams", 371)
+  Example("teams", ar"خدمة SaaS متعددة الفرق" en"Multi-team SaaS", ar"فرق وأعضاء وخطط وحدود" en"Teams, members, plans and limits", ar"لوحة مهام لفريق" en"A task board for a team", "10-teams", 371),
+  Example("company", ar"نظام شركة مقفول" en"A locked company system", ar"رواتب وإجازات بالوضع الصارم، وكل تغيير مسجّل" en"Salaries and leave under strict, with every change written down", ar"قائمة موظفين برواتبهم، وتحتها نموذج موظف جديد" en"A list of employees with their salaries, and a form for a new one", "14-company", 286)
 ]

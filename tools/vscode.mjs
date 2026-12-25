@@ -14,6 +14,7 @@ const grammar = { $schema: 'https://raw.githubusercontent.com/martinring/tmlangu
   line: { patterns: [
     { match: `^\\s*(${AL('trusted', 'server', 'client')}\\s+)?(${AL('fn', 'view', 'look', 'motion', 'secret')})\\s+(${ID})`, captures: { 1: { name: 'keyword.declaration.hariri' }, 2: { name: 'keyword.declaration.hariri' }, 3: { name: 'entity.name.function.hariri' } } },
     { match: `^(${AL('store', 'shape', 'kind')})\\s+(${ID})`, captures: { 1: { name: 'keyword.declaration.hariri' }, 2: { name: 'entity.name.type.hariri' } } },
+    { match: `^\\s+(${AL('strict')})\\s*$`, captures: { 1: { name: 'keyword.declaration.hariri' } } }, { match: '^\\s+(http|js|embed|font)(?=\\s+")', captures: { 1: { name: 'keyword.other.hariri' } } },
     { match: `^(${AL('page', 'api')})\\s+((?:GET|POST|PUT|PATCH|DELETE)\\s+)?(/[^\\s(]*)`, captures: { 1: { name: 'keyword.declaration.hariri' }, 2: { name: 'keyword.other.hariri' }, 3: { name: 'string.unquoted.path.hariri' } } },
     { match: `^\\s+(${AL(Object.keys(TAGS))})(?=\\s|$)(?!\\s*[=.])`, captures: { 1: { name: 'entity.name.tag.hariri' } } }, { match: `^\\s+(\\p{Lu}${ID.slice(8)})(?=\\(|\\s|$)`, captures: { 1: { name: 'entity.name.tag.view.hariri' } } }] },
   expr: { patterns: [

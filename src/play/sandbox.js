@@ -21,7 +21,7 @@ function hostOf(after) {
   const made = {}, files = new Map(); return {
     files, file: u => files.get(u),
     now: Date.now, log: oops, ext: {}, soon: f => setTimeout(f), wait: (f, ms) => setTimeout(f, ms), every: (ms, f) => { const t = setInterval(async () => { await f(); after() }, Math.max(1000, ms)); return () => clearInterval(t) }, uid, token: () => uid(40), sha: sha256, hmac: (t, k) => hmac(k, t), same: (a, b) => sha256(a) === sha256(b),
-    secret(n) { if (!made[n]) { made[n] = uid(20); say('warn', { text: `${n} is a secret, so the playground made up a value for it` }) } return made[n] },
+    secret(n) { if (!made[n]) { made[n] = uid(20); say('warn', { text: `${n} is a secret, so the playground made up a value for it: ${made[n]}` }) } return made[n] },
     hashPw(p) { const s = uid(12); let h = p; for (let i = 0; i < 200; i++) h = sha256(s + h); return s + '$' + h }, async checkPw(p, x) { const s = (x || 'none$').split('$')[0]; let h = p; for (let i = 0; i < 200; i++) h = sha256(s + h); return !!x && x === s + '$' + h },
     async http() { throw new $Fail('The playground has no network') }
   }

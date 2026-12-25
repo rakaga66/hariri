@@ -70,6 +70,6 @@ Before you open it to people:
 
 ## Where to go next
 
-* [Examples](/examples): thirteen complete projects to open and change.
+* [Examples](/examples): fourteen complete projects to open and change.
 * [Reference](/reference): everything in the language.
 * [Every word and command](/api).

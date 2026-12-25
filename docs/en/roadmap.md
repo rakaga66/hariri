@@ -2,7 +2,7 @@
 
 We give no dates. This is what works today and what comes next, in order.
 
-## Working in 0.2
+## Working in 0.3
 
 * The whole compiler: reading, checking types and permissions, generating code and source maps.
 * Pages, stores, rules, accounts, live updates, file uploads, scheduled work and APIs.
@@ -11,6 +11,7 @@ We give no dates. This is what works today and what comes next, in order.
 * Films: scenes, footage, sound, captions, themes, checks and export, and reading a finished clip into code.
 * Guides for Claude and other assistants, inside every new project.
 * The editor extension: colours, completion, errors, go to definition, rename and formatting.
+* Strict mode (`strict`) and the audit log (`audit`) for the programs of companies.
 * Arabic and English in keywords, messages and sites.
 * Tested on Windows 11 with Chrome and Edge.
 

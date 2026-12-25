@@ -21,11 +21,11 @@ async function look(p, name, { skipMain = false } = {}) {
   }
   await p.cmd('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
 }
-const queue = [], app = (dir, run) => { if (!only || dir.includes(only)) queue.push([dir, run]) }
+const FIRST = 'first-password-of-tests', queue = [], app = (dir, run) => { if (!only || dir.includes(only)) queue.push([dir, run]) }
 async function one([dir, run]) {
   n++; const t0 = Date.now(), P = project('examples/' + dir), o = build(P, { dev: true }), db = sqlite(path.join(tmp, dir + '.db')); let s
   try {
-    if (!o.ok) throw Error('does not build'); s = await serve({ ...load(o, P), meta: o.meta, assets: o.assets, publicDir: P.public, uploadDir: path.join(tmp, dir + '-files'), ext: await externs(o, P.root), db, port: 0, log: e => { bad++; console.log(`FAIL ${dir} on the server: ${e?.stack || e}`) } })
+    if (!o.ok) throw Error('does not build'); s = await serve({ ...load(o, P), meta: o.meta, assets: o.assets, publicDir: P.public, uploadDir: path.join(tmp, dir + '-files'), ext: await externs(o, P.root), db, port: 0, secrets: k => k === 'FIRST_PASSWORD' ? FIRST : undefined, auditKey: 'a-key-for-tests-'.repeat(3), log: e => { bad++; console.log(`FAIL ${dir} on the server: ${e?.stack || e}`) } })
     const pages = [], open = async (u = '/', x) => { const p = await b.page(x); pages.push(p); await p.goto(s.url + u.replace(/^\//, s.url.endsWith('/') ? '' : '/')); return p }
     await run({ open, url: s.url }); for (const p of pages) assert.deepEqual(quiet(p.log), [], 'messages in the console'); console.log(`ok   ${dir} ${Date.now() - t0}ms`)
   } catch (e) { bad++; console.log(`FAIL ${dir}: ${String(e.stack || e).split('\n').slice(0, 9).join('\n     ')}`) } finally { if (s) await s.close(); else db.close?.() }
@@ -95,6 +95,15 @@ app('10-teams', async ({ open }) => {
   await p.click('Move Order paint to Doing'); await p.sees('Doing (1)'); await p.choose('Holder of Order paint', 'Aziz'); await look(p, '10-teams-board'); await p.click('People'); await p.fill('Email', 'badr@example.com'); await p.click('Create invite'); await p.sees('/join/'); await look(p, '10-teams-people')
   const link = (await p.text()).match(/\/join\/\S+/)[0], q = await open(link); await join(q, 'Badr', 'Join the workspace'); await q.click('Accept the invite'); await q.sees('To do (2)'); await q.click('Move Fix the door to Done'); await p.sees('Badr'); await p.click('Back to the board'); await p.sees('Done (1)')
   await p.click('People'); await p.click('Remove Badr'); await q.until(`!document.body.innerText.includes('Fix the door')`, 8000, 'the board is closed for someone removed')
+})
+
+app('14-company', async ({ open, url }) => {
+  const enter = async (p, mail, pw) => { await p.until(`location.pathname==='/login'`); await p.fill('الإيميل', mail); await p.fill('كلمة السر', pw); await p.click('دخول'); await p.sees('طلباتي') }, hr = await open(); await look(hr, '14-company-login'); await enter(hr, 'people@example.com', FIRST)
+  await hr.click('الموظفون'); await hr.fill('الاسم', 'علي'); await hr.fill('الإيميل', 'ali@example.com'); await hr.fill('كلمة سر مؤقتة، 12 حرف أو أكثر', 'short'); await hr.fill('الراتب', '9000'); await hr.click('أضفه'); await hr.sees('12'); assert.ok(!(await hr.text()).includes('ali@example.com'), 'a short password is refused'); await hr.fill('كلمة سر مؤقتة، 12 حرف أو أكثر', 'password-of-ali'); await hr.click('أضفه'); await hr.sees('ali@example.com'); await look(hr, '14-company-people')
+  const ali = await open(); await enter(ali, 'ali@example.com', 'password-of-ali'); await ali.sees('أهلًا علي'); const { root } = await ali.cmd('DOM.getDocument'), { nodeId } = await ali.cmd('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' })
+  await ali.cmd('DOM.setFileInputFiles', { nodeId, files: [path.resolve('site/public/icon-180.png')] }); await wait(500); await ali.fill('عدد الأيام', '3'); await ali.fill('السبب', 'سفر'); await ali.click('أرسل الطلب'); await ali.sees('ينتظر'); await hr.click('مدار'); await hr.sees('تنتظر قرارك (1)'); await look(hr, '14-company-home')
+  const at = await hr.eval(`document.querySelector('a[href*="/_f/"]').href`), st = (p, u) => p.eval(`fetch(${JSON.stringify(u)}).then(r=>r.status)`); assert.match(at, /\?/); assert.deepEqual([await st(hr, at), await st(ali, at), (await fetch(at)).status, await st(hr, at.split('?')[0])], [200, 404, 404, 404], 'the paper of a leave opens for whoever may read it')
+  await hr.click('اقبل إجازة علي'); await ali.sees('مقبولة'); await hr.click('السجل'); await hr.sees('state'); await look(hr, '14-company-log'); assert.ok(!(await hr.text()).includes('password-of-ali'))
 })
 
 app('11-planets', async ({ open }) => {

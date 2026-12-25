@@ -1,4 +1,4 @@
-(* Hariri 0.2. ISO-style EBNF. tests/grammar.mjs reads this very file: every program in this repository must fit it,
+(* Hariri 0.3. ISO-style EBNF. tests/grammar.mjs reads this very file: every program in this repository must fit it,
    programs made from it at random must be accepted by the parser, and damaged programs must be judged the same by both.
    IN, DE and NL come from the lexer: IN when a line is indented deeper than the one above (by two spaces or more),
    DE when it returns, NL at the end of a line. Inside ( ) [ ] { } line ends are ignored.
@@ -7,16 +7,23 @@
 
 program     = { declaration | NL } ;
 declaration = app | theme | use | usejs | secret | store | shape | kind | fn | view | page
-            | layout | look | motion | film | test | every | seed | api | topbinding ;
+            | layout | look | motion | film | test | every | seed | api | audit | topbinding ;
 
 app         = "app" , words , NL , [ IN , { appline } , DE ] ;
 appline     = ( "languages" , ident , { ident } | "currency" , ident | "theme" , ident
-              | ( "title" | "description" | "icon" | "url" | "image" ) , words ) , NL ;
+              | ( "title" | "description" | "icon" | "url" | "image" ) , words ) , NL
+            | "strict" , NL , [ IN , { strictline , NL } , DE ] ;
+strictline  = "everyone" , reach , { "," , reach } | ( "http" | "image" | "video" | "audio" | "embed" | "font" ) , string , { "," , string } | "js" , string , { "," , string } ;   (* a site is https and its name alone: P062 *)
+reach       = "page" , path | ( "GET" | "POST" | "PUT" | "PATCH" | "DELETE" ) , path | verb , ident , [ "." , ident ] | ident ;
 theme       = "theme" , [ ident ] , NL , IN , { ( "travel" , ident , [ duration ] | ident , ( color , [ "dark" , color ] | string , [ "from" , string , { "," , string } ] | number ) ) , NL } , DE ;   (* travel: the motion between two pages *)
 use         = "use" , [ ident , [ "as" , ident ] , { "," , ident , [ "as" , ident ] } , [ "," ] , "from" ] , string , NL ;
 usejs       = "use" , "js" , string , NL , IN , { [ "server" | "client" ] , "fn" , ident , signature , NL } , DE ;
 secret      = "secret" , ident , [ "from" , string ] , NL ;
 
+audit       = "audit" , NL , [ IN , { ( auditrule | "skip" , logged , { "," , logged } | "show" , logfield , { "," , logfield } ) , NL } , DE ] ;
+auditrule   = "read" , ( "everyone" | "nobody" | "when" , expr ) ;   (* the checker then refuses "everyone": S026 *)
+logged      = ident , [ "." , ident ] ;
+logfield    = ident , "." , ident ;
 store       = "store" , ident , NL , IN , { ( storefield | rule | login ) , NL } , DE ;
 shape       = "shape" , ident , [ typeparams ] , NL , IN , { field , NL } , DE ;
 storefield  = field ;           (* a line that starts with a verb and has "when", "everyone" or "nobody" in it is a rule, and "login by" is a login. After a verb, "public", "me", "owner" and the like are refused: P042 *)

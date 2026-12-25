@@ -1,0 +1,286 @@
+-- A company system: salaries and leave requests. Nothing is open but the sign-in page, and every change is written down.
+-- Before the first run set FIRST_PASSWORD, 12 letters or more. A file called .env beside this one will do
+app "مدار"
+  languages ar
+  currency SAR
+  description "رواتب الموظفين وإجازاتهم"
+  strict
+    everyone page /login
+
+theme
+  brand #1f4e79 dark #9cc4ea
+  radius 6px
+
+secret FIRST_PASSWORD
+
+kind Role = staff "موظف" | manager "مدير" | people "الموارد البشرية"
+kind State = waiting "ينتظر" | approved "مقبولة" | refused "مرفوضة"
+
+store User
+  email email unique
+  password password
+  name text 2..60
+  role Role = staff
+  boss User? = none
+  salary money 0..1000000 = 0
+  login by email
+  read when me
+  read email when it == me or me.role == people
+  read salary when it == me or me.role == people
+  create when me.role == people
+  change password when it == me
+  change name, role, boss when me.role == people and it != me
+  change salary when me.role == people and it != me
+
+store Leave
+  who User = me index
+  first time
+  days int 1..30
+  why text 0..300 = ""
+  paper file? = none
+  state State = waiting
+  at time = now
+  read when who == me or who.boss == me or me.role == people
+  create when who == me and state == waiting
+  change state when who != me and (who.boss == me or me.role == people)
+
+audit
+  show User.salary
+  read when me.role == people
+
+-- The first account comes from the settings of the server, so no password is ever written here
+seed
+  add User {email: "people@example.com", password: FIRST_PASSWORD, name: "الموارد البشرية", role: people}
+
+-- The rules of the store hold inside these two: nobody decides on a request of their own, whatever the page sends
+fn waiting_for_me() list Leave needs me = Leave where state == waiting and who != me and (who?.boss == me or me.role == people) by at
+
+fn decide(l Leave, to State) needs me
+  if l.state != waiting
+    fail "الطلب انتهى قبل كذا"
+  l.state = to
+
+layout
+  header edge bottom
+    row between items center width..64rem hcenter pad x 5 pad y 4
+      link to / plain
+        strong "مدار" size 1.25rem
+      if me
+        nav
+          row gap 5 items center
+            if me.role == people
+              link "الموظفون" to /people
+              link "السجل" to /log
+            link "كلمة السر" to /password
+            button "خروج" quiet
+              on click
+                logout()
+                go /login
+  main width..64rem hcenter pad x 5 pad y 8
+    slot
+
+page /login
+  title "الدخول"
+  var email = ""
+  var password = ""
+  card width..24rem hcenter
+    h1 "ادخل بحسابك" size 1.6rem
+    form
+      field email "الإيميل"
+      field password "كلمة السر"
+      button "دخول" primary
+      on submit
+        login(email, password)
+        go /
+    small "الحساب تسويه لك الموارد البشرية." muted
+
+page / needs me else /login
+  title "إجازاتي"
+  var first = now
+  var days = 1
+  var why = ""
+  var paper file? = none
+  let todo = waiting_for_me()
+  column gap 8
+    section
+      column gap 4
+        h1 "أهلًا {me.name}"
+        text "راتبك {me.salary}، ومديرك {me.boss?.name ?? "ما تحدد"}" muted
+    if todo.count > 0
+      section
+        column gap 4
+          h2 "تنتظر قرارك ({todo.count})" size 1.2rem
+          for l in todo
+            card gap 3
+              row between items center gap 3
+                strong "{l.who?.name ?? "موظف"}: {l.days} يوم من {l.first.date}"
+                row gap 2
+                  button "اقبل" little spoken "اقبل إجازة {l.who?.name ?? "موظف"}" -> decide(l, approved)
+                  button "ارفض" little quiet spoken "ارفض إجازة {l.who?.name ?? "موظف"}" -> decide(l, refused)
+              if l.why != ""
+                text l.why
+              if l.paper
+                link l.paper.name to l.paper.url
+    section
+      column gap 4
+        h2 "طلب إجازة" size 1.2rem
+        form width..28rem
+          field first "أول يوم" dateonly
+          field days "عدد الأيام"
+          field why "السبب"
+          pick paper "مرفق، مثل تقرير طبي"
+          button "أرسل الطلب" primary
+          on submit
+            add Leave {first: first, days: days, why: why, paper: paper}
+            why = ""
+            days = 1
+            paper = none
+    section
+      column gap 3
+        h2 "طلباتي" size 1.2rem
+        for l in Leave where who == me by at desc
+          row between items center pad y 3 edge bottom
+            text "{l.days} يوم من {l.first.date}"
+            text l.state.label muted
+        else
+          text "ما طلبت إجازة بعد." muted
+
+page /password needs me else /login
+  title "كلمة السر"
+  var password = ""
+  var password2 = ""
+  form width..24rem
+    h1 "غيّر كلمة السر" size 1.6rem
+    field password "الجديدة، 12 حرف أو أكثر"
+    field password2 "مرة ثانية"
+    button "غيّرها" primary
+    on submit
+      if password != password2
+        fail "الكلمتين مو نفس الشي"
+      me.password = password
+      go /
+
+page /people needs me.role == people else /
+  title "الموظفون"
+  var name = ""
+  var email = ""
+  var password = ""
+  var role = staff
+  var salary money = 0
+  column gap 8
+    section
+      column gap 4
+        h1 "الموظفون ({User.count})"
+        for u in User by name
+          card gap 4
+            row between items center gap 3
+              column gap 0
+                strong u.name
+                small "{u.email ?? ""}" muted
+              text u.role.label muted
+            if u != me
+              row gap 4 items end
+                choice u.role "دور {u.name}" from Role.all
+                choice u.boss "مدير {u.name}" from User.keep(x => x != u)
+                field u.salary "راتب {u.name}"
+    section
+      column gap 4
+        h2 "موظف جديد" size 1.2rem
+        form width..28rem
+          field name "الاسم"
+          field email "الإيميل"
+          field password "كلمة سر مؤقتة، 12 حرف أو أكثر"
+          choice role "الدور" from Role.all
+          field salary "الراتب"
+          button "أضفه" primary
+          on submit
+            add User {name: name, email: email, password: password, role: role, salary: salary}
+            name = ""
+            email = ""
+            password = ""
+
+page /log needs me.role == people else /
+  title "السجل"
+  column gap 5
+    h1 "مين غيّر وش"
+    text "كل سطر مختوم، وما أحد يقدر يعدله من هنا ولا من القاعدة بدون ما ينكشف." muted
+    for a in Audit where verb != "begin" and verb != "end" by n desc limit 100
+      column gap 2 pad y 3 edge bottom
+        row between gap 3
+          strong "{a.who} {did(a.verb)} {a.store}"
+          small "{a.at.date} {a.at.clock}" muted
+        for c in a.changes
+          row gap 2
+            small c.field muted
+            if c.hidden
+              small "ما ينكتب هنا"
+            else
+              if c.before
+                small c.before ltr strike
+              small (c.after ?? "فاضي") ltr
+
+fn did(verb text) text = match verb
+  "create" => "أضاف"
+  "change" => "غيّر"
+  "delete" => "حذف"
+  "login" => "دخل"
+  "logout" => "خرج"
+  "failed" => "حاول يدخل"
+  _ => verb
+
+trusted fn person(n text, r Role = staff, b User? = none) User = add User {name: n, email: "{n}@example.com", password: "password-of-{n}", role: r, boss: b, salary: 9000}
+
+fn raise_to(u User, to money)
+  u.salary = to
+
+fn promote(u User)
+  u.role = people
+
+test "a salary is for its owner and Human Resources"
+  let hr = person("huda", people)
+  let ali = person("ali")
+  let omar = person("omar")
+  as omar
+    expect User.find(u => u.name == "ali")?.salary == none
+    expect raise_to(omar, 90000) fails
+    expect raise_to(ali, 1) fails
+    expect promote(omar) fails
+    expect not (visit /people).sees("موظف جديد")
+  as hr
+    raise_to(ali, 12000)
+    expect raise_to(hr, 90000) fails
+    let log = visit /log
+    expect log.sees("salary")
+    expect log.sees("12000.00")
+
+test "nobody decides on their own request"
+  let hr = person("huda", people)
+  let boss = person("badr", manager)
+  let ali = person("ali", staff, boss)
+  let omar = person("omar")
+  as ali
+    add Leave {first: now + 7d, days: 3, why: "سفر"}
+    let mine = Leave.first else fail "none"
+    expect decide(mine, approved) fails
+  let l = Leave.first else fail "none"
+  as omar
+    expect Leave.count == 0
+    expect decide(l, approved) fails
+  as boss
+    let p = visit /
+    expect p.sees("تنتظر قرارك (1)")
+    p.click("اقبل إجازة ali")
+    expect Leave.first?.state == approved
+    let done = Leave.first else fail "none"
+    expect decide(done, refused) fails "انتهى"
+  as hr
+    add Leave {first: now + 9d, days: 5}
+    let own = Leave.find(x => x.who == hr) else fail "none"
+    expect decide(own, approved) fails
+
+test "a visitor sees the sign-in page and nothing else"
+  person("huda", people)
+  expect (visit /).sees("ادخل بحسابك")
+  for p in [(visit /), (visit /people), (visit /log), (visit /password)]
+    expect not p.sees("huda")
+    expect p.path == "/login"

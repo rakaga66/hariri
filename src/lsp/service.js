@@ -1,6 +1,7 @@
 // خدمة اللغة: صافية بلا قرص ولا شبكة، فتشتغل في المحرر وفي Playground بنفس الملف
 import { verify, message } from '../compiler/index.js'
 import { ICONS } from '../compiler/icons.js'
+import { reach } from '../compiler/open.js'
 import { format } from '../compiler/format.js'
 import { r, show, METHODS, MUTS, FNS, HTTP, fieldsOf } from '../compiler/types.js'
 import { TAGS, PROPS, SVGPROPS, VARIANTS, EVENTS, COLORS, MOTION_NAMES } from '../compiler/vocab.js'
@@ -28,9 +29,9 @@ export class Service {
   at(file, i) {
     const m = this.mod(file); if (!m) return null; const w = word(m.src, i); if (!w.w) return null
     const hit = (this.ck.refs || []).find(q => q.file === file && q.s <= i && i <= q.e && this.span(m, q)); if (hit) return { ...w, sym: hit.sym }
-    for (const s of this.syms()) if (this.fileOf(s) === file && s.s <= i && i <= s.e && s.e > s.s) return { ...w, sym: s }
+    for (const s of this.syms()) if (this.fileOf(s) === file && s.s <= i && i <= s.e && s.e > s.s && (s.name !== 'Audit' || this.span(m, { s: s.s, e: s.e, sym: s }))) return { ...w, sym: s } // مخزن Audit ينولد من كلمة audit أو strict، والكلمة لها شرحها
     const n = this.nodeAt(m, i); if (n?.k === 'Mem') { const o = r(n.o.ty || {}), t = o.k === 'opt' ? r(o.of) : o; if (t.k === 'row') { const f = t.st.fmap?.[n.name]; if (f) return { ...w, field: f, store: t.st, node: n } } return { ...w, node: n, on: t } } if (n?.k === 'Id' && n.field) { const f = this.fieldNamed(n.name); if (f) return { ...w, field: f[1], store: f[0], node: n } }
-    for (const st of this.ck.stores) if ((st.sym?.mod || {}).file === file) for (const f of st.fields) if (f.s <= i && i <= f.s + f.name.length) return { ...w, field: f, store: st }
+    for (const st of this.ck.stores) if (!st.built && (st.sym?.mod || {}).file === file) for (const f of st.fields) if (f.s <= i && i <= f.s + f.name.length) return { ...w, field: f, store: st }
     return { ...w, node: n }
   }
   fieldNamed(n) { for (const st of this.ck.stores) if (st.fmap?.[n]) return [st, st.fmap[n]]; return null }
@@ -86,7 +87,8 @@ export class Service {
     const pk = (PROPS[prev]?.[0] || []).find(a => typeof a === 'object'); if (pk && toks.length > 1) for (const k of pk.kw) add(k, 'value')
     if (head === 'store' || head === 'shape') { if (!tail) { if (head === 'store') for (const k of ['read', 'create', 'change', 'delete']) add(k, 'keyword', '', WORD_DOC[k], `${k} \${1|everyone,nobody,when owner == me|}`); add('login by', 'keyword', '', WORD_DOC.login) } else if (['read', 'create', 'change', 'delete'].includes(first.replace(/,$/, ''))) { for (const k of ['everyone', 'nobody', 'when']) add(k, 'keyword', '', WORD_DOC[k]); names(); const st = this.storeOf(cur, src, ls); for (const f of st?.fields || []) add(f.name, 'field', this.fieldSig(f)) } else if (toks.length === 1) kinds(); else { for (const k of ['unique', 'index', 'secret']) add(k, 'keyword', '', WORD_DOC[k]); names() } return done() }
     if (head === 'audit') { const st = () => { for (const d of this.ck.stores) if (!d.built) add(d.name, 'store') }; if (!tail) { add('read when', 'keyword', '', WORD_DOC.read, 'read when ${1:me.role == admin}'); add('skip', 'keyword', '', ['Leaves a store or a field out of the log: skip Visit, Post.body', 'يترك مخزن أو حقل برا السجل: skip Visit, Post.body']); add('show', 'keyword', '', WORD_DOC.show); return done() } if (['skip', 'show'].includes(first)) { st(); return done() } }
-    if (head === 'theme' || head === 'app') { for (const k of head === 'app' ? ['languages', 'currency', 'theme', 'title', 'description', 'icon', 'url', 'image'] : [...COLORS, 'font', 'radius', 'display', 'mono']) add(k, 'keyword', '', WORD_DOC[k]); return done() }
+    if (head === 'app' && this.under(src, ls, 'strict')) { const site = { http: 'https://api.example.com', js: './chart.js' }; if (!tail) { add('everyone', 'keyword', '', ['Open to any visitor, on purpose', 'مفتوح لأي زائر، عن قصد']); for (const k of ['http', 'image', 'video', 'audio', 'embed', 'font', 'js']) add(k, 'keyword', '', k === 'js' ? ['A JavaScript file the program may use', 'ملف JavaScript مسموح'] : ['A site the program may reach: https and its name', 'موقع مسموح: https واسمه'], `${k} "\${1:${site[k] || 'https://cdn.example.com'}}"`) } else if (first === 'everyone') { try { for (const o of reach(this.ck).open.values()) add(o.text, 'keyword') } catch {} } return done() }
+    if (head === 'theme' || head === 'app') { for (const k of head === 'app' ? ['languages', 'currency', 'theme', 'title', 'description', 'icon', 'url', 'image', 'strict'] : [...COLORS, 'font', 'radius', 'display', 'mono']) add(k, 'keyword', '', WORD_DOC[k]); return done() }
     const inView = ['page', 'view', 'layout', 'film'].includes(head) && !this.inAction(src, ls)
     if (inView && !tail) { if (head === 'film') for (const k of ['size', 'fps', 'language', 'theme', 'loudness']) add(k, 'keyword', '', WORD_DOC[k] || PROP_DOC[k]); for (const t in TAGS) if (!TAGS[t].film || head === 'film') add(t, 'tag', '', TAG_DOC[t]); for (const s of cur.scope?.v.values() || []) if (s.kind === 'view') add(s.name, 'view', this.sigOf(s), this.docOf(s)); for (const k of ['let', 'var', 'if', 'else', 'for', 'match', 'on', 'every', 'slot']) add(k, 'keyword', '', WORD_DOC[k]); return done() }
     if (!tail) for (const k of ['let', 'var', 'if', 'else', 'for', 'while', 'match', 'return', 'fail', 'try', 'print', 'notice', 'go', 'add', 'delete', 'stop', 'skip', 'together', 'background', 'expect', 'as', 'pause']) add(k, 'keyword', '', WORD_DOC[k])
@@ -94,6 +96,7 @@ export class Service {
     if (/\)\s*$|\b(fn|view)\b[^)]*\b\p{L}+\s$/u.test(line) && /^(trusted |server |دالة|fn|view|عرض)/.test(tail)) kinds(); names(); for (const k of ['where', 'by', 'desc', 'limit', 'yes', 'no', 'none', 'and', 'or', 'not', 'in', 'mod', 'if', 'then', 'else', 'try', 'add']) add(k, 'keyword', '', WORD_DOC[k] || ''); return done()
   }
   inString(l) { let q = 0, d = 0; for (let k = 0; k < l.length; k++) { const c = l[k]; if (q && !d) { if (c === '\\') k++; else if (c === '"') q = 0; else if (c === '{') d = 1 } else if (q) { if (c === '}') d = 0 } else if (c === '"') q = 1 } return q ? (d ? 2 : 1) : 0 }
+  under(src, ls, word) { const b = src.slice(0, ls).split('\n'), here = /^ */.exec(src.slice(ls))[0].length; for (let k = b.length - 1; k >= 0; k--) { const l = b[k]; if (!l.trim() || l.trim().startsWith('--')) continue; const w = /^ */.exec(l)[0].length; if (w < here) return en(l.trim()) === word } return false }
   head(src, ls) { const b = src.slice(0, ls).split('\n'); for (let k = b.length - 1; k >= 0; k--) if (/^\S/.test(b[k]) && !b[k].startsWith('--')) { const t = b[k].split(/[\s(]+/).map(en); return ['trusted', 'server'].includes(t[0]) ? 'fn' : t[0] } return '' }
   // هل السطر داخل كتلة -> أو on ؟
   inAction(src, ls) { const L = src.slice(0, ls).split('\n'), ind = s => /^ */.exec(s)[0].length; let cur = ind(src.slice(ls, (src.indexOf('\n', ls) + 1 || src.length + 1) - 1)); for (let k = L.length - 2; k >= 0; k--) { if (!L[k].trim()) continue; const n = ind(L[k]); if (n >= cur) continue; cur = n; if (/->\s*$/.test(L[k]) || (/^\s*(on|عند)\s/.test(L[k]))) return true; if (!n) return false } return false }

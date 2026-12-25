@@ -74,6 +74,8 @@
 | `P056` | This address has to start with a fixed https site | The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{id}" |
 | `P057` | on … works only inside … | Write it under the element, two spaces in: canvas 600 300, then on draw pen -> |
 | `P058` | … is not in its place | It goes straight inside a table: thead before the rows, tfoot after them. |
+| `P062` | "…" does not fit here under strict | A line is one of these: everyone read Notice, signup, page /login, GET /api/health. Or a site, https and its name only: http, image, video, audio, embed or font "https://cdn.example.com". Or a file: js "./chart.js" |
+| `P063` | "…" does not fit here in audit | A line is one of these: read when me.role == admin, skip Visit, Post.body, show Staff.salary |
 | `P061` | … belongs on … | Nothing else has a use for it. Move it there, or remove it. |
 | `P060` | dash takes numbers, not "…" | The length of each piece, then the space after it: dash "4 2" |
 | `P059` | … takes its text before its styles | Write the text first: h1 "Hello" size 3rem. If its words are in elements under it, give it an empty text: h1 "" size 3rem |
@@ -179,6 +181,13 @@
 | `S023` | A GET address only reads, and this one changes something | Browsers, search engines and link previews open GET addresses on their own. Use api POST for a change. |
 | `S017` | "…" of … has its own read rule, and that rule is lost when the row is used as … | Take the row itself, or write out the fields you need, for example: …: row.… ?? "" |
 | `S016` | "…" changes data, and a page is drawn again and again | Call it from an event, for example: on start, or button "Save" -> … |
+| `S025` | Anyone can reach this without signing in: … | Close it (a rule such as: when me, or: needs me), or write it in the list under strict: everyone … |
+| `S026` | The audit log is only read, and only by people who are signed in | The app writes it by itself, and nobody can add to it, change it or delete from it. Say who may read it: read when me.role == admin |
+| `S027` | JavaScript is outside the checks of the language, and strict does not list … | Read the file, then write it under strict: js "…" |
+| `S028` | strict does not list … | If the app has to use that site, write it under strict: … "…" |
+| `S029` | Under strict a password is 12 letters or more | Write password alone, or a longer limit: password 14..100 |
+| `S030` | "…" is listed under strict, and the program has no use for it | Delete it. The list says exactly what is open, no more and no less. |
+| `S031` | This address is put together while the app runs, so strict needs to know where it may go | Write the sites under strict, and the server refuses all others: http "https://api.example.com" |
 | `S024` | A film shows the same thing every time, and this can change | "…" cannot read stores, the visitor, the network, the time or a random number. Give it the value as an input: film …(price num = 5) |
 
 ## Reach and reading

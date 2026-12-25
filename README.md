@@ -36,7 +36,7 @@ page /
 
 يحتاج [Node.js](https://nodejs.org) نسخة 24 أو أحدث، وما يحتاج أي حزمة ثانية ولا إنترنت.
 
-نزّل `hariri-0.2.0.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
+نزّل `hariri-0.3.0.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -50,7 +50,7 @@ cd my-site
 hariri dev
 ```
 
-إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.2.0.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
+إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.3.0.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
 
 ## فيديو بالكود
 
@@ -64,7 +64,11 @@ hariri film play
 
 ## تعلّمها
 
-ابدأ من [التركيب والبداية](docs/ar/start.md)، وبعده سبعة فصول قصيرة أولها [أول صفحة](docs/ar/learn/1.md). وللشكل [التصميم والحركة](docs/ar/design.md)، ولو جاي من الويب [HTML وCSS وJavaScript في حريري](docs/ar/from-html.md). وبعدها [المرجع](docs/ar/reference.md) و[كل الكلمات والأوامر](docs/ar/words.md). وثلاث عشر مشروع كامل في `examples/`، والموقع فيه Playground يشتغل داخل المتصفح.
+ابدأ من [التركيب والبداية](docs/ar/start.md)، وبعده سبعة فصول قصيرة أولها [أول صفحة](docs/ar/learn/1.md). وللشكل [التصميم والحركة](docs/ar/design.md)، ولو جاي من الويب [HTML وCSS وJavaScript في حريري](docs/ar/from-html.md). وبعدها [المرجع](docs/ar/reference.md) و[كل الكلمات والأوامر](docs/ar/words.md). و14 مشروع كامل في `examples/`، والموقع فيه Playground يشتغل داخل المتصفح.
+
+## للشركات
+
+`strict` تحت `app` يخلي المترجم يرفض أي شي مفتوح لزائر، وأي موقع برا، وأي ملف JavaScript، إلا لو انكتب باسمه. و`audit` يحفظ مين غيّر وش ومتى، والتلاعب فيه ينكشف. و`hariri strict` يكتب لك القائمة من برنامجك. التفاصيل واللي ما يقدر عليه في [المرجع](docs/ar/reference.md#23-الوضع-الصارم-وسجل-التدقيق)، والمثال في [examples/14-company](examples/14-company/main.hariri). وما فحصته للحين جهة أمنية مستقلة.
 
 ## خل وكيل الذكاء حقك يفهمها
 
@@ -96,7 +100,7 @@ hariri film play
 | [ARCHITECTURE.md](ARCHITECTURE.md) | كيف ينبني المترجم والـ runtime |
 | [skills/hariri](skills/hariri/SKILL.md) و[llms-full.txt](llms-full.txt) | اللغة مكتوبة لوكلاء الذكاء: صفحة أساسية والمراجع جنبها، أو كلها في ملف واحد |
 | `src/` | المترجم والـ runtime وسطر الأوامر وخادم اللغة، JavaScript بدون اعتماديات |
-| `examples/` | ثلاث عشر مشروع كامل |
+| `examples/` | 14 مشروع كامل |
 | `site/` | الموقع الرسمي والـ Playground، مكتوبة بحريري |
 | `bench/` | القياسات مقابل React وExpress، وتعيدها بـ `node bench/run.mjs` |
 | `tests/` | كل الاختبارات: `node tests/all.mjs` |
@@ -114,6 +118,6 @@ node bin\hariri.js dev site
 
 ## الحالة
 
-نسخة 0.2، تجربتها على ويندوز 11 مع Chrome وEdge. ما تجرّبت على macOS وLinux وFirefox وSafari. خادم واحد وقاعدة SQLite. التفاصيل في [ROADMAP.md](ROADMAP.md).
+نسخة 0.3، تجربتها على ويندوز 11 مع Chrome وEdge. ما تجرّبت على macOS وLinux وFirefox وSafari. خادم واحد وقاعدة SQLite. التفاصيل في [ROADMAP.md](ROADMAP.md).
 
 الترخيص [MIT](LICENSE). خطوط الموقع IBM Plex بترخيص [OFL](site/public/fonts/OFL.txt). واسم حريري وعنوان الصفحة الرئيسية رسم بخط ثمانية، وما يدخلون في ترخيص MIT.

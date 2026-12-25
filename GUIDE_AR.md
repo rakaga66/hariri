@@ -27,7 +27,7 @@ node --version
 
 ### ركّب حريري
 
-1. نزّل `hariri-0.2.0.zip` من [صفحة النسخ على GitHub](https://github.com/rakaga66/hariri/releases/latest) وفكّه.
+1. نزّل `hariri-0.3.0.zip` من [صفحة النسخ على GitHub](https://github.com/rakaga66/hariri/releases/latest) وفكّه.
 2. اضغط بالزر اليمين على `install.ps1` واختر Run with PowerShell. أو من الطرفية:
 
 ```powershell
@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.hariri-lang\uninstal
 
 ### المحرر
 
-الإضافة تعطيك تلوين، وإكمال، والأخطاء تحت السطر وأنت تكتب، والذهاب للتعريف، والترتيب عند الحفظ. موجودة في مجلد `editor` داخل نفس الملف المضغوط باسم `hariri-0.2.0.vsix`. بدونها يفتح المحرر ملفات `.hariri` كنص عادي.
+الإضافة تعطيك تلوين، وإكمال، والأخطاء تحت السطر وأنت تكتب، والذهاب للتعريف، والترتيب عند الحفظ. موجودة في مجلد `editor` داخل نفس الملف المضغوط باسم `hariri-0.3.0.vsix`. بدونها يفتح المحرر ملفات `.hariri` كنص عادي.
 
 لـ VS Code وAntigravity، المثبّت يركّبها معه:
 
@@ -757,7 +757,7 @@ hariri run
 
 ### وين تروح بعد كذا
 
-* [الأمثلة](examples): ثلاث عشر مشروع كامل تفتحها وتعدّل عليها.
+* [الأمثلة](examples): 14 مشروع كامل تفتحها وتعدّل عليها.
 * [المرجع](docs/ar/reference.md): كل شي في اللغة.
 * [كل الكلمات والأوامر](docs/ar/words.md).
 

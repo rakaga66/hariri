@@ -3,7 +3,7 @@
 
 The specification. A block marked `act` stands inside an action, `view` inside a page, and `wrong` does not compile on purpose.
 
-In this file: 1. A program · 2. Text of a program · 3. Variables · 4. Functions · 5. Conditions, loops, matching · 6. Kinds and shapes · 7. Nothing, and failure · 8. Data · 9. Pages · 10. Elements · 11. Events · 12. Views · 13. Style · 14. Motion · 15. Server work · 16. Languages · 17. Modules, packages and JavaScript · 18. Tests · 19. Arabic keywords · 20. Standard library · 21. What the compiler promises · 22. Films
+In this file: 1. A program · 2. Text of a program · 3. Variables · 4. Functions · 5. Conditions, loops, matching · 6. Kinds and shapes · 7. Nothing, and failure · 8. Data · 9. Pages · 10. Elements · 11. Events · 12. Views · 13. Style · 14. Motion · 15. Server work · 16. Languages · 17. Modules, packages and JavaScript · 18. Tests · 19. Arabic keywords · 20. Standard library · 21. What the compiler promises · 22. Films · 23. Strict mode and the audit log
 
 ## 1. A program
 
@@ -887,6 +887,7 @@ test "adding an item"
 | أساسي | `brand` | حبر | `ink` | ورق | `paper` |
 | سطح | `surface` | ناجح | `good` | سيئ | `bad` |
 | تحذير | `warn` | أبيض | `white` | أسود | `black` |
+| تدقيق | `audit` | أظهر | `show` | صارم | `strict` |
 
 ## 20. Standard library
 
@@ -952,3 +953,98 @@ A film is drawn frame by frame, and each frame depends only on its number. It ho
 A film cannot read stores, `me`, the network, the time or a random number (S024). `noise(a, b)` gives a number from 0 to 1 that is always the same for the same two numbers.
 
 `theme NAME` changes some colours of the main `theme`. Choose it with `theme NAME` in the film or with `--theme NAME`. The [films guide](films.md) shows all of this at work.
+
+## 23. Strict mode and the audit log
+
+```hariri
+app "Payroll"
+  strict
+    everyone page /login
+    http "https://api.bank.example"
+
+store User
+  email email unique
+  password password
+  role member | admin = member
+  salary money = 0
+  login by email
+  read when me
+  read salary when it == me or me.role == admin
+  change salary when me.role == admin and it != me
+
+audit
+  show User.salary
+  read when me.role == admin
+
+fn pay(u User) needs me.role == admin
+  let r = http.post("https://api.bank.example/pay", {to: u.email, amount: u.salary})
+  if not r.ok
+    fail "The bank refused"
+
+page /login
+  title "Sign in"
+  var email = ""
+  var password = ""
+  form
+    field email "Email"
+    field password "Password"
+    button "Sign in" primary
+    on submit
+      login(email, password)
+      go /
+
+page / needs me.role == admin else /login
+  title "Payroll"
+  for u in User
+    row between
+      field u.salary "Salary of {u.email}"
+      button "Pay" -> pay(u)
+  for a in Audit by n desc limit 20
+    text "{a.at.clock} {a.who} {a.verb} {a.store}"
+```
+
+For programs where a mistake costs a lot: salaries, contracts, patients. `strict` makes the compiler and the server refuse what is risky unless the program says it out loud, and `audit` writes down who changed what.
+
+**The list.** Under `strict` stands everything that somebody who has not signed in can reach, and every site outside your own. The list is exact: something open that is not in it is an error (S025), and a line that nothing needs is an error too (S030). So whoever reviews the program reads the list first. `hariri strict` writes it for you.
+
+| Line | Lets in |
+|---|---|
+| `everyone page /login, read Notice, signup, GET /api/health, apply` | a page, a rule of a store, making an account, an `api`, or a server function, open to any visitor |
+| `http "https://api.example.com"` | requests from your server to that site |
+| `image`, `video`, `audio`, `embed`, `font "https://cdn.example.com"` | what a page may load from that site |
+| `js "./chart.js"` | a JavaScript file. The checks of the language stop at its door, so read it yourself |
+
+A rule counts as closed only when the compiler can prove that it never holds without an account: `when me`, `when owner == me`, `when me.role == admin`. A rule such as `when public` is open to visitors, and belongs in the list. A site is `https` and its name alone. `http://localhost:4000` is accepted for `http`, for work on your own computer.
+
+**What the server does under `strict`**
+
+- Sends requests to the listed sites only. An address put together while running is checked before it is used, and so is every redirect.
+- Tells the browser the same list, in the `content-security-policy`.
+- Answers over `https` only, or to this same computer. Put it behind a proxy that serves `https` and sets `x-forwarded-proto` itself, and start with `TRUST_PROXY=1`.
+- Ends a sign-in after 12 hours instead of 30 days, and takes new passwords of 12 letters or more. An older, shorter password still signs in.
+- Slows down guesses at one account from many addresses: 10 in 10 minutes. Somebody who signed in from the same address before is not held up. The server remembers those addresses until it restarts.
+- Opens an uploaded file only with the proof that comes with its row, so only for a person who may read that row. The proof is made for that person and lasts a day or two. A file whose row you can no longer read may therefore still open until the next day, if you kept its address. Only people who signed in may upload. Files in `public/` are open to all, as always.
+- Refuses `csp`, looser `limits`, and headers that touch any of this in `hariri.json`.
+
+`strict` does not judge what your own rules mean. `read when me` lets every employee read, and a `trusted fn` goes around the rules, so `hariri strict` names them for you to read.
+
+**The audit log.** `audit` keeps one entry for every row that is created, changed or deleted, and for every sign-in, failed sign-in and sign-out: `n at who person ip via verb store row changes`. `via` is the function, page or `api` it came from. Each of the `changes` is `{field, before, after, hidden}`. The entry is saved together with the change, or neither is. Under `strict` it is always there, and the word itself is needed only for the lines below it:
+
+| Line | Meaning |
+|---|---|
+| `read when me.role == admin` | who may read `Audit` in a page. Without it, nobody |
+| `skip Visit, Post.body` | leaves a store or a field out |
+| `show User.salary` | writes the values of a field that has a read rule of its own. Otherwise the log says that it changed, not to what. Values of `password` and `secret` fields are never written |
+
+No code can write to `Audit`, not even a `trusted fn` (S026). Each entry is sealed with the key in `HARIRI_AUDIT_KEY` and tied to the one before it, and the published app does not start without the key (32 letters or more). `hariri dev` makes a key of its own.
+
+```
+hariri audit                       who changed what, and when
+hariri audit check                 was the log or the data changed behind the app?
+hariri audit check --seal 1204:3fa9…    and is it still the log of that day?
+hariri audit accept --why "…"      keep rows that were put right by hand. The log says so
+```
+
+`check` goes through the whole log and compares it with the rows as they are now, so it also finds a salary that somebody changed in the database file. The app prints the newest seal when it starts and every hour. Keep those lines on another machine: with one of them, `check --seal` finds out that somebody cut the end of the log or put back an old copy.
+
+What it cannot do: somebody who has both the database and the key can write a false log, so keep the key away from the database. Reading is not written down. What happened while `audit` was off is not in the log, and `check` says that the rows differ. On our computer an entry took about 0.1 ms more for each write.

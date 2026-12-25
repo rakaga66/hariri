@@ -39,6 +39,22 @@
      }
     },
     {
+     "match": "^\\s+((?<![\\p{L}\\p{N}_.])(?:strict|صارم)(?![\\p{L}\\p{N}_]))\\s*$",
+     "captures": {
+      "1": {
+       "name": "keyword.declaration.hariri"
+      }
+     }
+    },
+    {
+     "match": "^\\s+(http|js|embed|font)(?=\\s+\")",
+     "captures": {
+      "1": {
+       "name": "keyword.other.hariri"
+      }
+     }
+    },
+    {
      "match": "^((?<![\\p{L}\\p{N}_.])(?:واجهة|page|صفحة|api)(?![\\p{L}\\p{N}_]))\\s+((?:GET|POST|PUT|PATCH|DELETE)\\s+)?(/[^\\s(]*)",
      "captures": {
       "1": {
@@ -187,7 +203,7 @@
     },
     {
      "name": "keyword.declaration.hariri",
-     "match": "(?<![\\p{L}\\p{N}_.])(?:trusted|client|layout|motion|secret|server|اختبار|استخدم|موثوقة|shape|store|theme|تطبيق|تعبئة|متصفح|متغير|واجهة|film|kind|look|page|seed|test|view|إطار|ثابت|حركة|خادم|دالة|صفحة|فيلم|مخزن|مظهر|مكون|هوية|api|app|let|use|var|شكل|نوع|fn|سر)(?![\\p{L}\\p{N}_])"
+     "match": "(?<![\\p{L}\\p{N}_.])(?:trusted|client|layout|motion|secret|server|اختبار|استخدم|موثوقة|audit|shape|store|theme|تدقيق|تطبيق|تعبئة|متصفح|متغير|واجهة|film|kind|look|page|seed|test|view|إطار|ثابت|حركة|خادم|دالة|صفحة|فيلم|مخزن|مظهر|مكون|هوية|api|app|let|use|var|شكل|نوع|fn|سر)(?![\\p{L}\\p{N}_])"
     },
     {
      "name": "keyword.other.hariri",

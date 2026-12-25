@@ -37,7 +37,9 @@ export function reach(ck) {
 export function strict(ck) {
   const L = ck.strict.items, at = ck.app.mod.diag, { open, sites, js } = reach(ck), say = (d, n, code, x) => d.err([n.s, n.e], code, x), seen = new Set(), used = new Set()
   for (const i of L) { const k = i.kind + ' ' + i.key; if (seen.has(k)) say(at, i, 'N002', { what: i.text }); seen.add(k) }
-  for (const [k, o] of open) if (!seen.has('everyone ' + k)) say(o.diag, o, 'S025', { what: o.text })
+  // قاعدة وحدة تفتح أكثر من شي (read, create everyone): رسالة وحدة فيها كلها
+  const miss = new Map(); for (const [k, o] of open) if (!seen.has('everyone ' + k)) { const at = o.diag.file + ':' + o.s, m = miss.get(at); m ? m.what += ', ' + o.text : miss.set(at, { ...o, what: o.text }) }
+  for (const o of miss.values()) say(o.diag, o, 'S025', { what: o.what })
   const file = i => ck.opts.host?.resolve?.(i.key, ck.app.mod.file, true) ?? null, files = new Map(L.filter(i => i.kind === 'js').map(i => [file(i) ?? i.key, i])); for (const [f, o] of js) if (!files.has(f)) say(o.diag, o, 'S027', { what: o.text })
   for (const q of sites) { if (q.at === null) { if (L.some(i => i.kind === q.kind)) for (const i of L) { if (i.kind === q.kind) used.add(i) } else if (q.kind === 'http') say(q.diag, q, 'S031', {}); continue } const i = L.find(i => i.kind === q.kind && i.key === q.at); if (i) used.add(i); else say(q.diag, q, 'S028', { kind: q.kind, at: q.at }) }
   for (const i of L) if (i.kind === 'everyone' ? !open.has(i.key) : i.kind === 'js' ? !js.has(file(i) ?? i.key) : !used.has(i)) say(at, i, 'S030', { what: i.text })
