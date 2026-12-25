@@ -1,0 +1,54 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التفاعل · حريري</title><meta name="description" content="الصفحة تتفاعل لما يكون فيها شي يتغير. الشي اللي يتغير اسمه var."><meta property="og:description" content="الصفحة تتفاعل لما يكون فيها شي يتغير. الشي اللي يتغير اسمه var."><meta property="og:title" content="التفاعل · حريري"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/learn/3"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/3"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/3"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="حريري، الصفحة الرئيسية" href="/hariri/"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">حريري</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/learn">تعلّم</a><a class="c" href="/hariri/reference">المرجع</a><a class="c" href="/hariri/examples">الأمثلة</a><a class="c" href="/hariri/compare">المقارنة</a><a class="c" href="/hariri/play">جرّب</a><a class="g" href="/hariri/en/learn/3">English</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/learn">كل الفصول</a><p class="k">الفصل 3 من 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="في هذي الصفحة"><div class="_c j"><!--[--><a class="g" href="#عداد">عدّاد</a><a class="g" href="#خانات">خانات</a><a class="g" href="#التكرار-والقوائم">التكرار والقوائم</a><a class="g" href="#حركة-بسيطة">حركة بسيطة</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">التفاعل</h1><details class="c4"><summary>في هذي الصفحة</summary><div class="_c d4"><!--[--><a class="c" href="#عداد">عدّاد</a><a class="c" href="#خانات">خانات</a><a class="c" href="#التكرار-والقوائم">التكرار والقوائم</a><a class="c" href="#حركة-بسيطة">حركة بسيطة</a><!--]--></div></details><div class="_md"><p>الصفحة تتفاعل لما يكون فيها شي يتغير. الشي اللي يتغير اسمه <code dir="ltr">var</code>.</p>
+<h2 id="عداد">عدّاد</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">page</i> /
+  title <i class="_hs">&quot;العدّاد&quot;</i>
+  <i class="_hk">var</i> cups = <i class="_hn">1</i>
+  <i class="_hk">let</i> price = cups * <i class="_hn">12</i>
+  h1 <i class="_hs">&quot;{cups} فنجال&quot;</i>
+  row
+    button <i class="_hs">&quot;أنقص&quot;</i> disabled <i class="_hk">if</i> cups == <i class="_hn">1</i> -&gt; cups -= <i class="_hn">1</i>
+    button <i class="_hs">&quot;زد&quot;</i> primary -&gt; cups += <i class="_hn">1</i>
+  text <i class="_hs">&quot;المجموع {price} ريال&quot;</i></code></pre>
+<ul><li><code dir="ltr">var cups = 1</code> قيمة تتغير، وتبدأ من 1.</li><li><code dir="ltr">let price = cups * 12</code> قيمة محسوبة. كل ما تغيرت <code dir="ltr">cups</code> تغيرت لحالها.</li><li><code dir="ltr">-&gt;</code> معناها «لما ينضغط سوّ كذا».</li><li>الأقواس <code dir="ltr">{ }</code> داخل النص تحط القيمة مكانها.</li></ul>
+<p>ما تكتب كود يحدّث الشاشة. تغيّر القيمة، والشاشة تتبعها.</p>
+<h2 id="خانات">خانات</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">page</i> /
+  title <i class="_hs">&quot;الطلب&quot;</i>
+  <i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> size = <i class="_hs">&quot;وسط&quot;</i>
+  <i class="_hk">var</i> sugar = <i class="_hk">no</i>
+  field name <i class="_hs">&quot;اسمك&quot;</i>
+  pick size <i class="_hs">&quot;الحجم&quot;</i> <i class="_hk">from</i> [<i class="_hs">&quot;صغير&quot;</i>, <i class="_hs">&quot;وسط&quot;</i>, <i class="_hs">&quot;كبير&quot;</i>]
+  check sugar <i class="_hs">&quot;مع سكر&quot;</i>
+  <i class="_hk">if</i> name.trim.empty
+    text <i class="_hs">&quot;اكتب اسمك عشان نناديك.&quot;</i> muted
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;{name}، {size}{if sugar then &quot; مع سكر&quot; else &quot;&quot;}&quot;</i></code></pre>
+<p>الخانة مربوطة بالمتغير: تكتب فيها فيتغير، ويتغير فتتحدث. والنص الثاني بعد المتغير هو اسم الخانة، ويقراه قارئ الشاشة للي ما يشوف. لو نسيته المترجم يذكرك.</p>
+<h2 id="التكرار-والقوائم">التكرار والقوائم</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> cart list text = [] <i class="_hk">saved</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;السلة&quot;</i>
+  <i class="_hk">var</i> item = <i class="_hs">&quot;&quot;</i>
+  form
+    field item <i class="_hs">&quot;صنف&quot;</i>
+    button <i class="_hs">&quot;أضف&quot;</i> primary
+    <i class="_hk">on</i> submit
+      cart.<i class="_hk">add</i>(item)
+      item = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">for</i> c, i <i class="_hk">in</i> cart
+    row between
+      text <i class="_hs">&quot;{i + 1}. {c}&quot;</i>
+      button <i class="_hs">&quot;شيله&quot;</i> quiet -&gt; cart.removeat(i)
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;السلة فاضية&quot;</i> muted</code></pre>
+<p>المتغير اللي فوق الصفحات تشترك فيه كل الصفحات. و<code dir="ltr">saved</code> تخليه محفوظ في متصفح الزائر حتى لو سكّر الصفحة. و<code dir="ltr">else</code> بعد <code dir="ltr">for</code> تطلع لما تكون القائمة فاضية.</p>
+<h2 id="حركة-بسيطة">حركة بسيطة</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> open = <i class="_hk">no</i>
+button <i class="_hs">&quot;التفاصيل&quot;</i> -&gt; open = <i class="_hk">not</i> open
+<i class="_hk">if</i> open
+  card enter rise exit fade
+    text <i class="_hs">&quot;نحمّص 5 كيلو كل صباح.&quot;</i></code></pre>
+<p><code dir="ltr">enter</code> حركة الظهور، و<code dir="ltr">exit</code> حركة الاختفاء. واللي طالب من جهازه يقلل الحركة ما تطلع له.</p>
+<blockquote>جرّب: خلّ زر «أنقص» في العدّاد يطلع رسالة <code dir="ltr">notice &quot;أقل شي فنجال&quot;</code> بدل ما يتعطل.</blockquote></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/learn/2">الفصل اللي قبله</a><!--[--><a href="/hariri/learn/4">الفصل 4: البيانات</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">حريري 0.1، مفتوحة بترخيص MIT</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/philosophy">الفكرة وراها</a><a class="c" href="/hariri/start">البداية والتركيب</a><a class="c" href="/hariri/download">التنزيل</a></div><div class="_c j"><a class="c" href="/hariri/recipes">وصفات قصيرة</a><a class="c" href="/hariri/films">الأفلام</a><a class="c" href="/hariri/api">كل الكلمات والأوامر</a><a class="c" href="/hariri/errors">كل رسائل الخطأ</a><a class="c" href="/hariri/roadmap">خارطة الطريق</a></div></div></div></footer><!--]--></div></body></html>

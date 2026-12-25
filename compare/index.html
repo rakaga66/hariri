@@ -1,0 +1,311 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المقارنة بالأرقام · حريري</title><meta name="description" content="نفس التطبيق مكتوب بحريري وبـ React وExpress، مقاسين على نفس الجهاز. اللي كسبناه واللي خسرناه."><meta property="og:description" content="نفس التطبيق مكتوب بحريري وبـ React وExpress، مقاسين على نفس الجهاز. اللي كسبناه واللي خسرناه."><meta property="og:title" content="المقارنة بالأرقام · حريري"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/compare"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/compare"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/compare"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="حريري، الصفحة الرئيسية" href="/hariri/"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">حريري</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/learn">تعلّم</a><a class="c" href="/hariri/reference">المرجع</a><a class="c" href="/hariri/examples">الأمثلة</a><a class="c" aria-current="page" href="/hariri/compare">المقارنة</a><a class="c" href="/hariri/play">جرّب</a><a class="g" href="/hariri/en/compare">English</a></div></nav></div></header><!--[--><div class="_w"><main class="_c _m a2"><div class="_c i1"><h1 class="j1">المقارنة بالأرقام</h1><p class="d1">كتبنا تطبيق المهام نفسه مرتين: صفحة، وقاعدة بيانات SQLite، وتحديث مباشر بين النوافذ. مرة بحريري، ومرة بـ React وExpress وesbuild. الرقم العريض هو الأفضل، ولو الفرق أقل من 10% ما فيه رقم عريض.</p><p class="b2">انقاس يوم 2026-12-24 على Intel(R) Core(TM) i5-14400F وNode v24.21.0. كود التطبيقين وأداة القياس في مجلد bench، وتقدر تعيده بنفسك. هذا تطبيق واحد صغير، فلا تعمم أرقامه على كل مشروع.</p></div><div class="_c r1"><h2 class="q1">وش تكتب ووش ينزل للزائر</h2><div class="_c f4"><table aria-label="الحجم"><tbody><tr><th class="g4">الحجم</th><th class="e4">Hariri</th><th class="e4">React</th></tr><tr><th class="h4">سطور الكود</th><td class="i4" style="--v3:700">35</td><td class="j4" style="--v4:400">252</td></tr><tr><th class="h4">عدد الملفات</th><td class="i4" style="--v3:700">1</td><td class="j4" style="--v4:400">4</td></tr><tr><th class="h4">JavaScript بعد الضغط</th><td class="i4" style="--v3:700">⁦10.4 KB⁩</td><td class="j4" style="--v4:400">⁦58.7 KB⁩</td></tr><tr><th class="h4">CSS بعد الضغط</th><td class="i4" style="--v3:400">⁦1.6 KB⁩</td><td class="j4" style="--v4:700">⁦476 B⁩</td></tr><tr><th class="h4">حزم من الإنترنت</th><td class="i4" style="--v3:700">0</td><td class="j4" style="--v4:400">70</td></tr><tr><th class="h4">مساحة الأدوات على القرص</th><td class="i4" style="--v3:700">⁦830.1 KB⁩</td><td class="j4" style="--v4:400">⁦21.4 MB⁩</td></tr></tbody></table></div><p class="k">ملف CSS عندنا أكبر، لأن حريري ترسل معه شكل جاهز للأزرار والخانات والوضع الداكن. نسخة React شكلها أبسط.</p></div><div class="_c r1"><h2 class="q1">جوال بطيء</h2><div class="_c f4"><table aria-label="شبكة 1.6 ميقابت ومعالج أبطأ 4 مرات"><tbody><tr><th class="g4">شبكة 1.6 ميقابت ومعالج أبطأ 4 مرات</th><th class="e4">Hariri</th><th class="e4">React</th></tr><tr><th class="h4">أول شي يظهر</th><td class="i4" style="--v3:700">⁦528 ms⁩</td><td class="j4" style="--v4:400">⁦876 ms⁩</td></tr><tr><th class="h4">القائمة ظاهرة وتستجيب</th><td class="i4" style="--v3:700">⁦562 ms⁩</td><td class="j4" style="--v4:400">⁦1134 ms⁩</td></tr><tr><th class="h4">كل اللي نزل</th><td class="i4" style="--v3:700">⁦15.4 KB⁩</td><td class="j4" style="--v4:400">⁦69.3 KB⁩</td></tr></tbody></table></div><p class="k">ملفات النسختين تنرسل مضغوطة بـ brotli. Express ما يضغط من نفسه، فأضفنا له ملف compress.js عشان تكون المقارنة عادلة، وما حسبناه في سطور كوده. الباقي من الفرق أغلبه إن حريري ترسل الصفحة جاهزة من الخادم. تقدر تسوي نفس الشي بـ React مع أدوات مثل Next.js، وما قسناه.</p></div><div class="_c r1"><h2 class="q1">جدول فيه 1000 صف</h2><div class="_c f4"><table aria-label="وقت المتصفح"><tbody><tr><th class="g4">وقت المتصفح</th><th class="e4">Hariri</th><th class="e4">React</th></tr><tr><th class="h4">إنشاء الصفوف</th><td class="i4" style="--v3:400">⁦33 ms⁩</td><td class="j4" style="--v4:700">⁦29.2 ms⁩</td></tr><tr><th class="h4">تبديلها كلها</th><td class="i4" style="--v3:400">⁦37.9 ms⁩</td><td class="j4" style="--v4:400">⁦34.7 ms⁩</td></tr><tr><th class="h4">تعديل واحد من كل عشرة</th><td class="i4" style="--v3:400">⁦12.7 ms⁩</td><td class="j4" style="--v4:400">⁦13.5 ms⁩</td></tr><tr><th class="h4">تبديل مكان صفين</th><td class="i4" style="--v3:700">⁦3.4 ms⁩</td><td class="j4" style="--v4:400">⁦31.1 ms⁩</td></tr><tr><th class="h4">حذف صف</th><td class="i4" style="--v3:400">⁦3.1 ms⁩</td><td class="j4" style="--v4:400">⁦3.2 ms⁩</td></tr><tr><th class="h4">تفريغ الجدول</th><td class="i4" style="--v3:700">⁦3.5 ms⁩</td><td class="j4" style="--v4:400">⁦4.8 ms⁩</td></tr><tr><th class="h4">الذاكرة المستخدمة</th><td class="i4" style="--v3:700">⁦2.4 MB⁩</td><td class="j4" style="--v4:400">⁦3.4 MB⁩</td></tr></tbody></table></div><p class="k">React أسرع في إنشاء جدول كبير من الصفر. حريري أسرع بكثير في تبديل مكان صفين. التعديل والحذف متقاربين.</p></div><div class="_c r1"><h2 class="q1">الخادم</h2><div class="_c f4"><table aria-label="32 اتصال في نفس الوقت"><tbody><tr><th class="g4">32 اتصال في نفس الوقت</th><th class="e4">Hariri</th><th class="e4">React</th></tr><tr><th class="h4">طلبات API في الثانية</th><td class="i4" style="--v3:700">4884</td><td class="j4" style="--v4:400">3612</td></tr><tr><th class="h4">زمن الطلب المتوسط</th><td class="i4" style="--v3:700">⁦6.02 ms⁩</td><td class="j4" style="--v4:400">⁦7.97 ms⁩</td></tr><tr><th class="h4">أبطأ 1% من الطلبات</th><td class="i4" style="--v3:700">⁦11.25 ms⁩</td><td class="j4" style="--v4:400">⁦16.02 ms⁩</td></tr><tr><th class="h4">الذاكرة وهو فاضي</th><td class="i4" style="--v3:400">⁦69.6 MB⁩</td><td class="j4" style="--v4:400">⁦69 MB⁩</td></tr><tr><th class="h4">الذاكرة تحت الضغط</th><td class="i4" style="--v3:400">⁦223.5 MB⁩</td><td class="j4" style="--v4:700">⁦195.5 MB⁩</td></tr><tr><th class="h4">بناء المشروع</th><td class="i4" style="--v3:400">⁦230.7 ms⁩</td><td class="j4" style="--v4:700">⁦202.9 ms⁩</td></tr></tbody></table></div><p class="k">أرقام الخادم متقاربة، وتتغير من تشغيل لتشغيل: بين 4012 و5075 لحريري، وبين 3390 و4117 لـ Express. لا تبني قرارك عليها.</p></div><div class="_c r1"><h2 class="q1">الكودين</h2><p>نسخة حريري كاملة:</p><div class="_md"><pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;Tasks&quot;</i>
+
+<i class="_hk">theme</i>
+  brand <i class="_hn">#2456c9</i> dark <i class="_hn">#8fb0ff</i>
+
+<i class="_hk">store</i> <i class="_ht">Task</i>
+  title text <i class="_hn">1..80</i>
+  done flag = <i class="_hk">no</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i>, <i class="_hk">change</i>, <i class="_hk">delete</i> <i class="_hk">everyone</i>
+
+<i class="_hk">api</i> <i class="_ht">GET</i> /<i class="_hk">api</i>/tasks
+  <i class="_hk">return</i> <i class="_ht">Task</i> <i class="_hk">by</i> at <i class="_hk">desc</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Tasks&quot;</i>
+  <i class="_hk">var</i> draft = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> shown = <i class="_hs">&quot;All&quot;</i>
+  <i class="_hk">let</i> tasks = <i class="_ht">Task</i> <i class="_hk">by</i> at <i class="_hk">desc</i>
+  <i class="_hk">let</i> left = tasks <i class="_hk">where</i> <i class="_hk">not</i> done
+  <i class="_hk">let</i> list = <i class="_hk">match</i> shown
+    <i class="_hs">&quot;Open&quot;</i> =&gt; left
+    <i class="_hs">&quot;Done&quot;</i> =&gt; tasks <i class="_hk">where</i> done
+    _ =&gt; tasks
+
+  h1 <i class="_hs">&quot;{left.count} left of {tasks.count}&quot;</i>
+  form
+    row items end tight
+      field draft <i class="_hs">&quot;New task&quot;</i> grow
+      button <i class="_hs">&quot;Add&quot;</i> primary
+    <i class="_hk">on</i> submit
+      <i class="_hk">add</i> <i class="_ht">Task</i> {title: draft}
+      draft = <i class="_hs">&quot;&quot;</i>
+  pick shown <i class="_hs">&quot;Show&quot;</i> <i class="_hk">from</i> [<i class="_hs">&quot;All&quot;</i>, <i class="_hs">&quot;Open&quot;</i>, <i class="_hs">&quot;Done&quot;</i>]
+  <i class="_hk">for</i> t <i class="_hk">in</i> list
+    row between
+      check t.done t.title strike <i class="_hk">if</i> t.done
+      button <i class="_hs">&quot;Delete&quot;</i> quiet little spoken <i class="_hs">&quot;Delete {t.title}&quot;</i> -&gt; <i class="_hk">delete</i> t
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;Nothing here&quot;</i> muted
+</code></pre></div><p>ونسخة React وExpress. افتح أي ملف:</p><details><summary>server.js</summary><div class="_md"><pre dir="ltr"><code class="lang-js">import express from &quot;express&quot;;
+import { randomUUID } from &quot;node:crypto&quot;;
+import { DatabaseSync } from &quot;node:sqlite&quot;;
+import { compressed } from &quot;./compress.js&quot;;
+
+const db = new DatabaseSync(process.env.DB || &quot;tasks.db&quot;);
+db.exec(&quot;PRAGMA journal_mode = WAL&quot;);
+db.exec(`CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 80),
+  done INTEGER NOT NULL DEFAULT 0,
+  at INTEGER NOT NULL
+)`);
+const all = db.prepare(&quot;SELECT * FROM tasks ORDER BY at DESC&quot;);
+const insert = db.prepare(&quot;INSERT INTO tasks (id, title, done, at) VALUES (?, ?, 0, ?)&quot;);
+const update = db.prepare(&quot;UPDATE tasks SET done = ? WHERE id = ?&quot;);
+const remove = db.prepare(&quot;DELETE FROM tasks WHERE id = ?&quot;);
+const list = () =&gt; all.all().map((t) =&gt; ({ ...t, done: !!t.done }));
+
+const clients = new Set();
+function broadcast() {
+  const message = `data: ${JSON.stringify(list())}\n\n`;
+  for (const res of clients) res.write(message);
+}
+
+const app = express();
+app.use(express.json());
+app.use(compressed(&quot;dist&quot;));
+app.use(express.static(&quot;dist&quot;));
+
+app.get(&quot;/api/tasks&quot;, (req, res) =&gt; res.json(list()));
+
+app.get(&quot;/api/live&quot;, (req, res) =&gt; {
+  res.set({ &quot;Content-Type&quot;: &quot;text/event-stream&quot;, &quot;Cache-Control&quot;: &quot;no-cache&quot; });
+  res.flushHeaders();
+  clients.add(res);
+  req.on(&quot;close&quot;, () =&gt; clients.delete(res));
+});
+
+app.post(&quot;/api/tasks&quot;, (req, res) =&gt; {
+  const title = req.body?.title;
+  if (typeof title !== &quot;string&quot; || title.length &lt; 1 || title.length &gt; 80) {
+    return res.status(400).json({ error: &quot;Title must be 1 to 80 characters&quot; });
+  }
+  insert.run(randomUUID(), title, Date.now());
+  broadcast();
+  res.status(201).end();
+});
+
+app.patch(&quot;/api/tasks/:id&quot;, (req, res) =&gt; {
+  if (typeof req.body?.done !== &quot;boolean&quot;) {
+    return res.status(400).json({ error: &quot;done must be true or false&quot; });
+  }
+  const { changes } = update.run(req.body.done ? 1 : 0, req.params.id);
+  if (!changes) return res.status(404).json({ error: &quot;No such task&quot; });
+  broadcast();
+  res.status(204).end();
+});
+
+app.delete(&quot;/api/tasks/:id&quot;, (req, res) =&gt; {
+  remove.run(req.params.id);
+  broadcast();
+  res.status(204).end();
+});
+
+app.listen(process.env.PORT || 3000);
+</code></pre></div></details><details><summary>App.jsx</summary><div class="_md"><pre dir="ltr"><code class="lang-jsx">import { useEffect, useState } from &quot;react&quot;;
+import { createRoot } from &quot;react-dom/client&quot;;
+
+async function request(path, method, body) {
+  const res = await fetch(path, {
+    method,
+    headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },
+    body: body &amp;&amp; JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error((await res.json()).error);
+}
+
+function App() {
+  const [tasks, setTasks] = useState(null);
+  const [draft, setDraft] = useState(&quot;&quot;);
+  const [shown, setShown] = useState(&quot;All&quot;);
+  const [error, setError] = useState(&quot;&quot;);
+
+  useEffect(() =&gt; {
+    fetch(&quot;/api/tasks&quot;)
+      .then((res) =&gt; res.json())
+      .then(setTasks)
+      .catch((e) =&gt; setError(e.message));
+    const live = new EventSource(&quot;/api/live&quot;);
+    live.onmessage = (e) =&gt; setTasks(JSON.parse(e.data));
+    return () =&gt; live.close();
+  }, []);
+
+  async function run(work) {
+    try {
+      setError(&quot;&quot;);
+      await work();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    run(async () =&gt; {
+      await request(&quot;/api/tasks&quot;, &quot;POST&quot;, { title: draft });
+      setDraft(&quot;&quot;);
+    });
+  }
+
+  if (!tasks) return &lt;main&gt;{error || &quot;Loading&quot;}&lt;/main&gt;;
+  const left = tasks.filter((t) =&gt; !t.done);
+  const list =
+    shown === &quot;Open&quot; ? left : shown === &quot;Done&quot; ? tasks.filter((t) =&gt; t.done) : tasks;
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;
+        {left.length} left of {tasks.length}
+      &lt;/h1&gt;
+      &lt;form onSubmit={submit}&gt;
+        &lt;label&gt;
+          New task
+          &lt;input
+            value={draft}
+            onChange={(e) =&gt; setDraft(e.target.value)}
+            required
+            maxLength={80}
+          /&gt;
+        &lt;/label&gt;
+        &lt;button className=&quot;primary&quot;&gt;Add&lt;/button&gt;
+      &lt;/form&gt;
+      &lt;fieldset&gt;
+        &lt;legend&gt;Show&lt;/legend&gt;
+        {[&quot;All&quot;, &quot;Open&quot;, &quot;Done&quot;].map((name) =&gt; (
+          &lt;label key={name}&gt;
+            &lt;input
+              type=&quot;radio&quot;
+              name=&quot;shown&quot;
+              checked={shown === name}
+              onChange={() =&gt; setShown(name)}
+            /&gt;
+            &lt;span&gt;{name}&lt;/span&gt;
+          &lt;/label&gt;
+        ))}
+      &lt;/fieldset&gt;
+      {error &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{error}&lt;/p&gt;}
+      {list.length === 0 &amp;&amp; &lt;p className=&quot;muted&quot;&gt;Nothing here&lt;/p&gt;}
+      {list.map((t) =&gt; (
+        &lt;div className=&quot;row&quot; key={t.id}&gt;
+          &lt;label className={t.done ? &quot;done&quot; : &quot;&quot;}&gt;
+            &lt;input
+              type=&quot;checkbox&quot;
+              checked={t.done}
+              onChange={(e) =&gt;
+                run(() =&gt; request(`/api/tasks/${t.id}`, &quot;PATCH&quot;, { done: e.target.checked }))
+              }
+            /&gt;
+            {t.title}
+          &lt;/label&gt;
+          &lt;button
+            aria-label={`Delete ${t.title}`}
+            onClick={() =&gt; run(() =&gt; request(`/api/tasks/${t.id}`, &quot;DELETE&quot;))}
+          &gt;
+            Delete
+          &lt;/button&gt;
+        &lt;/div&gt;
+      ))}
+    &lt;/main&gt;
+  );
+}
+
+createRoot(document.getElementById(&quot;root&quot;)).render(&lt;App /&gt;);
+</code></pre></div></details><details><summary>style.css</summary><div class="_md"><pre dir="ltr"><code class="lang-css">:root {
+  color-scheme: light dark;
+  --brand: light-dark(#2456c9, #8fb0ff);
+  --ink: light-dark(#1b1f1d, #e9eeeb);
+  --paper: light-dark(#ffffff, #121614);
+  --muted: light-dark(#5b6661, #9aa6a0);
+  --line: light-dark(#dbe1de, #2e3733);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 1rem/1.6 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+main {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+form,
+.row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.row {
+  justify-content: space-between;
+  align-items: center;
+}
+
+form label {
+  flex: 1;
+  font-weight: 600;
+}
+
+form input {
+  width: 100%;
+  font: inherit;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--brand);
+  color: var(--paper);
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 1rem;
+}
+
+.done {
+  text-decoration: line-through;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+[role=&quot;alert&quot;] {
+  color: light-dark(#b3261e, #ff9a92);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+</code></pre></div></details><small class="k">النسخ: React 19.3.1، وExpress 5.3.0، وesbuild 0.28.2. ما قسنا Vue ولا Svelte ولا Next.js، فما نقول عنها شي.</small></div></main></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">حريري 0.1، مفتوحة بترخيص MIT</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/philosophy">الفكرة وراها</a><a class="c" href="/hariri/start">البداية والتركيب</a><a class="c" href="/hariri/download">التنزيل</a></div><div class="_c j"><a class="c" href="/hariri/recipes">وصفات قصيرة</a><a class="c" href="/hariri/films">الأفلام</a><a class="c" href="/hariri/api">كل الكلمات والأوامر</a><a class="c" href="/hariri/errors">كل رسائل الخطأ</a><a class="c" href="/hariri/roadmap">خارطة الطريق</a></div></div></div></footer><!--]--></div></body></html>

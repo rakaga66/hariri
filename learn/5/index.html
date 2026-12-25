@@ -1,0 +1,108 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الحسابات والصلاحيات · حريري</title><meta name="description" content="تضيف تسجيل ودخول، وتكتب مين يشوف كل سجل ومين يعدله جنب البيانات نفسها."><meta property="og:description" content="تضيف تسجيل ودخول، وتكتب مين يشوف كل سجل ومين يعدله جنب البيانات نفسها."><meta property="og:title" content="الحسابات والصلاحيات · حريري"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/learn/5"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/5"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/5"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="حريري، الصفحة الرئيسية" href="/hariri/"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">حريري</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/learn">تعلّم</a><a class="c" href="/hariri/reference">المرجع</a><a class="c" href="/hariri/examples">الأمثلة</a><a class="c" href="/hariri/compare">المقارنة</a><a class="c" href="/hariri/play">جرّب</a><a class="g" href="/hariri/en/learn/5">English</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/learn">كل الفصول</a><p class="k">الفصل 5 من 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="في هذي الصفحة"><div class="_c j"><!--[--><a class="g" href="#التسجيل-والدخول">التسجيل والدخول</a><a class="g" href="#القاعدة-هي-الحماية">القاعدة هي الحماية</a><a class="g" href="#صفحات-لناس-معينين">صفحات لناس معينين</a><a class="g" href="#لما-تحتاج-أكثر-من-قاعدة">لما تحتاج أكثر من قاعدة</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">الحسابات والصلاحيات</h1><details class="c4"><summary>في هذي الصفحة</summary><div class="_c d4"><!--[--><a class="c" href="#التسجيل-والدخول">التسجيل والدخول</a><a class="c" href="#القاعدة-هي-الحماية">القاعدة هي الحماية</a><a class="c" href="#صفحات-لناس-معينين">صفحات لناس معينين</a><a class="c" href="#لما-تحتاج-أكثر-من-قاعدة">لما تحتاج أكثر من قاعدة</a><!--]--></div></details><div class="_md"><p>تضيف تسجيل ودخول، وتكتب مين يشوف كل سجل ومين يعدله جنب البيانات نفسها.</p>
+<h2 id="التسجيل-والدخول">التسجيل والدخول</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;مذكراتي&quot;</i>
+  <i class="_hk">languages</i> ar
+
+<i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  name text <i class="_hn">2..40</i>
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i>
+
+<i class="_hk">store</i> <i class="_ht">Diary</i>
+  body text <i class="_hn">1..2000</i>
+  owner <i class="_ht">User</i> = <i class="_hk">me</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i> <i class="_hk">when</i> owner == <i class="_hk">me</i>
+  <i class="_hk">create</i> <i class="_hk">when</i> <i class="_hk">me</i>
+  <i class="_hk">delete</i> <i class="_hk">when</i> owner == <i class="_hk">me</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;مذكراتي&quot;</i>
+  <i class="_hk">if</i> <i class="_hk">me</i>
+    <i class="_ht">Mine</i>()
+  <i class="_hk">else</i>
+    <i class="_ht">Door</i>()
+
+<i class="_hk">view</i> <i class="_ht">Door</i>()
+  <i class="_hk">var</i> email = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> password = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> fresh = <i class="_hk">no</i>
+  h1 (<i class="_hk">if</i> fresh <i class="_hk">then</i> <i class="_hs">&quot;حساب جديد&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;ادخل&quot;</i>)
+  form
+    field email <i class="_hs">&quot;البريد&quot;</i> name <i class="_hs">&quot;email&quot;</i>
+    field password <i class="_hs">&quot;كلمة السر&quot;</i> name <i class="_hs">&quot;password&quot;</i>
+    <i class="_hk">if</i> fresh
+      field name <i class="_hs">&quot;اسمك&quot;</i>
+    button (<i class="_hk">if</i> fresh <i class="_hk">then</i> <i class="_hs">&quot;سجّل&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;ادخل&quot;</i>) primary
+    <i class="_hk">on</i> submit
+      <i class="_hk">if</i> fresh
+        signup({email: email, password: password, name: name})
+      <i class="_hk">else</i>
+        <i class="_hk">login</i>(email, password)
+  button (<i class="_hk">if</i> fresh <i class="_hk">then</i> <i class="_hs">&quot;عندي حساب&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;ما عندي حساب&quot;</i>) quiet -&gt; fresh = <i class="_hk">not</i> fresh
+
+<i class="_hk">view</i> <i class="_ht">Mine</i>()
+  <i class="_hk">var</i> body = <i class="_hs">&quot;&quot;</i>
+  row between
+    h1 <i class="_hs">&quot;أهلًا {me?.name ?? &quot;&quot;}&quot;</i>
+    button <i class="_hs">&quot;اطلع&quot;</i> quiet -&gt; logout()
+  form
+    area body <i class="_hs">&quot;وش صار اليوم؟&quot;</i>
+    button <i class="_hs">&quot;احفظ&quot;</i> primary
+    <i class="_hk">on</i> submit
+      <i class="_hk">add</i> <i class="_ht">Diary</i> {body: body}
+      body = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">for</i> d <i class="_hk">in</i> <i class="_ht">Diary</i> <i class="_hk">by</i> at <i class="_hk">desc</i>
+    card
+      text d.body prewrap
+      row between
+        small d.at.date muted
+        button <i class="_hs">&quot;احذف&quot;</i> quiet little -&gt; <i class="_hk">delete</i> d</code></pre>
+<ul><li><code dir="ltr">login by email</code> تخلي هذا المخزن هو مخزن الحسابات، وتعطيك <code dir="ltr">me</code> و<code dir="ltr">signup</code> و<code dir="ltr">login</code> و<code dir="ltr">logout</code>.</li><li><code dir="ltr">password password</code> نوع خاص: ينحفظ مشفّر، ومستحيل تعرضه في صفحة. لو حاولت يوقفك المترجم. والخانة في الصفحة تخفي المكتوب لحالها، لأن نصها رايح لكلمة سر.</li><li><code dir="ltr">owner User = me</code> كل مذكرة لها صاحب، ويتعبّى لحاله.</li></ul>
+<h2 id="القاعدة-هي-الحماية">القاعدة هي الحماية</h2>
+<p><code dir="ltr">read when owner == me</code> ما هي للشكل. الخادم يطبقها على كل طلب، وتدخل في استعلام قاعدة البيانات نفسه. حتى لو أحد فتح أدوات المتصفح وأرسل طلب بيده، ما توصله مذكرة غيره.</p>
+<h2 id="صفحات-لناس-معينين">صفحات لناس معينين</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  role member | admin = member
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i> <i class="_hk">or</i> <i class="_hk">me</i>.role == admin
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;الرئيسية&quot;</i>
+  text <i class="_hs">&quot;للجميع&quot;</i>
+
+<i class="_hk">page</i> /admin <i class="_hk">needs</i> <i class="_hk">me</i>.role == admin <i class="_hk">else</i> /
+  title <i class="_hs">&quot;الإدارة&quot;</i>
+  <i class="_hk">for</i> u <i class="_hk">in</i> <i class="_ht">User</i>
+    text u.email</code></pre>
+<p>اللي ما تنطبق عليه <code dir="ltr">needs</code> يروح للصفحة اللي بعد <code dir="ltr">else</code>، وبيانات الصفحة ما تطلع من الخادم أصلًا.</p>
+<h2 id="لما-تحتاج-أكثر-من-قاعدة">لما تحتاج أكثر من قاعدة</h2>
+<p>لو العملية تلمس أكثر من شي، أو فيها شرط ما يكفيه <code dir="ltr">when</code>، سوّها دالة موثوقة:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Coupon</i>
+  code text <i class="_hk">unique</i>
+  left int <i class="_hn">0..</i>
+
+<i class="_hk">trusted</i> <i class="_hk">fn</i> redeem(typed text) text <i class="_hk">needs</i> <i class="_hk">everyone</i>
+  <i class="_hk">let</i> c = (<i class="_ht">Coupon</i> <i class="_hk">where</i> code == typed).first
+  <i class="_hk">if</i> <i class="_hk">not</i> c
+    <i class="_hk">fail</i> <i class="_hs">&quot;الكوبون غير صحيح&quot;</i>
+  <i class="_hk">if</i> c.left == <i class="_hn">0</i>
+    <i class="_hk">fail</i> <i class="_hs">&quot;خلص الكوبون&quot;</i>
+  c.left -= <i class="_hn">1</i>
+  <i class="_hk">return</i> <i class="_hs">&quot;تم الخصم&quot;</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;الكوبون&quot;</i>
+  <i class="_hk">var</i> code = <i class="_hs">&quot;&quot;</i>
+  form
+    field code <i class="_hs">&quot;الكوبون&quot;</i>
+    button <i class="_hs">&quot;طبّقه&quot;</i>
+    <i class="_hk">on</i> submit
+      <i class="_hk">notice</i> redeem(code) good</code></pre>
+<p><code dir="ltr">trusted</code> تتجاوز القواعد، عشان كذا لازم تكتب <code dir="ltr">needs</code> وتقول مين يناديها. و<code dir="ltr">fail</code> توقف العملية، وترجع كل شي مثل ما كان، وتوصل الرسالة للزائر.</p>
+<blockquote>جرّب: أضف حقل <code dir="ltr">mood</code> من نوع <code dir="ltr">kind</code> بثلاث حالات، وخلّ صاحب المذكرة يختاره بـ <code dir="ltr">pick</code>.</blockquote></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/learn/4">الفصل اللي قبله</a><!--[--><a href="/hariri/learn/6">الفصل 6: أكثر من صفحة وأكثر من ملف</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">حريري 0.1، مفتوحة بترخيص MIT</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/philosophy">الفكرة وراها</a><a class="c" href="/hariri/start">البداية والتركيب</a><a class="c" href="/hariri/download">التنزيل</a></div><div class="_c j"><a class="c" href="/hariri/recipes">وصفات قصيرة</a><a class="c" href="/hariri/films">الأفلام</a><a class="c" href="/hariri/api">كل الكلمات والأوامر</a><a class="c" href="/hariri/errors">كل رسائل الخطأ</a><a class="c" href="/hariri/roadmap">خارطة الطريق</a></div></div></div></footer><!--]--></div></body></html>

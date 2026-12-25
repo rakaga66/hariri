@@ -1,0 +1,34 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التركيب والبداية · حريري</title><meta name="description" content="تأكد من النسخة:"><meta property="og:description" content="تأكد من النسخة:"><meta property="og:title" content="التركيب والبداية · حريري"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/start"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/start"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/start"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="حريري، الصفحة الرئيسية" href="/hariri/"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">حريري</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/learn">تعلّم</a><a class="c" href="/hariri/reference">المرجع</a><a class="c" href="/hariri/examples">الأمثلة</a><a class="c" href="/hariri/compare">المقارنة</a><a class="c" href="/hariri/play">جرّب</a><a class="g" href="/hariri/en/start">English</a></div></nav></div></header><!--[--><div class="_w"><main class="_c _m x3"><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="في هذي الصفحة"><div class="_c j"><!--[--><a class="g" href="#وش-تحتاج">وش تحتاج</a><a class="g" href="#ركب-حريري">ركّب حريري</a><a class="g" href="#المحرر">المحرر</a><a class="g" href="#claude-والمساعدات-الثانية">Claude والمساعدات الثانية</a><a class="g" href="#أول-مشروع">أول مشروع</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">التركيب والبداية</h1><details class="c4"><summary>في هذي الصفحة</summary><div class="_c d4"><!--[--><a class="c" href="#وش-تحتاج">وش تحتاج</a><a class="c" href="#ركب-حريري">ركّب حريري</a><a class="c" href="#المحرر">المحرر</a><a class="c" href="#claude-والمساعدات-الثانية">Claude والمساعدات الثانية</a><a class="c" href="#أول-مشروع">أول مشروع</a><!--]--></div></details><div class="_md"><h2 id="وش-تحتاج">وش تحتاج</h2>
+<ul><li>ويندوز 10 أو 11. وماك ولينكس يشتغلون بنفس الملفات، بس ما جرّبناها عليهم للحين.</li><li><a href="https://nodejs.org">Node.js</a> نسخة 24 أو أحدث. حريري يستخدم قاعدة بيانات SQLite اللي جاية معه.</li></ul>
+<p>تأكد من النسخة:</p>
+<pre dir="ltr"><code class="lang-sh">node --version</code></pre>
+<h2 id="ركب-حريري">ركّب حريري</h2>
+<ol><li>نزّل <code dir="ltr">hariri-0.1.1.zip</code> من <a href="https://github.com/rakaga66/hariri/releases/latest">صفحة النسخ على GitHub</a> وفكّه.</li><li>اضغط بالزر اليمين على <code dir="ltr">install.ps1</code> واختر Run with PowerShell. أو من الطرفية:</li></ol>
+<pre dir="ltr"><code class="lang-powershell">powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
+<p>المثبّت ينسخ حريري إلى <code dir="ltr">%USERPROFILE%\.hariri-lang</code> ويضيفه لـ PATH حق حسابك. ما يحتاج صلاحيات مدير، وما ينزّل شي من الإنترنت.</p>
+<p>افتح طرفية جديدة وجرّب:</p>
+<pre dir="ltr"><code class="lang-sh">hariri version</code></pre>
+<p>لو تبي تشيله بعدين (مشاريعك تبقى):</p>
+<pre dir="ltr"><code class="lang-powershell">powershell -ExecutionPolicy Bypass -File &quot;$env:USERPROFILE\.hariri-lang\uninstall.ps1&quot;</code></pre>
+<h2 id="المحرر">المحرر</h2>
+<p>الإضافة تعطيك تلوين، وإكمال، والأخطاء تحت السطر وأنت تكتب، والذهاب للتعريف، والترتيب عند الحفظ. موجودة في مجلد <code dir="ltr">editor</code> داخل نفس الملف المضغوط باسم <code dir="ltr">hariri-0.1.1.vsix</code>. بدونها يفتح المحرر ملفات <code dir="ltr">.hariri</code> كنص عادي.</p>
+<p>لـ VS Code وAntigravity، المثبّت يركّبها معه:</p>
+<pre dir="ltr"><code class="lang-powershell">powershell -ExecutionPolicy Bypass -File .\install.ps1 -Editor</code></pre>
+<p>أو ركّبها بيدك:</p>
+<ol><li>افتح تبويب الإضافات في المحرر.</li><li>من قائمة النقاط الثلاث اختر Install from VSIX.</li><li>اختر الملف.</li></ol>
+<p>بعدها افتح ملف <code dir="ltr">.hariri</code> واضغط زر التشغيل فوق يمين المحرر، والصفحة تفتح جنبه.</p>
+<h2 id="claude-والمساعدات-الثانية">Claude والمساعدات الثانية</h2>
+<p>حريري أجدد من المساعدات الذكية، فلو خمّنتها بتغلط. كل مشروع يسويه <code dir="ltr">hariri new</code> فيه ملفات <code dir="ltr">AGENTS.md</code> و<code dir="ltr">CLAUDE.md</code> و<code dir="ltr">GEMINI.md</code> تدلها على <code dir="ltr">hariri guide</code>: اللغة كلها في صفحة وحدة، والتفصيل وراها. يطلع من النسخة اللي ركّبتها وما يحتاج إنترنت.</p>
+<p>مستودع اللغة على GitHub هو <code dir="ltr">rakaga66/hariri</code>، ومنه ثلاث طرق ثانية:</p>
+<ul><li><strong>محادثة في المتصفح مثل ChatGPT</strong>: أعطها ملف واحد فيه اللغة كلها، <code dir="ltr">https://raw.githubusercontent.com/rakaga66/hariri/main/llms-full.txt</code>.</li><li><strong>Codex وCursor وCopilot وGemini CLI وClaude Code</strong>، مرة وحدة لكل مشاريعك:</li></ul>
+<pre dir="ltr"><code class="lang-sh">npx skills add rakaga66/hariri --skill hariri -g</code></pre>
+<ul><li><strong>Claude Code</strong>، ومعها أخطاء المترجم بعد كل تعديل:</li></ul>
+<pre dir="ltr"><code class="lang-sh">claude plugin marketplace add rakaga66/hariri
+claude plugin install hariri@hariri</code></pre>
+<h2 id="أول-مشروع">أول مشروع</h2>
+<pre dir="ltr"><code class="lang-sh">hariri new my-site
+cd my-site
+hariri dev</code></pre>
+<p>افتح <code dir="ltr">http://localhost:3000</code>. عدّل <code dir="ltr">main.hariri</code> واحفظ، والصفحة تتحدّث لحالها.</p>
+<p>تبي تبدأ من مثال جاهز؟ اكتب <code dir="ltr">hariri new shop --from 05-shop</code>. الأسماء كلها في <a href="/hariri/examples">صفحة الأمثلة</a>.</p>
+<p>الخطوة الجاية: <a href="/hariri/learn/1">الفصل الأول</a>.</p></div></article></div></main></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">حريري 0.1، مفتوحة بترخيص MIT</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/philosophy">الفكرة وراها</a><a class="c" href="/hariri/start">البداية والتركيب</a><a class="c" href="/hariri/download">التنزيل</a></div><div class="_c j"><a class="c" href="/hariri/recipes">وصفات قصيرة</a><a class="c" href="/hariri/films">الأفلام</a><a class="c" href="/hariri/api">كل الكلمات والأوامر</a><a class="c" href="/hariri/errors">كل رسائل الخطأ</a><a class="c" href="/hariri/roadmap">خارطة الطريق</a></div></div></div></footer><!--]--></div></body></html>

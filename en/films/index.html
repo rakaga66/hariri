@@ -1,0 +1,123 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Films · Hariri</title><meta name="description" content="Write a video as code: scenes, changes, sound and captions, and turn a finished clip into code you can change."><meta property="og:description" content="Write a video as code: scenes, changes, sound and captions, and turn a finished clip into code you can change."><meta property="og:title" content="Films · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/films"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/films"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/films"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/films">العربية</a></div></nav></div></header><!--[--><div class="_w"><main class="_c _m x3"><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#your-first-film">Your first film</a><a class="g" href="#scenes-and-time">Scenes and time</a><a class="g" href="#your-own-video">Your own video</a><a class="g" href="#following-a-voice">Following a voice</a><a class="g" href="#one-film-many-versions">One film, many versions</a><a class="g" href="#motion-graphics">Motion graphics</a><a class="g" href="#checking-before-you-export">Checking before you export</a><a class="g" href="#starting-from-a-finished-clip">Starting from a finished clip</a><a class="g" href="#what-a-film-cannot-do">What a film cannot do</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Films</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#your-first-film">Your first film</a><a class="c" href="#scenes-and-time">Scenes and time</a><a class="c" href="#your-own-video">Your own video</a><a class="c" href="#following-a-voice">Following a voice</a><a class="c" href="#one-film-many-versions">One film, many versions</a><a class="c" href="#motion-graphics">Motion graphics</a><a class="c" href="#checking-before-you-export">Checking before you export</a><a class="c" href="#starting-from-a-finished-clip">Starting from a finished clip</a><a class="c" href="#what-a-film-cannot-do">What a film cannot do</a><!--]--></div></details><div class="_md"><p>A film is a video you write in the same language as your pages. Every picture is worked out from its own frame number, so the same code always gives the same video, and changing one word changes one word.</p>
+<p>You need <a href="https://ffmpeg.org">ffmpeg</a> and Chrome or Edge on your computer. Hariri finds them by itself. Nothing is sent to the internet.</p>
+<h2 id="your-first-film">Your first film</h2>
+<pre dir="ltr"><code class="lang-sh">hariri new my-film --from film
+cd my-film
+hariri film play</code></pre>
+<p>The page plays the film as you write it, and follows every save. It is for looking and may be a little late with a heavy clip on a busy computer. The exported file is made frame by frame, so nothing in it is late.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">theme</i>
+  brand <i class="_hn">#1f6f54</i>
+  paper <i class="_hn">#f4f3ee</i>
+  ink <i class="_hn">#16191b</i>
+
+<i class="_hk">motion</i> settle
+  <i class="_hk">from</i> shift <i class="_hn">0</i> <i class="_hn">80px</i> opacity <i class="_hn">0</i>
+  to shift <i class="_hn">0</i> opacity <i class="_hn">1</i>
+
+film lamp(name text = <i class="_hs">&quot;Cedar desk lamp&quot;</i>, price text = <i class="_hs">&quot;240 SAR&quot;</i>)
+  size <i class="_hn">1080</i> <i class="_hn">1920</i>
+  fps <i class="_hn">30</i>
+
+  scene <i class="_hn">2s</i> pad <i class="_hn">8</i>
+    h1 name size <i class="_hn">3.6rem</i> lead <i class="_hn">1.15</i>
+
+  scene <i class="_hn">2500ms</i> dissolve <i class="_hn">300ms</i> pad <i class="_hn">8</i>
+    h2 name size <i class="_hn">2.4rem</i> lead <i class="_hn">1.2</i>
+    text price size <i class="_hn">4rem</i> weight <i class="_hn">700</i> color brand play settle <i class="_hn">500ms</i> ease soft after <i class="_hn">200ms</i></code></pre>
+<p><code dir="ltr">play</code> opens a preview: space plays, the arrow keys move one frame, and saving the file updates the picture. When it looks right:</p>
+<pre dir="ltr"><code class="lang-sh">hariri film check
+hariri film export</code></pre>
+<p>The video is written to <code dir="ltr">films/lamp.mp4</code>.</p>
+<h2 id="scenes-and-time">Scenes and time</h2>
+<p>Scenes follow each other. The number after <code dir="ltr">scene</code> is its length. Inside a scene, time starts at zero:</p>
+<div class="tw"><table><thead><tr><th>Word</th><th>What it does</th></tr></thead><tbody><tr><td><code dir="ltr">after 200ms</code></td><td>The element appears at this moment</td></tr><tr><td><code dir="ltr">until 1500ms</code></td><td>It leaves at this moment</td></tr><tr><td><code dir="ltr">play motion 500ms</code></td><td>Moves once, from the moment it appears</td></tr><tr><td><code dir="ltr">enter rise</code>, <code dir="ltr">exit fade</code></td><td>Moves as it arrives and as it leaves</td></tr><tr><td><code dir="ltr">clock</code></td><td>Seconds since the scene began, for your own sums</td></tr><tr><td><code dir="ltr">ending(4f)</code></td><td>Four frames before the scene ends</td></tr><tr><td><code dir="ltr">6f</code></td><td>Six frames. Use it anywhere a time goes</td></tr></tbody></table></div>
+<p>Time can be calculated: <code dir="ltr">after (300ms * i)</code>. <code dir="ltr">clock</code> is read in the scene itself, so give it to a view as a value: <code dir="ltr">Counter(clock)</code>.</p>
+<p>How a scene arrives:</p>
+<div class="tw"><table><thead><tr><th>Word</th><th>What it does</th></tr></thead><tbody><tr><td>nothing</td><td>A plain cut</td></tr><tr><td><code dir="ltr">dissolve 6f</code></td><td>Melts out of the scene before it</td></tr><tr><td><code dir="ltr">via push 7f up</code></td><td>Pushes it away: <code dir="ltr">up</code>, <code dir="ltr">down</code>, <code dir="ltr">left</code> or <code dir="ltr">right</code>, after the time</td></tr><tr><td><code dir="ltr">via blinds 6f</code></td><td>Opens in strips</td></tr><tr><td><code dir="ltr">via blocks 6f</code></td><td>Opens in squares</td></tr></tbody></table></div>
+<p><code dir="ltr">clock</code> starts with the arrival, so a number that counts is already moving while the scene comes in. To wait for it, start later: <code dir="ltr">max(clock - 0.3, 0)</code>.</p>
+<p><code dir="ltr">over</code> holds what stays on top of every scene, such as a logo. It is drawn above them wherever you write it.</p>
+<pre dir="ltr"><code class="lang-hariri">film count
+  size <i class="_hn">1080</i> <i class="_hn">1920</i>
+  fps <i class="_hn">30</i>
+  over
+    small <i class="_hs">&quot;example.com&quot;</i> pin bottom <i class="_hn">60px</i> size <i class="_hn">34px</i>
+  scene <i class="_hn">2s</i> bg paper
+    text <i class="_hs">&quot;{(clock * 50).round}&quot;</i> size <i class="_hn">12rem</i> weight <i class="_hn">700</i>
+  scene <i class="_hn">2s</i> via push <i class="_hn">7f</i> bg brand
+    <i class="_hk">for</i> word, i <i class="_hk">in</i> [<i class="_hs">&quot;Fast&quot;</i>, <i class="_hs">&quot;Quiet&quot;</i>, <i class="_hs">&quot;Yours&quot;</i>]
+      text word size <i class="_hn">6rem</i> weight <i class="_hn">700</i> color paper after (<i class="_hn">200ms</i> * i)</code></pre>
+<h2 id="your-own-video">Your own video</h2>
+<pre dir="ltr"><code class="lang-hariri">scene dissolve <i class="_hn">200ms</i>
+  footage <i class="_hs">&quot;footage/talk.mp4&quot;</i> <i class="_hk">from</i> <i class="_hn">1s</i> to <i class="_hn">4s</i> zoom <i class="_hn">1</i> <i class="_hn">1.08</i>
+  captions <i class="_hn">4</i></code></pre>
+<div class="tw"><table><thead><tr><th>Word</th><th>What it does</th></tr></thead><tbody><tr><td><code dir="ltr">from 1s to 4s</code></td><td>The part to use. A scene with no length takes the length of its footage</td></tr><tr><td><code dir="ltr">speed 1.5</code></td><td>Faster or slower</td></tr><tr><td><code dir="ltr">zoom 1 1.08</code></td><td>Moves in slowly. Your picture stays sharp</td></tr><tr><td><code dir="ltr">aim .5 .3</code></td><td>The point that stays in view when the shape is different, and the point the zoom goes to</td></tr><tr><td><code dir="ltr">volume .4</code>, <code dir="ltr">mute</code></td><td>Its sound</td></tr><tr><td><code dir="ltr">words &quot;footage/talk.json&quot;</code></td><td>The time of each word, for <code dir="ltr">captions</code> and for safe cuts</td></tr><tr><td><code dir="ltr">place 40px 80px width 600px</code></td><td>A smaller window instead of the whole picture</td></tr></tbody></table></div>
+<p>A video keeps the look it was filmed with. You change its colour only by writing so: <code dir="ltr">bright contrast saturate gray hue tint curve</code>. To make sure nobody does it by mistake, list your files under <code dir="ltr">keepLook</code> in <code dir="ltr">hariri.json</code>.</p>
+<h2 id="following-a-voice">Following a voice</h2>
+<p>Write the voice once and give each scene the words that are said in it. The film then takes its times from the voice:</p>
+<pre dir="ltr"><code class="lang-hariri">film story
+  size <i class="_hn">1080</i> <i class="_hn">1920</i>
+  fps <i class="_hn">30</i>
+  voice <i class="_hs">&quot;sound/voice.wav&quot;</i> words <i class="_hs">&quot;sound/words.json&quot;</i>
+
+  scene says <i class="_hs">&quot;the first computer bug&quot;</i>
+    <i class="_hk">for</i> w <i class="_hk">in</i> said()
+      text w.text after w.at
+  scene says <i class="_hs">&quot;was a real moth&quot;</i> via push <i class="_hn">7f</i>
+    h1 <i class="_hs">&quot;MOTH&quot;</i> after moment(<i class="_hs">&quot;moth&quot;</i>)</code></pre>
+<p><code dir="ltr">words.json</code> is what Whisper and similar programs write: <code dir="ltr">[{&quot;word&quot;: &quot;the&quot;, &quot;start&quot;: 0.2, &quot;end&quot;: 0.35}]</code>, in seconds. Hariri does not listen to the voice. It reads this file.</p>
+<p>If a word is missing from a scene, or is written differently, the compiler shows you the word (F021). If a cut lands inside a word, it says which one (F006).</p>
+<p><code dir="ltr">sound &quot;sound/hit.wav&quot; at 1.2s volume .6</code> adds an effect. <code dir="ltr">duck .3</code> on a sound lowers it while the voice speaks. <code dir="ltr">loudness -14</code> sets the level of the whole film.</p>
+<h2 id="one-film-many-versions">One film, many versions</h2>
+<p>What goes between the brackets after the name of a film can be given when you export it:</p>
+<pre dir="ltr"><code class="lang-sh">hariri film export lamp --set name=&quot;Walnut lamp&quot; --set price=&quot;310 SAR&quot;
+hariri film export lamp --with walnut.json --out films/walnut.mp4
+hariri film export lamp --theme night</code></pre>
+<p><code dir="ltr">--set</code>, <code dir="ltr">--with</code> and <code dir="ltr">--theme</code> work with <code dir="ltr">play</code>, <code dir="ltr">check</code>, <code dir="ltr">frame</code> and <code dir="ltr">sheet</code> too. The name of the theme is added to the name of the file: <code dir="ltr">films/lamp-night.mp4</code>.</p>
+<p>A theme is a set of colours. The first has no name, and the others change what they need:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">theme</i>
+  brand <i class="_hn">#1f6f54</i>
+  paper <i class="_hn">#f4f3ee</i>
+  ink <i class="_hn">#16191b</i>
+
+<i class="_hk">theme</i> night
+  brand <i class="_hn">#d9a441</i>
+  paper <i class="_hn">#15181a</i>
+  ink <i class="_hn">#f1efe8</i></code></pre>
+<h2 id="motion-graphics">Motion graphics</h2>
+<p><code dir="ltr">hariri new my-story --from story</code> gives you a seven second story film with a kit of ready parts in <code dir="ltr">kit.hariri</code>: a big word with light behind it, words that open out of a block, a frame that finds something in the picture, a wall of light bulbs, a network of dots, torn and turned pictures. They are written in Hariri, so open the file and change them.</p>
+<p>Sizes: one <code dir="ltr">rem</code> is the short side of the picture divided by 24, so in a film of 1080 by 1920 it is 45px, and <code dir="ltr">size 6rem</code> is 270px. Written this way, the film keeps its look when you change <code dir="ltr">size</code>. <code dir="ltr">px</code> is a real pixel of the video. A step, as in <code dir="ltr">pad 4</code>, is a quarter of a <code dir="ltr">rem</code>.</p>
+<p>To put something at the edge of the picture, write <code dir="ltr">pin</code>, once for each edge: <code dir="ltr">pin bottom 90px pin start 60px</code>. For the middle of that edge add <code dir="ltr">hcenter</code>: <code dir="ltr">pin bottom 90px hcenter</code>.</p>
+<p>Some words made for this:</p>
+<div class="tw"><table><thead><tr><th>Word</th><th>What it does</th></tr></thead><tbody><tr><td><code dir="ltr">backdrop invert 1</code></td><td>Changes what is behind the element. Also <code dir="ltr">blur</code>, <code dir="ltr">gray</code>, <code dir="ltr">shift</code>, <code dir="ltr">split</code></td></tr><tr><td><code dir="ltr">blend screen</code></td><td>Mixes with what is behind. Also <code dir="ltr">add multiply overlay difference darken</code></td></tr><tr><td><code dir="ltr">blurred 40px blend add</code></td><td>On a copy of a word behind the word: light around the letters. <code dir="ltr">Big</code> in the kit does it</td></tr><tr><td><code dir="ltr">pattern dots 9px 2px</code></td><td>Dots or lines over an area</td></tr><tr><td><code dir="ltr">crop 0 50% 0 0</code></td><td>Hides part of the element</td></tr><tr><td><code dir="ltr">feather 80px</code></td><td>Fades its edges</td></tr><tr><td><code dir="ltr">turn 20 -10</code></td><td>Tilts it away from the viewer</td></tr><tr><td><code dir="ltr">fit (700px)</code></td><td>Makes a line smaller when it is wider than this</td></tr><tr><td><code dir="ltr">noise(i, 3)</code></td><td>A number from 0 to 1 that looks random and never changes</td></tr></tbody></table></div>
+<h2 id="checking-before-you-export">Checking before you export</h2>
+<div class="tw"><table><thead><tr><th>Command</th><th>What it looks at</th></tr></thead><tbody><tr><td><code dir="ltr">hariri film check</code></td><td>The code, the lengths, missing files, cuts inside a word and sounds that stop too early. It takes a moment</td></tr><tr><td><code dir="ltr">hariri film check --text</code></td><td>The same, then it draws every frame and warns about words that leave the picture, go too fast to read, break in the middle, or have something drawn over them</td></tr><tr><td><code dir="ltr">hariri film sheet</code></td><td>One page with twelve pictures of the film. <code dir="ltr">--count 24</code> for more</td></tr><tr><td><code dir="ltr">hariri film frame lamp 1.5s 40f</code></td><td>Pictures of these moments</td></tr><tr><td><code dir="ltr">hariri film export</code></td><td>Writes the video, then warns about black frames, more than three flashes in a second, and sound that is too loud</td></tr></tbody></table></div>
+<p>Make your own rules in <code dir="ltr">hariri.json</code>. A warning then becomes an error, and the command says it failed:</p>
+<pre dir="ltr"><code class="lang-json">{
+  &quot;film&quot;: {
+    &quot;safeArea&quot;: [60, 220, 140, 420],
+    &quot;readFrames&quot;: 8,
+    &quot;noBlack&quot;: true,
+    &quot;noFlashing&quot;: true,
+    &quot;longestStill&quot;: 2,
+    &quot;wholeWords&quot;: true,
+    &quot;quietCuts&quot;: true,
+    &quot;longestSound&quot;: 3,
+    &quot;keepLook&quot;: [&quot;footage/me.mp4&quot;]
+  }
+}</code></pre>
+<div class="tw"><table><thead><tr><th>Rule</th><th>What it asks for</th></tr></thead><tbody><tr><td><code dir="ltr">safeArea</code></td><td>Words stay this many pixels away from the left, top, right and bottom. Passing outside for a moment, as when they slide in, is fine</td></tr><tr><td><code dir="ltr">readFrames</code></td><td>Words stay for this many frames or more</td></tr><tr><td><code dir="ltr">noBlack</code></td><td>No black first picture, and no black frames between two pictures, however many</td></tr><tr><td><code dir="ltr">noFlashing</code></td><td>No more than three flashes in one second</td></tr><tr><td><code dir="ltr">longestStill</code></td><td>Something moves at least this often, in seconds</td></tr><tr><td><code dir="ltr">wholeWords</code>, <code dir="ltr">quietCuts</code></td><td>The sound of a clip or of a voice never stops inside a word, or while the voice is still going. A picture may change while the voice goes on</td></tr><tr><td><code dir="ltr">longestSound</code></td><td>No effect is heard for longer than this, in seconds</td></tr><tr><td><code dir="ltr">keepLook</code></td><td>The colours of these files are never changed. <code dir="ltr">*</code> stands for any name. A layer over them, such as a box behind words, is allowed</td></tr></tbody></table></div>
+<h2 id="starting-from-a-finished-clip">Starting from a finished clip</h2>
+<pre dir="ltr"><code class="lang-sh">hariri read clip.mp4 my-version
+cd my-version
+hariri film play mine</code></pre>
+<p><code dir="ltr">read</code> measures the clip frame by frame and writes a project with two films:</p>
+<ul><li><code dir="ltr">copy</code> is the clip itself, cut into its scenes. Delete a scene, move it, or put another picture in it.</li><li><code dir="ltr">mine</code> has the same timing, changes, camera moves, colours and places of words, empty for your own.</li></ul>
+<p>The colours are a <code dir="ltr">theme</code> at the top of the file, so one change reaches every scene. <code dir="ltr">READ.md</code> has a table of all the scenes, and the <code dir="ltr">read</code> folder has three pictures of each one and the numbers of every frame.</p>
+<p>It is arithmetic on the pixels. No model is used and nothing leaves your computer, so the same clip always gives the same numbers. What it cannot tell you: what the words say, the name of the font, what is spoken, and what was under the words. A fade to black or white is written as a scene of one plain colour between two dissolves. When a measure does not add up, it writes &quot;not sure&quot; and leaves it to your eye.</p>
+<p>When your version is ready, see how close it is:</p>
+<pre dir="ltr"><code class="lang-sh">hariri compare clip.mp4 films/mine.mp4</code></pre>
+<p>Use it on clips you own or may use.</p>
+<h2 id="what-a-film-cannot-do">What a film cannot do</h2>
+<p>Coming from an editing program, this is what you will find:</p>
+<div class="tw"><table><thead><tr><th>What you are used to</th><th>Here</th></tr></thead><tbody><tr><td>Cuts, speed, zoom, windows, layers, dissolves, pushes</td><td>The same, to the frame</td></tr><tr><td>Keyframes and easing curves</td><td><code dir="ltr">motion</code> and <code dir="ltr">ease curve</code>, with the four numbers other programs show</td></tr><tr><td>Words one by one with the voice, captions</td><td>The same, from a file with the time of each word. Hariri does not listen to the voice itself</td></tr><tr><td>Blending modes, blur, inverted areas, grain, lines</td><td>The same</td></tr><tr><td>Glow, echoes, torn pictures, glitches</td><td>Built from copies of the layer, as in <code dir="ltr">kit.hariri</code>. Close to a plug-in, not the same pixels</td></tr><tr><td>Saturation, hue, tint</td><td>The formulas of the web. The numbers of another program give a slightly different colour</td></tr><tr><td>Volume, fades, lowering under the voice, loudness</td><td>The same</td></tr><tr><td>Removing silences from a recording</td><td>Do it before, or cut by hand with <code dir="ltr">from</code> and <code dir="ltr">to</code></td></tr><tr><td>Motion blur, tracking, green screen, a 3D camera, plug-ins</td><td>Not here</td></tr></tbody></table></div>
+<ul><li>It cannot read stores, the visitor, the network, the time or a random number (S024). Give it values as inputs.</li><li>HDR video has to be changed to normal colours before you use it.</li><li><code dir="ltr">play</code> shows the film as your computer can draw it and may skip frames. The exported file has every frame.</li></ul></div></article></div></main></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

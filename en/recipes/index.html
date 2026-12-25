@@ -1,0 +1,232 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Short recipes · Hariri</title><meta name="description" content="Each recipe is a complete program. Copy it into main.hariri and run it."><meta property="og:description" content="Each recipe is a complete program. Copy it into main.hariri and run it."><meta property="og:title" content="Short recipes · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/recipes"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/recipes"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/recipes"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/recipes">العربية</a></div></nav></div></header><!--[--><div class="_w"><main class="_c _m x3"><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#search-while-you-type">Search while you type</a><a class="g" href="#show-more">Show more</a><a class="g" href="#upload-a-picture">Upload a picture</a><a class="g" href="#a-dark-mode-switch">A dark mode switch</a><a class="g" href="#a-live-number-from-everyone">A live number from everyone</a><a class="g" href="#talk-to-another-service">Talk to another service</a><a class="g" href="#work-every-day">Work every day</a><a class="g" href="#an-api-for-another-app">An API for another app</a><a class="g" href="#bookings-one-time-one-person">Bookings: one time, one person</a><a class="g" href="#ask-before-deleting">Ask before deleting</a><a class="g" href="#a-javascript-library">A JavaScript library</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Short recipes</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#search-while-you-type">Search while you type</a><a class="c" href="#show-more">Show more</a><a class="c" href="#upload-a-picture">Upload a picture</a><a class="c" href="#a-dark-mode-switch">A dark mode switch</a><a class="c" href="#a-live-number-from-everyone">A live number from everyone</a><a class="c" href="#talk-to-another-service">Talk to another service</a><a class="c" href="#work-every-day">Work every day</a><a class="c" href="#an-api-for-another-app">An API for another app</a><a class="c" href="#bookings-one-time-one-person">Bookings: one time, one person</a><a class="c" href="#ask-before-deleting">Ask before deleting</a><a class="c" href="#a-javascript-library">A JavaScript library</a><!--]--></div></details><div class="_md"><p>Each recipe is a complete program. Copy it into <code dir="ltr">main.hariri</code> and run it.</p>
+<h2 id="search-while-you-type">Search while you type</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Product</i>
+  name text
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">seed</i>
+  <i class="_hk">for</i> n <i class="_hk">in</i> [<i class="_hs">&quot;Black tea&quot;</i>, <i class="_hs">&quot;Green tea&quot;</i>, <i class="_hs">&quot;Coffee&quot;</i>, <i class="_hs">&quot;Cocoa&quot;</i>]
+    <i class="_hk">add</i> <i class="_ht">Product</i> {name: n}
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Products&quot;</i>
+  <i class="_hk">var</i> q = <i class="_hs">&quot;&quot;</i>
+  h1 <i class="_hs">&quot;Products&quot;</i>
+  field q <i class="_hs">&quot;Search&quot;</i>
+  <i class="_hk">for</i> p <i class="_hk">in</i> <i class="_ht">Product</i> <i class="_hk">where</i> name.has(q) <i class="_hk">by</i> name <i class="_hk">limit</i> <i class="_hn">50</i>
+    text p.name
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;Nothing called “{q}”&quot;</i> muted</code></pre>
+<p>The search happens in the database, not in the browser. With ten thousand products, the visitor still receives fifty.</p>
+<h2 id="show-more">Show more</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Post</i>
+  title text
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Blog&quot;</i>
+  <i class="_hk">var</i> shown = <i class="_hn">10</i>
+  h1 <i class="_hs">&quot;Blog&quot;</i>
+  <i class="_hk">for</i> p <i class="_hk">in</i> <i class="_ht">Post</i> <i class="_hk">by</i> at <i class="_hk">desc</i> <i class="_hk">limit</i> shown
+    text p.title
+  <i class="_hk">if</i> <i class="_ht">Post</i>.count &gt; shown
+    button <i class="_hs">&quot;Show more&quot;</i> quiet -&gt; shown += <i class="_hn">10</i></code></pre>
+<h2 id="upload-a-picture">Upload a picture</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Photo</i>
+  picture image
+  words text <i class="_hn">1..120</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Album&quot;</i>
+  <i class="_hk">var</i> picture image? = <i class="_hk">none</i>
+  <i class="_hk">var</i> words = <i class="_hs">&quot;&quot;</i>
+  h1 <i class="_hs">&quot;Album&quot;</i>
+  form
+    pick picture <i class="_hs">&quot;Picture&quot;</i>
+    field words <i class="_hs">&quot;What it shows&quot;</i>
+    button <i class="_hs">&quot;Upload&quot;</i> primary disabled <i class="_hk">if</i> <i class="_hk">not</i> picture
+    <i class="_hk">on</i> submit
+      <i class="_hk">if</i> picture
+        <i class="_hk">add</i> <i class="_ht">Photo</i> {picture: picture, words: words}
+        picture = <i class="_hk">none</i>
+        words = <i class="_hs">&quot;&quot;</i>
+  grid min <i class="_hn">12rem</i> gap <i class="_hn">4</i>
+    <i class="_hk">for</i> p <i class="_hk">in</i> <i class="_ht">Photo</i> <i class="_hk">by</i> at <i class="_hk">desc</i> <i class="_hk">limit</i> <i class="_hn">60</i>
+      image p.picture alt p.words ratio <i class="_hn">1</i> cover radius <i class="_hn">8px</i></code></pre>
+<p>The server makes sure the file really is a picture from what is in it, not from its name.</p>
+<h2 id="a-dark-mode-switch">A dark mode switch</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">page</i> /
+  title <i class="_hs">&quot;Dark mode&quot;</i>
+  h1 <i class="_hs">&quot;Settings&quot;</i>
+  toggle dark <i class="_hs">&quot;Dark mode&quot;</i></code></pre>
+<p>Every colour has a dark version ready, and the first visit follows the visitor's device.</p>
+<h2 id="a-live-number-from-everyone">A live number from everyone</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Vote</i>
+  choice text
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Vote&quot;</i>
+  <i class="_hk">let</i> total = <i class="_ht">Vote</i>.count
+  h1 <i class="_hs">&quot;Tea or coffee?&quot;</i>
+  <i class="_hk">for</i> c <i class="_hk">in</i> [<i class="_hs">&quot;Tea&quot;</i>, <i class="_hs">&quot;Coffee&quot;</i>]
+    <i class="_hk">let</i> n = (<i class="_ht">Vote</i> <i class="_hk">where</i> choice == c).count
+    row between items center
+      button c -&gt; <i class="_hk">add</i> <i class="_ht">Vote</i> {choice: c}
+      progress (<i class="_hk">if</i> total == <i class="_hn">0</i> <i class="_hk">then</i> <i class="_hn">0</i> <i class="_hk">else</i> n / total) spoken <i class="_hs">&quot;Share of {c}&quot;</i> grow
+      text <i class="_hs">&quot;{n}&quot;</i></code></pre>
+<p>Open it on two devices and vote from one.</p>
+<h2 id="talk-to-another-service">Talk to another service</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">shape</i> <i class="_ht">Weather</i>
+  degrees num
+
+<i class="_hk">server</i> <i class="_hk">fn</i> weather(city text) <i class="_ht">Weather</i>
+  <i class="_hk">let</i> r = http.get(<i class="_hs">&quot;https://weather.example/api?city={city.slug}&quot;</i>)
+  <i class="_hk">if</i> <i class="_hk">not</i> r.ok
+    <i class="_hk">fail</i> <i class="_hs">&quot;The weather service did not answer&quot;</i>
+  <i class="_hk">return</i> <i class="_ht">Weather</i>(r.json.get(<i class="_hs">&quot;degrees&quot;</i>)?.num ?? <i class="_hn">0</i>)
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Weather&quot;</i>
+  <i class="_hk">var</i> city = <i class="_hs">&quot;Riyadh&quot;</i>
+  <i class="_hk">var</i> now_ num? = <i class="_hk">none</i>
+  field city <i class="_hs">&quot;City&quot;</i>
+  button <i class="_hs">&quot;How warm is it?&quot;</i> -&gt; now_ = weather(city).degrees
+  <i class="_hk">if</i> now_
+    h1 <i class="_hs">&quot;{now_} degrees&quot;</i></code></pre>
+<p>The request leaves from the server. If it needs a key, name it with <code dir="ltr">secret</code> and nobody sees it.</p>
+<h2 id="work-every-day">Work every day</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Basket</i>
+  made time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">every</i> <i class="_hn">1d</i>
+  <i class="_hk">for</i> b <i class="_hk">in</i> <i class="_ht">Basket</i> <i class="_hk">where</i> made &lt; <i class="_hk">now</i> - <i class="_hn">7d</i>
+    <i class="_hk">delete</i> b
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Baskets&quot;</i>
+  text <i class="_hs">&quot;{Basket.count} baskets this week&quot;</i></code></pre>
+<h2 id="an-api-for-another-app">An API for another app</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Book</i>
+  title text <i class="_hn">1..200</i>
+  year int <i class="_hn">0..3000</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">api</i> <i class="_ht">GET</i> /<i class="_hk">api</i>/books(<i class="_hk">limit</i> int <i class="_hn">1..100</i> = <i class="_hn">20</i>)
+  <i class="_hk">return</i> <i class="_ht">Book</i> <i class="_hk">by</i> title <i class="_hk">limit</i> <i class="_hk">limit</i>
+
+<i class="_hk">api</i> <i class="_ht">POST</i> /<i class="_hk">api</i>/books(title text <i class="_hn">1..200</i>, year int <i class="_hn">0..3000</i>)
+  <i class="_hk">return</i> <i class="_hk">add</i> <i class="_ht">Book</i> {title: title, year: year}
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Books&quot;</i>
+  text <i class="_hs">&quot;{Book.count} books&quot;</i></code></pre>
+<p>What comes in is checked with the same types. An incomplete request gets a 400 and the reason.</p>
+<h2 id="bookings-one-time-one-person">Bookings: one time, one person</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;Barber&quot;</i>
+
+<i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  owner flag = <i class="_ht">User</i>.count == <i class="_hn">0</i>
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i>
+
+<i class="_hc">-- &quot;2027-01-05 14&quot; can be written once, so nobody can book a time twice</i>
+<i class="_hk">store</i> <i class="_ht">Booking</i>
+  <i class="_hk">slot</i> text <i class="_hk">unique</i>
+  <i class="_hk">by</i> <i class="_ht">User</i> = <i class="_hk">me</i>
+  <i class="_hk">read</i>, <i class="_hk">delete</i> <i class="_hk">when</i> <i class="_hk">by</i> == <i class="_hk">me</i> <i class="_hk">or</i> <i class="_hk">me</i>.owner
+
+<i class="_hk">trusted</i> <i class="_hk">fn</i> book(day text, hour int) <i class="_hk">needs</i> <i class="_hk">me</i>
+  <i class="_hk">if</i> hour &lt; <i class="_hn">10</i> <i class="_hk">or</i> hour &gt; <i class="_hn">21</i>
+    <i class="_hk">fail</i> <i class="_hs">&quot;Closed at this hour&quot;</i>
+  <i class="_hk">let</i> wanted = <i class="_hs">&quot;{day} {hour}&quot;</i>
+  <i class="_hk">if</i> (<i class="_ht">Booking</i> <i class="_hk">where</i> <i class="_hk">slot</i> == wanted).count &gt; <i class="_hn">0</i>
+    <i class="_hk">fail</i> <i class="_hs">&quot;This time is taken&quot;</i>
+  <i class="_hk">add</i> <i class="_ht">Booking</i> {<i class="_hk">slot</i>: wanted}
+
+<i class="_hk">page</i> / <i class="_hk">needs</i> <i class="_hk">me</i> <i class="_hk">else</i> /<i class="_hk">in</i>
+  title <i class="_hs">&quot;Bookings&quot;</i>
+  <i class="_hk">var</i> hour = <i class="_hn">10</i>
+  h1 <i class="_hs">&quot;Bookings&quot;</i>
+  field hour <i class="_hs">&quot;Hour&quot;</i>
+  button <i class="_hs">&quot;Book&quot;</i> -&gt; book(<i class="_hs">&quot;2027-01-05&quot;</i>, hour)
+  <i class="_hk">for</i> b <i class="_hk">in</i> <i class="_ht">Booking</i> <i class="_hk">by</i> <i class="_hk">slot</i>
+    text b.<i class="_hk">slot</i>
+
+<i class="_hk">page</i> /<i class="_hk">in</i>
+  title <i class="_hs">&quot;Sign up&quot;</i>
+  h1 <i class="_hs">&quot;Sign up&quot;</i>
+  <i class="_hk">var</i> email = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> password = <i class="_hs">&quot;&quot;</i>
+  form
+    field email <i class="_hs">&quot;Email&quot;</i>
+    field password <i class="_hs">&quot;Password&quot;</i>
+    button <i class="_hs">&quot;Sign up&quot;</i>
+    <i class="_hk">on</i> submit
+      signup({email: email, password: password})
+      <i class="_hk">go</i> /
+
+<i class="_hk">test</i> <i class="_hs">&quot;a time is booked once, and only its person removes it&quot;</i>
+  <i class="_hk">let</i> sam = <i class="_hk">add</i> <i class="_ht">User</i> {email: <i class="_hs">&quot;sam@a.co&quot;</i>, password: <i class="_hs">&quot;long-enough-1&quot;</i>}
+  <i class="_hk">let</i> ali = <i class="_hk">add</i> <i class="_ht">User</i> {email: <i class="_hs">&quot;ali@a.co&quot;</i>, password: <i class="_hs">&quot;long-enough-1&quot;</i>}
+  <i class="_hk">as</i> sam
+    book(<i class="_hs">&quot;2027-01-05&quot;</i>, <i class="_hn">14</i>)
+  <i class="_hk">as</i> ali
+    <i class="_hk">expect</i> book(<i class="_hs">&quot;2027-01-05&quot;</i>, <i class="_hn">14</i>) <i class="_hk">fails</i> <i class="_hs">&quot;taken&quot;</i>
+    <i class="_hk">expect</i> <i class="_ht">Booking</i>.count == <i class="_hn">0</i>
+  <i class="_hk">let</i> b = <i class="_ht">Booking</i>.first
+  <i class="_hk">if</i> b
+    <i class="_hk">as</i> ali
+      <i class="_hk">expect</i> <i class="_hk">delete</i> b <i class="_hk">fails</i>
+      <i class="_hk">expect</i> ali.owner = <i class="_hk">yes</i> <i class="_hk">fails</i>
+    <i class="_hk">as</i> sam
+      <i class="_hk">delete</i> b
+  <i class="_hk">expect</i> <i class="_ht">Booking</i>.count == <i class="_hn">0</i>
+
+<i class="_hk">test</i> <i class="_hs">&quot;the first account is the owner, and only the first&quot;</i>
+  <i class="_hk">for</i> who <i class="_hk">in</i> [<i class="_hs">&quot;sam@a.co&quot;</i>, <i class="_hs">&quot;ali@a.co&quot;</i>, <i class="_hs">&quot;lia@a.co&quot;</i>]
+    <i class="_hk">as</i> <i class="_hk">none</i>
+      <i class="_hk">let</i> p = <i class="_hk">visit</i> /<i class="_hk">in</i>
+      p.fill(<i class="_hs">&quot;Email&quot;</i>, who)
+      p.fill(<i class="_hs">&quot;Password&quot;</i>, <i class="_hs">&quot;long-enough-1&quot;</i>)
+      p.click(<i class="_hs">&quot;Sign up&quot;</i>)
+      <i class="_hk">expect</i> p.sees(<i class="_hs">&quot;Bookings&quot;</i>)
+  <i class="_hk">expect</i> (<i class="_ht">User</i> <i class="_hk">where</i> owner).map(u =&gt; u.email).join(<i class="_hs">&quot; &quot;</i>) == <i class="_hs">&quot;sam@a.co&quot;</i></code></pre>
+<p><code dir="ltr">unique</code> keeps the promise, even when two people press at the same moment. The check before it is there for a clear message. <code dir="ltr">owner</code> starts as yes only while there are no accounts, so the first person to sign up is the owner: sign up yourself before you give the address to anyone.</p>
+<p>If the shop uses <code dir="ltr">today</code> or <code dir="ltr">now.hour</code>, write its zone in <code dir="ltr">hariri.json</code>, for example <code dir="ltr">&quot;timezone&quot;: &quot;Asia/Riyadh&quot;</code>. Most rented servers are on London time.</p>
+<h2 id="ask-before-deleting">Ask before deleting</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Note</i>
+  body text
+  <i class="_hk">read</i>, <i class="_hk">delete</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Notes&quot;</i>
+  <i class="_hk">for</i> n <i class="_hk">in</i> <i class="_ht">Note</i>
+    row between
+      text n.body
+      button <i class="_hs">&quot;Delete&quot;</i> danger little
+        <i class="_hk">on</i> click
+          <i class="_hk">if</i> confirm(<i class="_hs">&quot;Delete it? It cannot come back.&quot;</i>)
+            <i class="_hk">delete</i> n</code></pre>
+<h2 id="a-javascript-library">A JavaScript library</h2>
+<p>Put the file <code dir="ltr">clock.js</code> next to <code dir="ltr">main.hariri</code>:</p>
+<pre dir="ltr"><code class="lang-js">export function clock(box, zone) {
+  const draw = () =&gt; { box.textContent = new Date().toLocaleTimeString('en', { timeZone: zone() }) }
+  const t = setInterval(draw, 1000)
+  box.watch(draw)
+  return () =&gt; clearInterval(t)
+}</code></pre>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">use</i> js <i class="_hs">&quot;./clock.js&quot;</i>
+  <i class="_hk">client</i> <i class="_hk">fn</i> clock(zone text)
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Clock&quot;</i>
+  <i class="_hk">var</i> zone = <i class="_hs">&quot;Asia/Riyadh&quot;</i>
+  choice zone <i class="_hs">&quot;City&quot;</i> <i class="_hk">from</i> [<i class="_hs">&quot;Asia/Riyadh&quot;</i>, <i class="_hs">&quot;Europe/London&quot;</i>]
+  native clock(zone)</code></pre></div></article></div></main></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

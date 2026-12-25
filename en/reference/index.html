@@ -1,0 +1,479 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Language reference · Hariri</title><meta name="description" content="Everything in the Hariri language, part by part, with an example for each idea."><meta property="og:description" content="Everything in the Hariri language, part by part, with an example for each idea."><meta property="og:title" content="Language reference · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/reference"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/reference"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/reference"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" aria-current="page" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/reference">العربية</a></div></nav></div></header><!--[--><div class="_w"><main class="_c _m x3"><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#1-a-program">1. A program</a><a class="g" href="#2-text-of-a-program">2. Text of a program</a><a class="g" href="#3-variables">3. Variables</a><a class="g" href="#4-functions">4. Functions</a><a class="g" href="#5-conditions-loops-matching">5. Conditions, loops, matching</a><a class="g" href="#6-kinds-and-shapes">6. Kinds and shapes</a><a class="g" href="#7-nothing-and-failure">7. Nothing, and failure</a><a class="g" href="#8-data">8. Data</a><a class="g" href="#9-pages">9. Pages</a><a class="g" href="#10-elements">10. Elements</a><a class="g" href="#11-events">11. Events</a><a class="g" href="#12-views">12. Views</a><a class="g" href="#13-style">13. Style</a><a class="g" href="#14-motion">14. Motion</a><a class="g" href="#15-server-work">15. Server work</a><a class="g" href="#16-languages">16. Languages</a><a class="g" href="#17-modules-packages-and-javascript">17. Modules, packages and JavaScript</a><a class="g" href="#18-tests">18. Tests</a><a class="g" href="#19-arabic-keywords">19. Arabic keywords</a><a class="g" href="#20-standard-library">20. Standard library</a><a class="g" href="#21-what-the-compiler-promises">21. What the compiler promises</a><a class="g" href="#22-films">22. Films</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Language reference</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#1-a-program">1. A program</a><a class="c" href="#2-text-of-a-program">2. Text of a program</a><a class="c" href="#3-variables">3. Variables</a><a class="c" href="#4-functions">4. Functions</a><a class="c" href="#5-conditions-loops-matching">5. Conditions, loops, matching</a><a class="c" href="#6-kinds-and-shapes">6. Kinds and shapes</a><a class="c" href="#7-nothing-and-failure">7. Nothing, and failure</a><a class="c" href="#8-data">8. Data</a><a class="c" href="#9-pages">9. Pages</a><a class="c" href="#10-elements">10. Elements</a><a class="c" href="#11-events">11. Events</a><a class="c" href="#12-views">12. Views</a><a class="c" href="#13-style">13. Style</a><a class="c" href="#14-motion">14. Motion</a><a class="c" href="#15-server-work">15. Server work</a><a class="c" href="#16-languages">16. Languages</a><a class="c" href="#17-modules-packages-and-javascript">17. Modules, packages and JavaScript</a><a class="c" href="#18-tests">18. Tests</a><a class="c" href="#19-arabic-keywords">19. Arabic keywords</a><a class="c" href="#20-standard-library">20. Standard library</a><a class="c" href="#21-what-the-compiler-promises">21. What the compiler promises</a><a class="c" href="#22-films">22. Films</a><!--]--></div></details><div class="_md"><h2 id="1-a-program">1. A program</h2>
+<p>A program is one <code dir="ltr">.hariri</code> file, or several joined with <code dir="ltr">use</code>. One file holds the interface, its style, the data, the rules about who may touch the data, and the server code. The compiler decides what runs in the browser and what runs on the server.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;Notes&quot;</i>
+
+<i class="_hk">store</i> <i class="_ht">Note</i>
+  body text <i class="_hn">1..200</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i>, <i class="_hk">delete</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Notes&quot;</i>
+  <i class="_hk">var</i> draft = <i class="_hs">&quot;&quot;</i>
+  form
+    field draft <i class="_hs">&quot;New note&quot;</i>
+    button <i class="_hs">&quot;Add&quot;</i> primary
+    <i class="_hk">on</i> submit
+      <i class="_hk">add</i> <i class="_ht">Note</i> {body: draft}
+      draft = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">for</i> n <i class="_hk">in</i> <i class="_ht">Note</i> <i class="_hk">by</i> at <i class="_hk">desc</i>
+    row between
+      text n.body
+      button <i class="_hs">&quot;Delete&quot;</i> quiet -&gt; <i class="_hk">delete</i> n
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;Nothing yet&quot;</i> muted</code></pre>
+<h2 id="2-text-of-a-program">2. Text of a program</h2>
+<ul><li>Blocks are made with indentation: two spaces a level. <code dir="ltr">hariri format</code> makes them even. A line that fits no level, or is one space too deep, is an error that says how many spaces would fit, and nothing is guessed.</li><li><code dir="ltr">--</code> starts a comment. <code dir="ltr">---</code> starts a documentation comment that editors show.</li><li>A line that starts with <code dir="ltr">~</code> or <code dir="ltr">|&gt;</code> continues the line above.</li><li>Names may use any script. Every keyword has an Arabic twin (section 19) with exactly the same meaning.</li><li><code dir="ltr">،</code> <code dir="ltr">؟</code> and the digits <code dir="ltr">٠</code> to <code dir="ltr">٩</code> are read as <code dir="ltr">,</code> <code dir="ltr">?</code> and <code dir="ltr">0</code> to <code dir="ltr">9</code>.</li></ul>
+<h3 id="values">Values</h3>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">let</i> a = <i class="_hn">12</i>
+<i class="_hk">let</i> b = <i class="_hn">3.5</i>
+<i class="_hk">let</i> c = <i class="_hs">&quot;text with {a + 1} inside&quot;</i>
+<i class="_hk">let</i> d = <i class="_hk">yes</i>
+<i class="_hk">let</i> e = <i class="_hk">none</i>
+<i class="_hk">let</i> f = [<i class="_hn">1</i>, <i class="_hn">2</i>, <i class="_hn">3</i>]
+<i class="_hk">let</i> g = {name: <i class="_hs">&quot;Sam&quot;</i>, age: <i class="_hn">30</i>}
+<i class="_hk">let</i> h = <i class="_hn">1h</i> + <i class="_hn">30m</i>
+<i class="_hk">let</i> i = <i class="_hs">&quot;&quot;</i><i class="_hs">&quot;
+  several
+  lines
+  &quot;</i><i class="_hs">&quot;&quot;</i>
+<i class="_hk">let</i> j = money(<i class="_hn">19.99</i>)
+<i class="_hk">let</i> k = time(<i class="_hn">2025</i>, <i class="_hn">3</i>, <i class="_hn">9</i>)
+<i class="_hk">let</i> l = <i class="_hn">#0a6b52</i>
+<i class="_hk">print</i> [a, b, f.count, g.age, i.length]
+<i class="_hk">print</i> [c, j.format, k.iso, h.text]
+<i class="_hk">print</i> d <i class="_hk">and</i> e == <i class="_hk">none</i> <i class="_hk">and</i> l == l</code></pre>
+<p>Inside quotes, <code dir="ltr">{…}</code> holds an expression, and <code dir="ltr">\n \t \&quot; \\ \{ \u{1F600}</code> are escapes. Text tagged with a language, <code dir="ltr">en&quot;Hello&quot; ar&quot;مرحبا&quot;</code>, picks the visitor's language.</p>
+<h3 id="types">Types</h3>
+<div class="tw"><table><thead><tr><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code dir="ltr">text</code>, <code dir="ltr">text 1..80</code></td><td>text, optionally with a length range</td></tr><tr><td><code dir="ltr">int</code>, <code dir="ltr">num</code>, <code dir="ltr">int 0..10</code></td><td>whole and decimal numbers, optionally with a range</td></tr><tr><td><code dir="ltr">money</code></td><td>an exact amount in the currency of the app</td></tr><tr><td><code dir="ltr">flag</code></td><td><code dir="ltr">yes</code> or <code dir="ltr">no</code></td></tr><tr><td><code dir="ltr">time</code>, <code dir="ltr">duration</code></td><td>a moment, a length of time</td></tr><tr><td><code dir="ltr">email</code>, <code dir="ltr">url</code>, <code dir="ltr">password</code>, <code dir="ltr">image</code>, <code dir="ltr">video</code>, <code dir="ltr">file</code>, <code dir="ltr">color</code>, <code dir="ltr">json</code></td><td>text and files that are checked for you</td></tr><tr><td><code dir="ltr">list T</code>, <code dir="ltr">map T</code>, <code dir="ltr">{name text, age int}</code></td><td>collections and records</td></tr><tr><td><code dir="ltr">T?</code></td><td>a <code dir="ltr">T</code> or <code dir="ltr">none</code></td></tr><tr><td><code dir="ltr">secret T</code></td><td>a value that must never reach a browser</td></tr><tr><td><code dir="ltr">fn(int) text</code></td><td>a function</td></tr></tbody></table></div>
+<p>Types are inferred. You write them for function parameters, store fields and view parameters, and anywhere else you like.</p>
+<p>The limit in a type, like <code dir="ltr">int 0..10</code>, is checked by the compiler for a value written in the code, and while running for whatever comes from a browser and for every value that is stored. A number your own code works out and passes between its own functions is not checked again.</p>
+<h2 id="3-variables">3. Variables</h2>
+<p><code dir="ltr">let</code> names a value. <code dir="ltr">var</code> names a value that changes. In a page, a <code dir="ltr">let</code> that reads something changing is always up to date, so there is no separate word for derived values.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> price = <i class="_hn">10</i>
+<i class="_hk">let</i> withTax = price * <i class="_hn">1.15</i>
+text <i class="_hs">&quot;{withTax}&quot;</i>
+button <i class="_hs">&quot;Raise&quot;</i> -&gt; price += <i class="_hn">1</i></code></pre>
+<p>A <code dir="ltr">var</code> at the top of a file is shared by all pages. Add <code dir="ltr">saved</code> and it stays in the visitor's browser after the page is closed, and in step between open tabs:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> cart map int = {} <i class="_hk">saved</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Cart&quot;</i>
+  button <i class="_hs">&quot;Add&quot;</i> -&gt; cart.set(<i class="_hs">&quot;tea&quot;</i>, (cart.get(<i class="_hs">&quot;tea&quot;</i>) ?? <i class="_hn">0</i>) + <i class="_hn">1</i>)
+  text <i class="_hs">&quot;{cart.count} products&quot;</i></code></pre>
+<h2 id="4-functions">4. Functions</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">fn</i> area(w num, h num) num = w * h
+  <i class="_hk">expect</i> area(<i class="_hn">2</i>, <i class="_hn">3</i>) == <i class="_hn">6</i>
+
+<i class="_hk">fn</i> initials(name text) text
+  <i class="_hk">let</i> parts = name.words
+  <i class="_hk">return</i> parts.map(p =&gt; p.slice(<i class="_hn">0</i>, <i class="_hn">1</i>)).join(<i class="_hs">&quot;&quot;</i>)
+  <i class="_hk">expect</i> initials(<i class="_hs">&quot;Ada Lovelace&quot;</i>) == <i class="_hs">&quot;AL&quot;</i>
+
+<i class="_hk">fn</i> first&lt;<i class="_ht">T</i>&gt;(items list <i class="_ht">T</i>, other <i class="_ht">T</i>) <i class="_ht">T</i> = items.first ?? other
+  <i class="_hk">expect</i> first([], <i class="_hn">7</i>) == <i class="_hn">7</i></code></pre>
+<p><code dir="ltr">expect</code> lines under a function are examples. They run while compiling, so a wrong example is a compile error and costs nothing at run time.
+A function value is written <code dir="ltr">x =&gt; x * 2</code> or <code dir="ltr">(a, b) =&gt; a + b</code>. <code dir="ltr">.name</code> is short for <code dir="ltr">x =&gt; x.name</code>. <code dir="ltr">a |&gt; f(b)</code> means <code dir="ltr">f(a, b)</code>. Arguments may be named: <code dir="ltr">area(h: 2, w: 3)</code>. The default of a parameter cannot use another parameter. After <code dir="ltr">|&gt;</code> comes one call, so <code dir="ltr">5 |&gt; inc(1) == 6</code> compares its result.
+A function can be handed to a view or to <code dir="ltr">native</code>, and one that runs on the server then sends its request when it is called. On the server itself, a function that waits cannot be handed around as a value: call it.</p>
+<h2 id="5-conditions-loops-matching">5. Conditions, loops, matching</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">let</i> n = <i class="_hn">7</i>
+<i class="_hk">if</i> n &gt; <i class="_hn">5</i> <i class="_hk">and</i> n mod <i class="_hn">2</i> == <i class="_hn">1</i>
+  <i class="_hk">print</i> <i class="_hs">&quot;odd and big&quot;</i>
+<i class="_hk">else</i> <i class="_hk">if</i> n == <i class="_hn">0</i>
+  <i class="_hk">print</i> <i class="_hs">&quot;zero&quot;</i>
+<i class="_hk">else</i>
+  <i class="_hk">print</i> <i class="_hs">&quot;other&quot;</i>
+
+<i class="_hk">for</i> i <i class="_hk">in</i> <i class="_hn">1..3</i>
+  <i class="_hk">if</i> i == <i class="_hn">2</i>
+    <i class="_hk">skip</i>
+  <i class="_hk">print</i> i
+<i class="_hk">for</i> word, at <i class="_hk">in</i> [<i class="_hs">&quot;a&quot;</i>, <i class="_hs">&quot;b&quot;</i>]
+  <i class="_hk">if</i> at &gt; <i class="_hn">5</i>
+    <i class="_hk">stop</i>
+  <i class="_hk">print</i> <i class="_hs">&quot;{at}: {word}&quot;</i>
+
+<i class="_hk">var</i> left = <i class="_hn">3</i>
+<i class="_hk">while</i> left &gt; <i class="_hn">0</i>
+  left -= <i class="_hn">1</i>
+
+<i class="_hk">let</i> size = <i class="_hk">if</i> n &gt; <i class="_hn">5</i> <i class="_hk">then</i> <i class="_hs">&quot;big&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;small&quot;</i>
+<i class="_hk">let</i> grade = <i class="_hk">match</i> n
+  <i class="_hn">0</i> =&gt; <i class="_hs">&quot;none&quot;</i>
+  <i class="_hn">1..5</i> =&gt; <i class="_hs">&quot;few&quot;</i>
+  <i class="_hn">6</i> | <i class="_hn">7</i> =&gt; <i class="_hs">&quot;some&quot;</i>
+  x <i class="_hk">if</i> x &gt; <i class="_hn">100</i> =&gt; <i class="_hs">&quot;huge {x}&quot;</i>
+  _ =&gt; <i class="_hs">&quot;many&quot;</i>
+<i class="_hk">print</i> size + grade</code></pre>
+<p>Operators, loosest first: <code dir="ltr">or</code>, <code dir="ltr">and</code>, <code dir="ltr">not</code>, comparison (<code dir="ltr">== != &lt; &lt;= &gt; &gt;= in is</code>), <code dir="ltr">??</code>, <code dir="ltr">..</code>, <code dir="ltr">+ -</code>, <code dir="ltr">* / mod</code>, unary <code dir="ltr">-</code>, then calls and fields. An amount of <code dir="ltr">money</code> is a number: <code dir="ltr">price * count</code> and <code dir="ltr">price + 5</code> are amounts too.</p>
+<p><code dir="ltr">is</code> asks whether a value fits a pattern, the same patterns that <code dir="ltr">match</code> takes: <code dir="ltr">n is 1..5</code>, <code dir="ltr">answer is got(_)</code>, <code dir="ltr">x is not none</code>. It only answers yes or no: to use what a case holds, write <code dir="ltr">match</code>. A range may be open at the top: <code dir="ltr">5..</code> is five and up. In the limits of a type it may be open at either end: <code dir="ltr">int 5..</code>, <code dir="ltr">text ..80</code>.</p>
+<p>Dividing by zero, with <code dir="ltr">/</code> or <code dir="ltr">mod</code>, is a failure with the message <code dir="ltr">division by zero</code>. It is never an infinite or an empty number.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">let</i> a = [<i class="_hn">1</i>, <i class="_hn">2</i>]
+<i class="_hk">let</i> name = <i class="_hs">&quot;Sam&quot;</i>
+<i class="_hk">print</i> [<i class="_hn">0</i>, ...a, <i class="_hn">3</i>]
+<i class="_hk">print</i> {name, <i class="_hs">&quot;full name&quot;</i>: <i class="_hs">&quot;Sam Lee&quot;</i>}
+<i class="_hk">print</i> <i class="_hn">7</i> <i class="_hk">is</i> <i class="_hn">5..</i> <i class="_hk">and</i> <i class="_hk">not</i> (<i class="_hn">7</i> <i class="_hk">is</i> <i class="_hn">1..5</i>)
+<i class="_hk">print</i> (<i class="_hk">try</i> <i class="_hn">7</i> / a.count) ?? <i class="_hn">0</i></code></pre>
+<p><code dir="ltr">[...a, 3]</code> puts the items of a list inside another. In a record, <code dir="ltr">{name}</code> is short for <code dir="ltr">{name: name}</code>, and a key with a space goes in quotes.</p>
+<h2 id="6-kinds-and-shapes">6. Kinds and shapes</h2>
+<p>A <code dir="ltr">kind</code> is a choice between named cases, which may carry values. <code dir="ltr">match</code> on a kind must cover every case. A <code dir="ltr">shape</code> is a named record. Both can be generic, and both can hold themselves: <code dir="ltr">shape Node</code> with a field <code dir="ltr">kids list Node</code> is a tree. The default of a field in a shape is a plain value: it cannot read data or the time. Two kinds may have a case of the same name: the place decides which one is meant, and <code dir="ltr">Payment.cash</code> says it outright.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">kind</i> <i class="_ht">Payment</i>
+  cash
+  card(last4 text)
+  later <i class="_hs">&quot;Pay later&quot;</i>
+
+<i class="_hk">shape</i> <i class="_ht">Line</i>
+  name text
+  qty int = <i class="_hn">1</i>
+
+<i class="_hk">kind</i> <i class="_ht">Answer</i>&lt;<i class="_ht">T</i>&gt;
+  got(value <i class="_ht">T</i>)
+  nothing
+
+<i class="_hk">fn</i> say(p <i class="_ht">Payment</i>) text = <i class="_hk">match</i> p
+  cash =&gt; <i class="_hs">&quot;Cash&quot;</i>
+  card(last4) =&gt; <i class="_hs">&quot;Card ending {last4}&quot;</i>
+  later =&gt; p.label
+  <i class="_hk">expect</i> say(card(<i class="_hs">&quot;4242&quot;</i>)) == <i class="_hs">&quot;Card ending 4242&quot;</i>
+  <i class="_hk">expect</i> say(later) == <i class="_hs">&quot;Pay later&quot;</i>
+
+<i class="_hk">fn</i> open&lt;<i class="_ht">T</i>&gt;(a <i class="_ht">Answer</i>&lt;<i class="_ht">T</i>&gt;, other <i class="_ht">T</i>) <i class="_ht">T</i> = <i class="_hk">match</i> a
+  got(v) =&gt; v
+  nothing =&gt; other
+  <i class="_hk">expect</i> open(got(<i class="_hn">3</i>), <i class="_hn">0</i>) == <i class="_hn">3</i></code></pre>
+<p>A shape is built by its name, <code dir="ltr">Line(&quot;Milk&quot;, qty: 2)</code>, or written as a record where the type is known, <code dir="ltr">let l Line = {name: &quot;Milk&quot;}</code>. Fields with a default may be left out, and <code dir="ltr">{...l, qty: 3}</code> copies with a change.</p>
+<p>A case is written by its name, <code dir="ltr">got(3)</code>, or with its kind in front, <code dir="ltr">Answer.got(3)</code>. The longer form is needed when two kinds share a case name and the place does not say which kind it wants. <code dir="ltr">Payment.all</code> lists the cases that carry nothing. <code dir="ltr">.label</code> is the text for people, <code dir="ltr">.name</code> the word in the code.</p>
+<h2 id="7-nothing-and-failure">7. Nothing, and failure</h2>
+<p>A value of type <code dir="ltr">T?</code> may be <code dir="ltr">none</code>. Using it without checking is a compile error:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Post</i>
+  title text
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;X&quot;</i>
+  text <i class="_ht">Post</i>.first.title</code></pre>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">let</i> names = [<i class="_hs">&quot;Sam&quot;</i>, <i class="_hs">&quot;Lee&quot;</i>]
+<i class="_hk">let</i> found = names.find(n =&gt; n == <i class="_hs">&quot;Zed&quot;</i>)
+<i class="_hk">print</i> found ?? <i class="_hs">&quot;nobody&quot;</i>
+<i class="_hk">print</i> found?.length ?? <i class="_hn">0</i>
+<i class="_hk">if</i> found
+  <i class="_hk">print</i> found.length</code></pre>
+<p>What an <code dir="ltr">if</code> found out holds until the value may have changed: after an assignment to it or to its row, in a loop that changes it, after a call that may change it, after <code dir="ltr">delete</code>, <code dir="ltr">login</code> or <code dir="ltr">logout</code>, and in a function kept for later, the value is optional again. A <code dir="ltr">let</code> never changes, so what is known about it stays.</p>
+<p><code dir="ltr">fail &quot;message&quot;</code> stops the current work and undoes its database changes. The message reaches the person who caused it. <code dir="ltr">try</code> turns a failure into <code dir="ltr">none</code>, and a <code dir="ltr">try</code> block catches it. What was changed inside the <code dir="ltr">try</code> before the failure is undone, in the database and in the rows you hold, and what was changed before the <code dir="ltr">try</code> stays.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">fn</i> half(n int) int
+  <i class="_hk">if</i> n mod <i class="_hn">2</i> == <i class="_hn">1</i>
+    <i class="_hk">fail</i> <i class="_hs">&quot;{n} is odd&quot;</i>
+  <i class="_hk">return</i> (n / <i class="_hn">2</i>).floor
+
+<i class="_hk">test</i> <i class="_hs">&quot;failure&quot;</i>
+  <i class="_hk">expect</i> half(<i class="_hn">3</i>) <i class="_hk">fails</i> <i class="_hs">&quot;odd&quot;</i>
+  <i class="_hk">expect</i> (<i class="_hk">try</i> half(<i class="_hn">3</i>)) ?? <i class="_hn">0</i> == <i class="_hn">0</i>
+  <i class="_hk">try</i>
+    half(<i class="_hn">5</i>)
+  <i class="_hk">catch</i> e
+    <i class="_hk">expect</i> e.message == <i class="_hs">&quot;5 is odd&quot;</i></code></pre>
+<h2 id="8-data">8. Data</h2>
+<p>A <code dir="ltr">store</code> is a table that stays on disk. Every field has a type, and the type is enforced four times from this one line: while compiling, in the form, on the server, and inside the database.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  name text <i class="_hn">1..40</i>
+  role member | editor | admin = member
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i> <i class="_hk">or</i> <i class="_hk">me</i>.role == admin
+  <i class="_hk">change</i> name <i class="_hk">when</i> it == <i class="_hk">me</i>
+  <i class="_hk">change</i> role <i class="_hk">when</i> <i class="_hk">me</i>.role == admin
+
+<i class="_hk">store</i> <i class="_ht">Post</i>
+  title text <i class="_hn">1..80</i>
+  body text = <i class="_hs">&quot;&quot;</i>
+  author <i class="_ht">User</i> = <i class="_hk">me</i>
+  price money <i class="_hn">0..</i> = <i class="_hn">0</i>
+  tags list text = []
+  open flag = <i class="_hk">no</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i> <i class="_hk">when</i> open <i class="_hk">or</i> author == <i class="_hk">me</i>
+  <i class="_hk">create</i> <i class="_hk">when</i> <i class="_hk">me</i>
+  <i class="_hk">change</i>, <i class="_hk">delete</i> <i class="_hk">when</i> author == <i class="_hk">me</i></code></pre>
+<p>Field words: <code dir="ltr">= value</code> default, <code dir="ltr">unique</code> (not on <code dir="ltr">json</code> or a map, whose order is not fixed), <code dir="ltr">index</code>, <code dir="ltr">secret</code>, <code dir="ltr">?</code> optional. A field whose type is a store is a relation. When the other store lets everyone read, the relation is always there. When it does not, the row may be hidden from the person who asks, so the relation may be none: <code dir="ltr">b.by?.name</code>. A default may read data, and it is worked out by the app itself, not under the rules of the visitor: <code dir="ltr">owner flag = User.count == 0</code> makes the first account the owner. A field cannot have a name that JavaScript gives to every object, such as <code dir="ltr">constructor</code>.</p>
+<p><strong>Rules.</strong> <code dir="ltr">read</code>, <code dir="ltr">create</code>, <code dir="ltr">change</code>, <code dir="ltr">delete</code>, or a list of them, then <code dir="ltr">everyone</code>, <code dir="ltr">nobody</code> or <code dir="ltr">when condition</code>. A field name after the verb makes a rule for that field only: the plain <code dir="ltr">read</code> rule decides which rows a person can see at all, and <code dir="ltr">read email when it == me</code> then narrows one field of them. A store without a rule for a verb allows nobody. The verbs may be followed by several fields: <code dir="ltr">change title, stage when …</code>. A <code dir="ltr">change</code> rule must hold twice, for the row as it was and for the row as it would become, so nobody can hand a row to a place they have no right to. Rules run on the server for every request, and reading rules become part of the SQL. A rule that asks about <code dir="ltr">me</code>, itself or through a function it calls, never applies to a visitor who is not signed in. The one exception is a question about signing in itself: <code dir="ltr">not me</code>, <code dir="ltr">me == none</code>, <code dir="ltr">me != none</code>. The <code dir="ltr">needs</code> of a function, a page and an <code dir="ltr">api</code> follow the same rule. A rule only answers yes or no: it cannot wait for the network and cannot change data. Where a plain record is wanted, a row is cut to the fields the record names, so nothing else travels with it. If one of those fields has its own read rule, the row is refused there, because the record would carry the field without its rule: write the fields you need. Inside a list, turn the rows into records yourself with <code dir="ltr">map</code>. <code dir="ltr">seed</code> and <code dir="ltr">every</code> are the app itself, so no rule stops them.</p>
+<p><strong>Accounts.</strong> <code dir="ltr">login by field</code> makes a store the account store. That gives you <code dir="ltr">me</code>, <code dir="ltr">signup({…})</code>, <code dir="ltr">login(email, password)</code> and <code dir="ltr">logout()</code>. Passwords are stored as scrypt hashes, and their type is secret. A browser may ask to sign in, sign up or sign out only where a page of yours does it. When only a server function does, the function and its <code dir="ltr">needs</code> are the one way in. <code dir="ltr">signup</code> is the app's own door, so the <code dir="ltr">create</code> rule of the account store does not stop it.</p>
+<p><strong>What an answer gives away.</strong> <code dir="ltr">unique</code> has to say that a value is taken, even when the field is hidden. The row that <code dir="ltr">add</code> gives back carries the fields your code uses, even if the store hides the row afterwards; a field with its own read rule stays hidden. Deleting a row empties the optional relations that point at it, whoever owns those rows, and a row that a required relation points at is not deleted. The message says how many rows and of which store only to a person who may read them.</p>
+<p><strong>Reading.</strong> The words <code dir="ltr">where</code>, <code dir="ltr">by</code>, <code dir="ltr">desc</code>, <code dir="ltr">limit</code> and <code dir="ltr">skip</code> work on stores and on lists. Inside <code dir="ltr">where</code>, names are the fields; <code dir="ltr">it</code> is the row.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">let</i> open = <i class="_ht">Post</i> <i class="_hk">where</i> open <i class="_hk">and</i> price &gt; money(<i class="_hn">5</i>) <i class="_hk">by</i> at <i class="_hk">desc</i> <i class="_hk">limit</i> <i class="_hn">10</i>
+<i class="_hk">let</i> total = <i class="_ht">Post</i>.count
+<i class="_hk">let</i> one = <i class="_ht">Post</i>(<i class="_hs">&quot;some-id&quot;</i>)
+<i class="_hk">let</i> mine = (<i class="_ht">Post</i> <i class="_hk">where</i> title.has(<i class="_hs">&quot;news&quot;</i>)).map(.title)
+<i class="_hk">print</i> [total, open.count, mine.count]
+<i class="_hk">print</i> one?.title ?? <i class="_hs">&quot;gone&quot;</i></code></pre>
+<p><strong>Writing.</strong></p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">fn</i> rename(p <i class="_ht">Post</i>, title text)
+  p.title = title
+
+<i class="_hk">fn</i> write(title text) <i class="_ht">Post</i>
+  <i class="_hk">let</i> p = <i class="_hk">add</i> <i class="_ht">Post</i> {title: title}
+  p.tags.<i class="_hk">add</i>(<i class="_hs">&quot;new&quot;</i>)
+  <i class="_hk">return</i> p
+
+<i class="_hk">fn</i> erase(p <i class="_ht">Post</i>)
+  <i class="_hk">delete</i> p</code></pre>
+<p>A function that runs on the server is one transaction: all of its changes are saved, or none. The same goes for a job (<code dir="ltr">every</code>), for <code dir="ltr">seed</code>, and for an <code dir="ltr">api</code>. A function that waits for something (<code dir="ltr">http</code>, <code dir="ltr">wait</code>, <code dir="ltr">together</code>, <code dir="ltr">signup</code>, <code dir="ltr">login</code>, <code dir="ltr">logout</code>, or a server function from JavaScript) is not: other visitors are served while it waits, so each change is saved as it happens. A <code dir="ltr">try</code> follows the same rule: when it fails, everything in it is undone, unless something in it waits, and then nothing is. A sign-in or a sign-out is never undone. Put changes that belong together in a function of their own, which does not wait, and call it: that call is saved whole or not at all. Work inside <code dir="ltr">background</code> is not waited for: it starts after the changes are saved, does not start if they failed, and is a step of its own by the same rule. <code dir="ltr">trusted fn</code> skips the rules, so if a page can call it, it must say who may: <code dir="ltr">trusted fn like(p Post) needs me</code>, or <code dir="ltr">needs everyone</code>. What it returns is sent as it is, so return what the page needs and not the whole row. Fields of a secret type stay behind even then.</p>
+<p>Drawing a page only reads. A function that changes data cannot be called while a page is drawn, since opening the page would change it: call it from an event such as <code dir="ltr">on click</code> or <code dir="ltr">on start</code>.</p>
+<p><strong>Files.</strong> A field of type <code dir="ltr">image</code>, <code dir="ltr">video</code> or <code dir="ltr">file</code> holds a file that was uploaded to this app and nothing else, so a made-up address is refused. The server reads the kind of the file from its first bytes and its size from what arrived. An app without such a field takes no uploads, in an app with accounts only a signed-in visitor can upload, and a file that no row uses is removed after an hour: one that was never saved, one whose row was deleted, and one that was replaced. A browser that already showed it may keep its own copy. The address of a file holds a long random name and is sent only with its row, so a visitor who may not read the row never gets it. The file itself has no rule: anyone who was given the address can open it without signing in, so do not keep there what must stay closed to a person who has the link.</p>
+<p><strong>First data.</strong> <code dir="ltr">seed</code> runs once for each database, before the first visitor. If it fails, nothing of it stays.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">City</i>
+  name text <i class="_hk">unique</i>
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">seed</i>
+  <i class="_hk">for</i> name <i class="_hk">in</i> [<i class="_hs">&quot;Riyadh&quot;</i>, <i class="_hs">&quot;Jeddah&quot;</i>, <i class="_hs">&quot;Abha&quot;</i>]
+    <i class="_hk">add</i> <i class="_ht">City</i> {name: name}</code></pre>
+<p><strong>Changing a store.</strong> Edit the fields and start the app again. Rows stay, a new field takes its default in the old rows, and a field you removed goes. A default that is worked out, such as <code dir="ltr">now</code>, is worked out once for all of them. Before any change Hariri copies the database file next to the old one. If old rows have no value for a required field, or break a new limit, the app does not start, says which field, and leaves the data as it was.</p>
+<p><strong>Live.</strong> A list shown on a page updates by itself in every open window when the data changes.</p>
+<h2 id="9-pages">9. Pages</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;Shop&quot;</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Home&quot;</i>
+  description <i class="_hs">&quot;What we sell&quot;</i>
+  link <i class="_hs">&quot;Product 7&quot;</i> to /product/<i class="_hn">7</i>
+
+<i class="_hk">page</i> /product/{id int}
+  title <i class="_hs">&quot;Product {id}&quot;</i>
+  text <i class="_hs">&quot;Number {id}&quot;</i>
+
+<i class="_hk">page</i> /account <i class="_hk">needs</i> <i class="_hk">me</i> <i class="_hk">else</i> /
+  title <i class="_hs">&quot;Account&quot;</i>
+  text <i class="_hk">me</i>.name
+
+<i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  name text
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i>
+
+<i class="_hk">layout</i>
+  header
+    nav
+      link <i class="_hs">&quot;Shop&quot;</i> to /
+  main
+    <i class="_hk">slot</i></code></pre>
+<p><code dir="ltr">needs</code> guards a page on the server and in the browser. It is asked before any data arrives, so it uses <code dir="ltr">me</code>, the address and what is fixed, and data in it is an error (S021): for a row, ask inside the page. <code dir="ltr">layout</code> wraps every page, and a page marked <code dir="ltr">bare</code> skips it. <code dir="ltr">let x = Post(id) else missing</code> shows the 404 page, and <code dir="ltr">else go /</code> sends the visitor somewhere else, also when the row is deleted while the page is open. Links to a page that does not exist are compile errors. An address made from what a visitor sent, such as <code dir="ltr">else go /{next}</code>, never leads to another site.</p>
+<p>A page with nothing interactive is sent as plain HTML with no JavaScript.</p>
+<p>A page gets a readable frame: 48rem wide with space around it. A page that has its own <code dir="ltr">main</code> or <code dir="ltr">section</code>, or whose only element has both <code dir="ltr">hcenter</code> and <code dir="ltr">pad</code>, draws its own frame.</p>
+<p><code dir="ltr">page /city/{name text} for [&quot;riyadh&quot;, &quot;jeddah&quot;]</code> gives <code dir="ltr">build --static</code> the addresses to write as files. A program always writes its addresses from <code dir="ltr">/</code>. When the files open in a folder of a site, <code dir="ltr">--url https://me.github.io/my-site</code>, or <code dir="ltr">url</code> in <code dir="ltr">app</code>, puts the folder in front of every link, picture and font.</p>
+<h2 id="10-elements">10. Elements</h2>
+<p><code dir="ltr">tag content style… -&gt; action</code>, then an indented block of children.</p>
+<div class="tw"><table><thead><tr><th>Group</th><th>Elements</th></tr></thead><tbody><tr><td>Boxes</td><td><code dir="ltr">column row grid stack center box card spacer divider</code></td></tr><tr><td>Parts of a page</td><td><code dir="ltr">header nav main section article aside footer</code></td></tr><tr><td>Words</td><td><code dir="ltr">h1 h2 h3 h4 text span small strong em quote code pre badge markdown</code></td></tr><tr><td>Actions</td><td><code dir="ltr">button link</code></td></tr><tr><td>Media</td><td><code dir="ltr">image video audio icon svg</code></td></tr><tr><td>Lists</td><td><code dir="ltr">list item table tr th td fold</code></td></tr><tr><td>Forms</td><td><code dir="ltr">form field area check toggle choice pick slider progress</code></td></tr><tr><td>Over the page</td><td><code dir="ltr">dialog</code></td></tr></tbody></table></div>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+<i class="_hk">var</i> agree = <i class="_hk">no</i>
+<i class="_hk">var</i> open = <i class="_hk">no</i>
+<i class="_hk">var</i> volume = <i class="_hn">3</i>
+form
+  field name <i class="_hs">&quot;Name&quot;</i> hint <i class="_hs">&quot;As on your card&quot;</i>
+  check agree <i class="_hs">&quot;I agree&quot;</i>
+  slider volume <i class="_hs">&quot;Volume&quot;</i> within <i class="_hn">0..10</i>
+  button <i class="_hs">&quot;Save&quot;</i> primary disabled <i class="_hk">if</i> <i class="_hk">not</i> agree
+  <i class="_hk">on</i> submit
+    <i class="_hk">notice</i> <i class="_hs">&quot;Saved {name}&quot;</i> good
+button <i class="_hs">&quot;More&quot;</i> -&gt; open = <i class="_hk">yes</i>
+dialog open <i class="_hs">&quot;Details&quot;</i>
+  text <i class="_hs">&quot;Volume {volume}&quot;</i></code></pre>
+<p>An input is tied to a <code dir="ltr">var</code> or to a field of a row. Its kind, limits and required state come from the type, so <code dir="ltr">field user.email &quot;Email&quot;</code> is an email box that refuses bad addresses, and a <code dir="ltr">var due time? = none</code> gets a box for a date and an hour. A <code dir="ltr">var</code> that is plain text takes its kind from where it goes: when its value reaches a password, what is typed is hidden, and so is the box it is compared with. <code dir="ltr">choice</code> lists the cases of a kind, or the items of <code dir="ltr">from</code>. <code dir="ltr">pick</code> shows the same choices side by side, all visible. On a picture, video or file it takes one from the visitor's device and uploads it. The second value is the label, which screen readers use. Leaving it out is an error.</p>
+<p>Conditions, loops and <code dir="ltr">match</code> work between elements as they do in functions. <code dir="ltr">for … else</code> draws the <code dir="ltr">else</code> part when the list is empty.</p>
+<h2 id="11-events">11. Events</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> q = <i class="_hs">&quot;&quot;</i>
+<i class="_hk">var</i> log list text = []
+button <i class="_hs">&quot;Go&quot;</i> -&gt; log.<i class="_hk">add</i>(<i class="_hs">&quot;click&quot;</i>)
+box
+  text <i class="_hs">&quot;Point at me&quot;</i>
+  <i class="_hk">on</i> hover -&gt; log.<i class="_hk">add</i>(<i class="_hs">&quot;in&quot;</i>)
+  <i class="_hk">on</i> leave -&gt; log.<i class="_hk">add</i>(<i class="_hs">&quot;out&quot;</i>)
+field q <i class="_hs">&quot;Search&quot;</i>
+  <i class="_hk">on</i> enter -&gt; log.<i class="_hk">add</i>(<i class="_hs">&quot;search {q}&quot;</i>)
+<i class="_hk">on</i> key <i class="_hs">&quot;ctrl+k&quot;</i> -&gt; focus(<i class="_hs">&quot;q&quot;</i>)
+<i class="_hk">on</i> <i class="_hk">change</i> of q -&gt; log.<i class="_hk">add</i>(q)
+<i class="_hk">every</i> <i class="_hn">5s</i>
+  log.clear()
+text <i class="_hs">&quot;{log.count}&quot;</i></code></pre>
+<p>Events: <code dir="ltr">click submit input change enter key hover leave focus blur start stop drop</code>. <code dir="ltr">start</code> runs when the page opens in a browser, <code dir="ltr">stop</code> when it closes.</p>
+<h2 id="12-views">12. Views</h2>
+<p>A <code dir="ltr">view</code> is an element of your own. <code dir="ltr">var</code> parameters are two-way. <code dir="ltr">slot</code> is where its children go.</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">view</i> <i class="_ht">Panel</i>(heading text, tone color = brand)
+  card
+    h3 heading color tone
+    <i class="_hk">slot</i>
+
+<i class="_hk">view</i> <i class="_ht">Stepper</i>(<i class="_hk">var</i> value int, step int = <i class="_hn">1</i>)
+  row
+    button <i class="_hs">&quot;Less&quot;</i> -&gt; value -= step
+    text <i class="_hs">&quot;{value}&quot;</i>
+    button <i class="_hs">&quot;More&quot;</i> -&gt; value += step
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Views&quot;</i>
+  <i class="_hk">var</i> n = <i class="_hn">1</i>
+  <i class="_ht">Panel</i>(<i class="_hs">&quot;Amount&quot;</i>)
+    <i class="_ht">Stepper</i>(n, step: <i class="_hn">5</i>)</code></pre>
+<h2 id="13-style">13. Style</h2>
+<p>Style words follow the content. There are no class names and no separate file. Numbers are steps of 0.25rem; <code dir="ltr">px</code>, <code dir="ltr">rem</code>, <code dir="ltr">%</code>, <code dir="ltr">vw</code> and <code dir="ltr">fr</code> work too.</p>
+<div class="tw"><table><thead><tr><th>Group</th><th>Words</th></tr></thead><tbody><tr><td>Space</td><td><code dir="ltr">gap pad margin width height tall</code> with sides <code dir="ltr">x y top bottom start end</code></td></tr><tr><td>Words</td><td><code dir="ltr">size weight bold italic mono display upper strike underline plain nowrap prewrap asis balance track lead align ltr rtl</code></td></tr><tr><td>Colour</td><td><code dir="ltr">color bg border edge radius round shadow opacity blurred</code></td></tr><tr><td>Placing</td><td><code dir="ltr">middle centered items between push self hcenter tight grow fixed min columns span ratio cover contain sticky pin relative layer scroll clip hide</code></td></tr><tr><td>Ready looks</td><td><code dir="ltr">primary quiet danger big little muted</code></td></tr></tbody></table></div>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">theme</i>
+  brand <i class="_hn">#0a6b52</i> dark <i class="_hn">#55d6b0</i>
+  radius <i class="_hn">10px</i>
+
+<i class="_hk">look</i> panel = pad <i class="_hn">6</i> bg surface radius <i class="_hn">3</i> border
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Style&quot;</i>
+  box panel width <i class="_hn">20rem</i>..<i class="_hn">60rem</i> phone(pad <i class="_hn">3</i>) hover(shadow <i class="_hn">2</i>) dark(border line)
+    h1 <i class="_hs">&quot;Big&quot;</i> size <i class="_hn">1.5rem</i>..<i class="_hn">3rem</i>
+    text <i class="_hs">&quot;Red when late&quot;</i> color bad <i class="_hk">if</i> <i class="_hn">2</i> &gt; <i class="_hn">1</i></code></pre>
+<ul><li><code dir="ltr">20rem..60rem</code> is a range that follows the screen, for a width or a text size.</li><li>A style value that is worked out goes in brackets: <code dir="ltr">width (step * 2rem)</code>, <code dir="ltr">color (if late then bad else ink)</code>. Sizes can be added and multiplied, also when their units differ: <code dir="ltr">(100% - 4rem)</code>.</li><li>Rows wrap by themselves, and <code dir="ltr">grid min 16rem</code> fits as many columns as there is room for. <code dir="ltr">phone(…)</code>, <code dir="ltr">wide(…)</code>, <code dir="ltr">hover(…)</code>, <code dir="ltr">press(…)</code>, <code dir="ltr">focus(…)</code> and <code dir="ltr">dark(…)</code> cover the rest.</li><li><code dir="ltr">font &quot;Name&quot; from &quot;/fonts/a-400.woff2&quot;, &quot;/fonts/a-700.woff2&quot;</code> loads your own files from <code dir="ltr">public</code>. The weight is read from the name, and a file with <code dir="ltr">arabic</code> or <code dir="ltr">latin</code> in its name is only downloaded by pages that need that script.</li><li>Colours: <code dir="ltr">brand ink paper surface muted line good bad warn white black</code>. Each has a dark version. A pair that is hard to read is a compile warning.</li><li><code dir="ltr">start</code> and <code dir="ltr">end</code> replace left and right, so Arabic pages mirror without extra work.</li></ul>
+<h2 id="14-motion">14. Motion</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">motion</i> wobble
+  <i class="_hk">from</i> rotate <i class="_hn">0</i>
+  <i class="_hn">50%</i> rotate <i class="_hn">3</i>
+  to rotate <i class="_hn">0</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Motion&quot;</i>
+  <i class="_hk">var</i> show = <i class="_hk">yes</i>
+  h1 <i class="_hs">&quot;Hello&quot;</i> enter rise
+  button <i class="_hs">&quot;Toggle&quot;</i> -&gt; show = <i class="_hk">not</i> show
+  <i class="_hk">if</i> show
+    card enter pop exit fade
+      text <i class="_hs">&quot;Bye&quot;</i>
+  list stagger <i class="_hn">60ms</i>
+    <i class="_hk">for</i> n <i class="_hk">in</i> <i class="_hn">1..4</i>
+      item <i class="_hs">&quot;Row {n}&quot;</i> reveal rise
+  box loop wobble <i class="_hn">3s</i>
+    text <i class="_hs">&quot;Wobble&quot;</i></code></pre>
+<p><code dir="ltr">enter</code> plays when an element appears, <code dir="ltr">exit</code> before it leaves, <code dir="ltr">reveal</code> when it scrolls into view, <code dir="ltr">loop</code> always, and <code dir="ltr">move</code> glides rows to their new place. Ready motions: <code dir="ltr">fade rise drop slide pop blur flip draw float pulse spin sway marquee blink grow</code>. Visitors who ask for less motion get none. A <code dir="ltr">look</code> and a <code dir="ltr">motion</code> are written into the stylesheet, so they cannot read data (S022): choose the look in the page.</p>
+<h2 id="15-server-work">15. Server work</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">secret</i> <i class="_ht">MAIL_KEY</i>
+
+<i class="_hk">server</i> <i class="_hk">fn</i> send(to email, body text)
+  <i class="_hk">let</i> r = http.post(<i class="_hs">&quot;https://mail.example/send&quot;</i>, {to: to, body: body}, {headers: {authorization: <i class="_hs">&quot;Bearer {MAIL_KEY}&quot;</i>}})
+  <i class="_hk">if</i> <i class="_hk">not</i> r.ok
+    <i class="_hk">fail</i> <i class="_hs">&quot;Mail was not sent&quot;</i>
+
+<i class="_hk">store</i> <i class="_ht">Visit</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">every</i> <i class="_hn">1h</i>
+  <i class="_hk">for</i> v <i class="_hk">in</i> <i class="_ht">Visit</i> <i class="_hk">where</i> at &lt; <i class="_hk">now</i> - <i class="_hn">30d</i>
+    <i class="_hk">delete</i> v
+
+<i class="_hk">api</i> <i class="_ht">GET</i> /<i class="_hk">api</i>/visits(<i class="_hk">limit</i> int = <i class="_hn">10</i>)
+  <i class="_hk">return</i> {count: <i class="_ht">Visit</i>.count, <i class="_hk">limit</i>: <i class="_hk">limit</i>}
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Mail&quot;</i>
+  button <i class="_hs">&quot;Send&quot;</i> -&gt; send(<i class="_hs">&quot;a@b.co&quot;</i>, <i class="_hs">&quot;Hi&quot;</i>)</code></pre>
+<p><code dir="ltr">secret</code> reads an environment variable on the server. A secret, or anything made from one, cannot flow into a page, a reply or a log: that is a compile error, not a warning:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">secret</i> <i class="_ht">KEY</i>
+
+<i class="_hk">server</i> <i class="_hk">fn</i> leak() text = <i class="_ht">KEY</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;X&quot;</i>
+  text leak()</code></pre>
+<p><code dir="ltr">sign</code>, <code dir="ltr">hash</code> and <code dir="ltr">same</code> use secrets without revealing them, and <code dir="ltr">http</code> may send one to the service it belongs to.</p>
+<p>The compiler follows the secret itself, through variables, lists, records, functions, <code dir="ltr">json</code> and <code dir="ltr">join</code>. It does not follow a fact about it: a comparison, a length, or which way an <code dir="ltr">if</code> went may be shown. Compare with <code dir="ltr">same(a, b)</code>, which takes the same time whatever the answer is. A function from <code dir="ltr">use js</code> is trusted to return what its line says, so write <code dir="ltr">secret text</code> there when it gives back a secret. When such a function fails, the visitor sees only &quot;Server error&quot;, and the whole message goes to the server's own log, with whatever the library wrote in it.</p>
+<p>An <code dir="ltr">api GET</code> only reads: browsers, search engines and link previews open such addresses on their own, so a change in one is an error (S023). Use <code dir="ltr">api POST</code>. A row in the parameters is looked up by its <code dir="ltr">id</code>, under the store's read rule, and an unknown one answers 404.</p>
+<p><strong>Limits.</strong> Each address gets a number of requests a minute: 6000 reads, 1200 calls to an <code dir="ltr">api</code>, 600 changes and 60 uploads. The key <code dir="ltr">limits</code> in <code dir="ltr">hariri.json</code> changes them or turns them off. A function with <code dir="ltr">needs</code> always runs on the server, even when it touches no data, so nobody can go around the question. Signing up is held to 20 accounts from one address in 10 minutes. A number that a visitor sends cannot hold the server either: a range has at most a million numbers, <code dir="ltr">repeat</code> and <code dir="ltr">pad</code> make at most ten million characters, and JSON goes at most 500 levels deep.</p>
+<p>Calling a server function from a page looks like any other call. The compiler writes the request, the checks and the error handling. <code dir="ltr">together</code> runs its lines at the same time, and <code dir="ltr">background</code> starts work without waiting.</p>
+<h2 id="16-languages">16. Languages</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;مرحبا&quot;</i>
+  <i class="_hk">languages</i> ar en
+  <i class="_hk">currency</i> <i class="_ht">SAR</i>
+
+<i class="_hk">page</i> /
+  title ar<i class="_hs">&quot;الرئيسية&quot;</i> en<i class="_hs">&quot;Home&quot;</i>
+  text ar<i class="_hs">&quot;أهلًا&quot;</i> en<i class="_hs">&quot;Welcome&quot;</i>
+  button <i class="_hs">&quot;English&quot;</i> -&gt; lang = <i class="_hs">&quot;en&quot;</i></code></pre>
+<p>The first language lives at <code dir="ltr">/</code>, the others at <code dir="ltr">/en/…</code>. Direction, dates, numbers, money and the links search engines read all follow the language. Text missing in one language is a compile error.</p>
+<p><code dir="ltr">here(&quot;en&quot;)</code> is the address of the same page in another language, so a language link needs no JavaScript: <code dir="ltr">link &quot;English&quot; to here(&quot;en&quot;)</code>.</p>
+<h2 id="17-modules-packages-and-javascript">17. Modules, packages and JavaScript</h2>
+<p><code dir="ltr">use Panel, Stepper from &quot;./ui&quot;</code> takes names from another file, and <code dir="ltr">use &quot;./ui&quot;</code> takes them all. <code dir="ltr">use Panel from &quot;my-kit&quot;</code> takes them from a package listed in <code dir="ltr">hariri.json</code>.</p>
+<p><code dir="ltr">include(&quot;./about.md&quot;)</code> is the content of a text file, read while compiling. <code dir="ltr">include(&quot;./docs/{lang}.md&quot;)</code> has one file for each language. With <code dir="ltr">markdown</code> it becomes a page: <code dir="ltr">markdown include(&quot;./about.md&quot;)</code>. Files outside the project folder cannot be included, unless <code dir="ltr">&quot;include&quot;: [&quot;../shared&quot;]</code> in <code dir="ltr">hariri.json</code> names their folder, and a package can include only its own files. Files that hold settings, keys or data, such as <code dir="ltr">.env</code>, <code dir="ltr">server.key</code>, <code dir="ltr">id_rsa</code>, <code dir="ltr">credentials.json</code> or <code dir="ltr">app.db</code>, can never be included.</p>
+<p>A <code dir="ltr">let</code> at the top of a file is the same for every visitor, so it may use fixed values and functions that only work with them. Data, the visitor, the network, the time, <code dir="ltr">uid()</code> and <code dir="ltr">random()</code> are errors there (S014), also when a function it calls uses them. When it can, the compiler works the value out while building. The same files always build to the same bytes, unless a page that is drawn while building shows something new each time, such as <code dir="ltr">uid()</code>, <code dir="ltr">random()</code> or <code dir="ltr">now</code>.</p>
+<p>A JavaScript library is described by its types, and its functions are then checked like any other:</p>
+<pre dir="ltr"><code class="lang-text">use js &quot;./chart.js&quot;
+  client fn draw(json) text
+  server fn render(text) text</code></pre>
+<p><code dir="ltr">native</code> gives a library its own box on the page. Every value arrives as a function that returns the current value, a <code dir="ltr">var</code> also has <code dir="ltr">.set(value)</code>, and <code dir="ltr">box.watch(f)</code> runs <code dir="ltr">f</code> again when a value it read changes. A function returned from the library runs when the box goes away:</p>
+<pre dir="ltr"><code class="lang-text">use js &quot;./map.js&quot;
+  client fn map(place text, zoom int)
+
+page /
+  title &quot;Map&quot;
+  var place = &quot;Riyadh&quot;
+  field place &quot;City&quot;
+  native map(place, 12)</code></pre>
+<pre dir="ltr"><code class="lang-js">export function map(box, place, zoom) {
+  const m = new SomeMap(box)
+  box.watch(() =&gt; m.show(place(), zoom()))
+  return () =&gt; m.remove()
+}</code></pre>
+<h2 id="18-tests">18. Tests</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Item</i>
+  name text <i class="_hn">1..50</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Items&quot;</i>
+  <i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+  form
+    field name <i class="_hs">&quot;Name&quot;</i>
+    button <i class="_hs">&quot;Add&quot;</i>
+    <i class="_hk">on</i> submit -&gt; <i class="_hk">add</i> <i class="_ht">Item</i> {name: name}
+  <i class="_hk">for</i> i <i class="_hk">in</i> <i class="_ht">Item</i>
+    text i.name
+
+<i class="_hk">test</i> <i class="_hs">&quot;adding an item&quot;</i>
+  <i class="_hk">let</i> p = <i class="_hk">visit</i> /
+  p.fill(<i class="_hs">&quot;Name&quot;</i>, <i class="_hs">&quot;Milk&quot;</i>)
+  p.click(<i class="_hs">&quot;Add&quot;</i>)
+  <i class="_hk">expect</i> p.sees(<i class="_hs">&quot;Milk&quot;</i>)
+  <i class="_hk">expect</i> <i class="_ht">Item</i>.count == <i class="_hn">1</i>
+  <i class="_hk">expect</i> <i class="_hk">add</i> <i class="_ht">Item</i> {name: <i class="_hs">&quot;&quot;</i>} <i class="_hk">fails</i></code></pre>
+<p><code dir="ltr">visit</code> opens a real page over the real server code and a new empty database: <code dir="ltr">seed</code> does not run in a test. A row in a <code dir="ltr">let</code> is what was read at that moment, so after a page has changed it, read it again: <code dir="ltr">expect Order(o.id)?.ready == yes</code>, or <code dir="ltr">expect (Order where ready).count == 1</code>. Pages answer <code dir="ltr">click fill check pick press submit go sees count text path title status</code>. <code dir="ltr">as user</code> runs its block as that user, and <code dir="ltr">as none</code> as a visitor. Outside <code dir="ltr">as</code>, a test acts as the app itself, like <code dir="ltr">seed</code>, so no rule stops what it writes: test a rule inside <code dir="ltr">as</code>. <code dir="ltr">fails</code> follows a call, an <code dir="ltr">add</code>, a <code dir="ltr">delete</code> or a change, and says that it has to be refused: <code dir="ltr">expect delete note fails</code>, <code dir="ltr">expect note.title = &quot;x&quot; fails</code>. With a text, the message has to contain it: <code dir="ltr">fails &quot;taken&quot;</code>.</p>
+<h2 id="19-arabic-keywords">19. Arabic keywords</h2>
+<div class="tw"><table><thead><tr><th>عربي</th><th>English</th><th>عربي</th><th>English</th><th>عربي</th><th>English</th></tr></thead><tbody><tr><td>تطبيق</td><td><code dir="ltr">app</code></td><td>لغات</td><td><code dir="ltr">languages</code></td><td>عملة</td><td><code dir="ltr">currency</code></td></tr><tr><td>هوية</td><td><code dir="ltr">theme</code></td><td>تعبئة</td><td><code dir="ltr">seed</code></td><td>استخدم</td><td><code dir="ltr">use</code></td></tr><tr><td>من</td><td><code dir="ltr">from</code></td><td>مخزن</td><td><code dir="ltr">store</code></td><td>شكل</td><td><code dir="ltr">shape</code></td></tr><tr><td>نوع</td><td><code dir="ltr">kind</code></td><td>دالة</td><td><code dir="ltr">fn</code></td><td>مكون</td><td><code dir="ltr">view</code></td></tr><tr><td>صفحة</td><td><code dir="ltr">page</code></td><td>إطار</td><td><code dir="ltr">layout</code></td><td>مظهر</td><td><code dir="ltr">look</code></td></tr><tr><td>حركة</td><td><code dir="ltr">motion</code></td><td>اختبار</td><td><code dir="ltr">test</code></td><td>سر</td><td><code dir="ltr">secret</code></td></tr><tr><td>موثوقة</td><td><code dir="ltr">trusted</code></td><td>يتطلب</td><td><code dir="ltr">needs</code></td><td>ثابت</td><td><code dir="ltr">let</code></td></tr><tr><td>متغير</td><td><code dir="ltr">var</code></td><td>إذا</td><td><code dir="ltr">if</code></td><td>ثم</td><td><code dir="ltr">then</code></td></tr><tr><td>وإلا</td><td><code dir="ltr">else</code></td><td>لكل</td><td><code dir="ltr">for</code></td><td>في</td><td><code dir="ltr">in</code></td></tr><tr><td>طالما</td><td><code dir="ltr">while</code></td><td>طابق</td><td><code dir="ltr">match</code></td><td>أرجع</td><td><code dir="ltr">return</code></td></tr><tr><td>أضف</td><td><code dir="ltr">add</code></td><td>احذف</td><td><code dir="ltr">delete</code></td><td>اذهب</td><td><code dir="ltr">go</code></td></tr><tr><td>نبه</td><td><code dir="ltr">notice</code></td><td>حيث</td><td><code dir="ltr">where</code></td><td>حسب</td><td><code dir="ltr">by</code></td></tr><tr><td>تنازلي</td><td><code dir="ltr">desc</code></td><td>حد</td><td><code dir="ltr">limit</code></td><td>عند</td><td><code dir="ltr">on</code></td></tr><tr><td>توقع</td><td><code dir="ltr">expect</code></td><td>معا</td><td><code dir="ltr">together</code></td><td>و</td><td><code dir="ltr">and</code></td></tr><tr><td>أو</td><td><code dir="ltr">or</code></td><td>ليس</td><td><code dir="ltr">not</code></td><td>نعم</td><td><code dir="ltr">yes</code></td></tr><tr><td>لا</td><td><code dir="ltr">no</code></td><td>فارغ</td><td><code dir="ltr">none</code></td><td>أنا</td><td><code dir="ltr">me</code></td></tr><tr><td>الآن</td><td><code dir="ltr">now</code></td><td>اقرأ</td><td><code dir="ltr">read</code></td><td>أنشئ</td><td><code dir="ltr">create</code></td></tr><tr><td>غير</td><td><code dir="ltr">change</code></td><td>امسح</td><td><code dir="ltr">remove</code></td><td>الجميع</td><td><code dir="ltr">everyone</code></td></tr><tr><td>متى</td><td><code dir="ltr">when</code></td><td>عمود</td><td><code dir="ltr">column</code></td><td>صف</td><td><code dir="ltr">row</code></td></tr><tr><td>شبكة</td><td><code dir="ltr">grid</code></td><td>بطاقة</td><td><code dir="ltr">card</code></td><td>قسم</td><td><code dir="ltr">section</code></td></tr><tr><td>عنوان</td><td><code dir="ltr">h1</code></td><td>عنوان٢</td><td><code dir="ltr">h2</code></td><td>عنوان٣</td><td><code dir="ltr">h3</code></td></tr><tr><td>نص</td><td><code dir="ltr">text</code></td><td>زر</td><td><code dir="ltr">button</code></td><td>رابط</td><td><code dir="ltr">link</code></td></tr><tr><td>إلى</td><td><code dir="ltr">to</code></td><td>صورة</td><td><code dir="ltr">image</code></td><td>حقل</td><td><code dir="ltr">field</code></td></tr><tr><td>خانة</td><td><code dir="ltr">check</code></td><td>نموذج</td><td><code dir="ltr">form</code></td><td>إرسال</td><td><code dir="ltr">submit</code></td></tr><tr><td>رئيسي</td><td><code dir="ltr">primary</code></td><td>هادئ</td><td><code dir="ltr">quiet</code></td><td>خطر</td><td><code dir="ltr">danger</code></td></tr><tr><td>فجوة</td><td><code dir="ltr">gap</code></td><td>حشوة</td><td><code dir="ltr">pad</code></td><td>عرض</td><td><code dir="ltr">width</code></td></tr><tr><td>خلفية</td><td><code dir="ltr">bg</code></td><td>لون</td><td><code dir="ltr">color</code></td><td>عريض</td><td><code dir="ltr">bold</code></td></tr><tr><td>وسط</td><td><code dir="ltr">center</code></td><td>مقاس</td><td><code dir="ltr">size</code></td><td>عدد</td><td><code dir="ltr">int</code></td></tr><tr><td>رقم</td><td><code dir="ltr">num</code></td><td>مال</td><td><code dir="ltr">money</code></td><td>علامة</td><td><code dir="ltr">flag</code></td></tr><tr><td>وقت</td><td><code dir="ltr">time</code></td><td>قائمة</td><td><code dir="ltr">list</code></td><td>اليوم</td><td><code dir="ltr">today</code></td></tr><tr><td>عنصر</td><td><code dir="ltr">item</code></td><td>خيار</td><td><code dir="ltr">choice</code></td><td>شارة</td><td><code dir="ltr">badge</code></td></tr><tr><td>صغير</td><td><code dir="ltr">little</code></td><td>خافت</td><td><code dir="ltr">muted</code></td><td>ينمو</td><td><code dir="ltr">grow</code></td></tr><tr><td>بين</td><td><code dir="ltr">between</code></td><td>يظهر</td><td><code dir="ltr">enter</code></td><td>يختفي</td><td><code dir="ltr">exit</code></td></tr><tr><td>ضغطة</td><td><code dir="ltr">click</code></td><td>كتابة</td><td><code dir="ltr">input</code></td><td>مفتاح</td><td><code dir="ltr">key</code></td></tr><tr><td>مرور</td><td><code dir="ltr">hover</code></td><td>خروج</td><td><code dir="ltr">leave</code></td><td>تركيز</td><td><code dir="ltr">focus</code></td></tr><tr><td>بداية</td><td><code dir="ltr">start</code></td><td>نهاية</td><td><code dir="ltr">end</code></td><td>فوق</td><td><code dir="ltr">top</code></td></tr><tr><td>تحت</td><td><code dir="ltr">bottom</code></td><td>أفقي</td><td><code dir="ltr">x</code></td><td>عمودي</td><td><code dir="ltr">y</code></td></tr><tr><td>توقف</td><td><code dir="ltr">stop</code></td><td>هبوط</td><td><code dir="ltr">drop</code></td><td>تلاش</td><td><code dir="ltr">fade</code></td></tr><tr><td>صعود</td><td><code dir="ltr">rise</code></td><td>انزلاق</td><td><code dir="ltr">slide</code></td><td>بروز</td><td><code dir="ltr">pop</code></td></tr><tr><td>ضباب</td><td><code dir="ltr">blur</code></td><td>انقلاب</td><td><code dir="ltr">flip</code></td><td>رسم</td><td><code dir="ltr">draw</code></td></tr><tr><td>طفو</td><td><code dir="ltr">float</code></td><td>نبض</td><td><code dir="ltr">pulse</code></td><td>دوران</td><td><code dir="ltr">spin</code></td></tr><tr><td>تمايل</td><td><code dir="ltr">sway</code></td><td>شريط</td><td><code dir="ltr">marquee</code></td><td>وميض</td><td><code dir="ltr">blink</code></td></tr><tr><td>هامش</td><td><code dir="ltr">margin</code></td><td>ارتفاع</td><td><code dir="ltr">height</code></td><td>بطول_الشاشة</td><td><code dir="ltr">tall</code></td></tr><tr><td>سماكة</td><td><code dir="ltr">weight</code></td><td>مائل</td><td><code dir="ltr">italic</code></td><td>خط_الكود</td><td><code dir="ltr">mono</code></td></tr><tr><td>خط_العناوين</td><td><code dir="ltr">display</code></td><td>خط_الكتابة</td><td><code dir="ltr">font</code></td><td>أحرف_كبيرة</td><td><code dir="ltr">upper</code></td></tr><tr><td>مشطوب</td><td><code dir="ltr">strike</code></td><td>مسطر</td><td><code dir="ltr">underline</code></td><td>سادة</td><td><code dir="ltr">plain</code></td></tr><tr><td>سطر_واحد</td><td><code dir="ltr">nowrap</code></td><td>بأسطره</td><td><code dir="ltr">prewrap</code></td><td>كما_هو</td><td><code dir="ltr">asis</code></td></tr><tr><td>متوازن</td><td><code dir="ltr">balance</code></td><td>تباعد</td><td><code dir="ltr">track</code></td><td>تباعد_الأسطر</td><td><code dir="ltr">lead</code></td></tr><tr><td>محاذاة</td><td><code dir="ltr">align</code></td><td>برواز</td><td><code dir="ltr">border</code></td><td>حافة</td><td><code dir="ltr">edge</code></td></tr><tr><td>تدوير</td><td><code dir="ltr">radius</code></td><td>دائري</td><td><code dir="ltr">round</code></td><td>ظل</td><td><code dir="ltr">shadow</code></td></tr><tr><td>شفافية</td><td><code dir="ltr">opacity</code></td><td>مغبش</td><td><code dir="ltr">blurred</code></td><td>بالنص</td><td><code dir="ltr">middle</code></td></tr><tr><td>متوسط</td><td><code dir="ltr">centered</code></td><td>العناصر</td><td><code dir="ltr">items</code></td><td>دفع</td><td><code dir="ltr">push</code></td></tr><tr><td>نفسه</td><td><code dir="ltr">self</code></td><td>وسط_أفقي</td><td><code dir="ltr">hcenter</code></td><td>متراص</td><td><code dir="ltr">tight</code></td></tr><tr><td>ثابت_الحجم</td><td><code dir="ltr">fixed</code></td><td>أدنى</td><td><code dir="ltr">min</code></td><td>أعمدة</td><td><code dir="ltr">columns</code></td></tr><tr><td>امتداد</td><td><code dir="ltr">span</code></td><td>نسبة</td><td><code dir="ltr">ratio</code></td><td>يغطي</td><td><code dir="ltr">cover</code></td></tr><tr><td>يحتوي</td><td><code dir="ltr">contain</code></td><td>ملتصق</td><td><code dir="ltr">sticky</code></td><td>مثبت</td><td><code dir="ltr">pin</code></td></tr><tr><td>نسبي</td><td><code dir="ltr">relative</code></td><td>طبقة</td><td><code dir="ltr">layer</code></td><td>تمرير</td><td><code dir="ltr">scroll</code></td></tr><tr><td>قص</td><td><code dir="ltr">clip</code></td><td>مخفي</td><td><code dir="ltr">hide</code></td><td>لف</td><td><code dir="ltr">rotate</code></td></tr><tr><td>تكبير</td><td><code dir="ltr">scale</code></td><td>إزاحة</td><td><code dir="ltr">shift</code></td><td>ارفع</td><td><code dir="ltr">lift</code></td></tr><tr><td>ناعم</td><td><code dir="ltr">smooth</code></td><td>يكشف</td><td><code dir="ltr">reveal</code></td><td>باستمرار</td><td><code dir="ltr">loop</code></td></tr><tr><td>بعد</td><td><code dir="ltr">after</code></td><td>تسارع</td><td><code dir="ltr">ease</code></td><td>تتابع</td><td><code dir="ltr">stagger</code></td></tr><tr><td>ينتقل</td><td><code dir="ltr">move</code></td><td>يتبع</td><td><code dir="ltr">follow</code></td><td>كبير</td><td><code dir="ltr">big</code></td></tr><tr><td>وصف</td><td><code dir="ltr">alt</code></td><td>تلميح</td><td><code dir="ltr">hint</code></td><td>مثال</td><td><code dir="ltr">placeholder</code></td></tr><tr><td>معرف</td><td><code dir="ltr">id</code></td><td>اسم</td><td><code dir="ltr">name</code></td><td>منطوق</td><td><code dir="ltr">spoken</code></td></tr><tr><td>معطل</td><td><code dir="ltr">disabled</code></td><td>مطلوب</td><td><code dir="ltr">required</code></td><td>جاهز</td><td><code dir="ltr">autofocus</code></td></tr><tr><td>تبويب_جديد</td><td><code dir="ltr">newtab</code></td><td>أسطر</td><td><code dir="ltr">rows</code></td><td>ضمن</td><td><code dir="ltr">within</code></td></tr><tr><td>تسمية_مخفية</td><td><code dir="ltr">hidelabel</code></td><td>أزرار</td><td><code dir="ltr">controls</code></td><td>تلقائي</td><td><code dir="ltr">autoplay</code></td></tr><tr><td>غلاف</td><td><code dir="ltr">poster</code></td><td>تنزيل</td><td><code dir="ltr">download</code></td><td>يقبل</td><td><code dir="ltr">accept</code></td></tr><tr><td>معلن</td><td><code dir="ltr">live</code></td><td>يسار_يمين</td><td><code dir="ltr">ltr</code></td><td>يمين_يسار</td><td><code dir="ltr">rtl</code></td></tr><tr><td>زينة</td><td><code dir="ltr">decorative</code></td><td>فورا</td><td><code dir="ltr">eager</code></td><td>طبقات</td><td><code dir="ltr">stack</code></td></tr><tr><td>صندوق</td><td><code dir="ltr">box</code></td><td>فراغ</td><td><code dir="ltr">spacer</code></td><td>رأس</td><td><code dir="ltr">header</code></td></tr><tr><td>تذييل</td><td><code dir="ltr">footer</code></td><td>محتوى</td><td><code dir="ltr">main</code></td><td>تنقل</td><td><code dir="ltr">nav</code></td></tr><tr><td>جانب</td><td><code dir="ltr">aside</code></td><td>مقال</td><td><code dir="ltr">article</code></td><td>عنوان٤</td><td><code dir="ltr">h4</code></td></tr><tr><td>نص_صغير</td><td><code dir="ltr">small</code></td><td>مهم</td><td><code dir="ltr">strong</code></td><td>تشديد</td><td><code dir="ltr">em</code></td></tr><tr><td>اقتباس</td><td><code dir="ltr">quote</code></td><td>كود</td><td><code dir="ltr">code</code></td><td>نص_خام</td><td><code dir="ltr">pre</code></td></tr><tr><td>فاصل</td><td><code dir="ltr">divider</code></td><td>فيديو</td><td><code dir="ltr">video</code></td><td>صوت</td><td><code dir="ltr">audio</code></td></tr><tr><td>أيقونة</td><td><code dir="ltr">icon</code></td><td>جدول</td><td><code dir="ltr">table</code></td><td>سطر</td><td><code dir="ltr">tr</code></td></tr><tr><td>رأس_عمود</td><td><code dir="ltr">th</code></td><td>خلية</td><td><code dir="ltr">td</code></td><td>مساحة</td><td><code dir="ltr">area</code></td></tr><tr><td>تبديل</td><td><code dir="ltr">toggle</code></td><td>منزلق</td><td><code dir="ltr">slider</code></td><td>انتقاء</td><td><code dir="ltr">pick</code></td></tr><tr><td>نافذة</td><td><code dir="ltr">dialog</code></td><td>طية</td><td><code dir="ltr">fold</code></td><td>تقدم</td><td><code dir="ltr">progress</code></td></tr><tr><td>ماركداون</td><td><code dir="ltr">markdown</code></td><td>أصلي</td><td><code dir="ltr">native</code></td><td>رسمة</td><td><code dir="ltr">svg</code></td></tr><tr><td>مجموعة</td><td><code dir="ltr">g</code></td><td>مسار</td><td><code dir="ltr">path</code></td><td>دائرة</td><td><code dir="ltr">circle</code></td></tr><tr><td>مستطيل</td><td><code dir="ltr">rect</code></td><td>خط</td><td><code dir="ltr">line</code></td><td>خط_منكسر</td><td><code dir="ltr">polyline</code></td></tr><tr><td>تسمية</td><td><code dir="ltr">label</code></td><td>عنوان_الصفحة</td><td><code dir="ltr">title</code></td><td>وصف_الصفحة</td><td><code dir="ltr">description</code></td></tr><tr><td>مدة</td><td><code dir="ltr">duration</code></td><td>بريد</td><td><code dir="ltr">email</code></td><td>عنوان_ويب</td><td><code dir="ltr">url</code></td></tr><tr><td>كلمة_سر</td><td><code dir="ltr">password</code></td><td>ملف</td><td><code dir="ltr">file</code></td><td>بيانات_حرة</td><td><code dir="ltr">json</code></td></tr><tr><td>قاموس</td><td><code dir="ltr">map</code></td><td>ضغط</td><td><code dir="ltr">press</code></td><td>جوال</td><td><code dir="ltr">phone</code></td></tr><tr><td>شاشة_عريضة</td><td><code dir="ltr">wide</code></td><td>داكن</td><td><code dir="ltr">dark</code></td><td>خادم</td><td><code dir="ltr">server</code></td></tr><tr><td>متصفح</td><td><code dir="ltr">client</code></td><td>محل_المحتوى</td><td><code dir="ltr">slot</code></td><td>كل</td><td><code dir="ltr">every</code></td></tr><tr><td>واجهة</td><td><code dir="ltr">api</code></td><td>افشل</td><td><code dir="ltr">fail</code></td><td>حاول</td><td><code dir="ltr">try</code></td></tr><tr><td>التقط</td><td><code dir="ltr">catch</code></td><td>اطبع</td><td><code dir="ltr">print</code></td><td>تخط</td><td><code dir="ltr">skip</code></td></tr><tr><td>قف_هنا</td><td><code dir="ltr">pause</code></td><td>بالخلفية</td><td><code dir="ltr">background</code></td><td>يفشل</td><td><code dir="ltr">fails</code></td></tr><tr><td>بصفة</td><td><code dir="ltr">as</code></td><td>افتح</td><td><code dir="ltr">visit</code></td><td>بدون_إطار</td><td><code dir="ltr">bare</code></td></tr><tr><td>غير_موجود</td><td><code dir="ltr">missing</code></td><td>فريد</td><td><code dir="ltr">unique</code></td><td>مفهرس</td><td><code dir="ltr">index</code></td></tr><tr><td>لا_أحد</td><td><code dir="ltr">nobody</code></td><td>دخول</td><td><code dir="ltr">login</code></td><td>هو</td><td><code dir="ltr">it</code></td></tr><tr><td>اللغة</td><td><code dir="ltr">lang</code></td><td>العنوان_الحالي</td><td><code dir="ltr">route</code></td><td>باقي_القسمة</td><td><code dir="ltr">mod</code></td></tr><tr><td>فيلم</td><td><code dir="ltr">film</code></td><td>مشهد</td><td><code dir="ltr">scene</code></td><td>فوق_المشاهد</td><td><code dir="ltr">over</code></td></tr><tr><td>لقطة</td><td><code dir="ltr">footage</code></td><td>كابشن</td><td><code dir="ltr">captions</code></td><td>تعليق_صوتي</td><td><code dir="ltr">voice</code></td></tr><tr><td>مؤثر_صوتي</td><td><code dir="ltr">sound</code></td><td>شغل</td><td><code dir="ltr">play</code></td><td>حتى</td><td><code dir="ltr">until</code></td></tr><tr><td>موضع</td><td><code dir="ltr">place</code></td><td>تداخل</td><td><code dir="ltr">dissolve</code></td><td>تقريب</td><td><code dir="ltr">zoom</code></td></tr><tr><td>توجيه</td><td><code dir="ltr">aim</code></td><td>سرعة</td><td><code dir="ltr">speed</code></td><td>مستوى_الصوت</td><td><code dir="ltr">volume</code></td></tr><tr><td>صامت</td><td><code dir="ltr">mute</code></td><td>كلمات</td><td><code dir="ltr">words</code></td><td>لحظة</td><td><code dir="ltr">at</code></td></tr><tr><td>تمييز</td><td><code dir="ltr">mark</code></td><td>فريمات</td><td><code dir="ltr">fps</code></td><td>جهارة</td><td><code dir="ltr">loudness</code></td></tr><tr><td>لغة</td><td><code dir="ltr">language</code></td><td>ساعة</td><td><code dir="ltr">clock</code></td><td>إضاءة</td><td><code dir="ltr">bright</code></td></tr><tr><td>تباين</td><td><code dir="ltr">contrast</code></td><td>تشبع</td><td><code dir="ltr">saturate</code></td><td>رمادي</td><td><code dir="ltr">gray</code></td></tr><tr><td>معكوس</td><td><code dir="ltr">invert</code></td><td>صبغة</td><td><code dir="ltr">tint</code></td><td>منحنى</td><td><code dir="ltr">curve</code></td></tr><tr><td>امزج</td><td><code dir="ltr">blend</code></td><td>خلفه</td><td><code dir="ltr">backdrop</code></td><td>تنعيم_الأطراف</td><td><code dir="ltr">feather</code></td></tr><tr><td>اقتطع</td><td><code dir="ltr">crop</code></td><td>لف_بعمق</td><td><code dir="ltr">turn</code></td><td>ميلان</td><td><code dir="ltr">skew</code></td></tr><tr><td>درجة_اللون</td><td><code dir="ltr">hue</code></td><td>نقش</td><td><code dir="ltr">pattern</code></td><td>تعتيم_الأطراف</td><td><code dir="ltr">vignette</code></td></tr><tr><td>يسعه</td><td><code dir="ltr">fit</code></td><td>عبر</td><td><code dir="ltr">via</code></td><td>يقول</td><td><code dir="ltr">says</code></td></tr><tr><td>قبلها</td><td><code dir="ltr">early</code></td><td>اخفض</td><td><code dir="ltr">duck</code></td><td>كلام_المشهد</td><td><code dir="ltr">said</code></td></tr><tr><td>لحظة_قول</td><td><code dir="ltr">moment</code></td><td>قبل_النهاية</td><td><code dir="ltr">ending</code></td><td>أساسي</td><td><code dir="ltr">brand</code></td></tr><tr><td>حبر</td><td><code dir="ltr">ink</code></td><td>ورق</td><td><code dir="ltr">paper</code></td><td>سطح</td><td><code dir="ltr">surface</code></td></tr><tr><td>ناجح</td><td><code dir="ltr">good</code></td><td>سيئ</td><td><code dir="ltr">bad</code></td><td>تحذير</td><td><code dir="ltr">warn</code></td></tr><tr><td>أبيض</td><td><code dir="ltr">white</code></td><td>أسود</td><td><code dir="ltr">black</code></td><td></td><td></td></tr></tbody></table></div>
+<h2 id="20-standard-library">20. Standard library</h2>
+<p><strong>text</strong> <code dir="ltr">length int</code> <code dir="ltr">upper text</code> <code dir="ltr">lower text</code> <code dir="ltr">trim text</code> <code dir="ltr">empty flag</code> <code dir="ltr">has(text) flag</code> <code dir="ltr">starts(text) flag</code> <code dir="ltr">ends(text) flag</code> <code dir="ltr">split(text) list text</code> <code dir="ltr">replace(text, text) text</code> <code dir="ltr">slice(int, int=) text</code> <code dir="ltr">lines list text</code> <code dir="ltr">words list text</code> <code dir="ltr">repeat(int) text</code> <code dir="ltr">pad(int, text=) text</code> <code dir="ltr">number num?</code> <code dir="ltr">int int?</code> <code dir="ltr">reverse text</code> <code dir="ltr">capital text</code> <code dir="ltr">slug text</code> <code dir="ltr">index(text) int</code></p>
+<p><strong>num</strong> <code dir="ltr">round(int=) num</code> <code dir="ltr">floor int</code> <code dir="ltr">ceil int</code> <code dir="ltr">abs num</code> <code dir="ltr">clamp(num, num) num</code> <code dir="ltr">format text</code> <code dir="ltr">text text</code> <code dir="ltr">percent text</code> <code dir="ltr">sqrt num</code> <code dir="ltr">power(num) num</code></p>
+<p><strong>int</strong> <code dir="ltr">round(int=) num</code> <code dir="ltr">floor int</code> <code dir="ltr">ceil int</code> <code dir="ltr">abs int</code> <code dir="ltr">clamp(int, int) int</code> <code dir="ltr">format text</code> <code dir="ltr">text text</code> <code dir="ltr">percent text</code> <code dir="ltr">pad(int) text</code> <code dir="ltr">sqrt num</code> <code dir="ltr">power(num) num</code> <code dir="ltr">odd flag</code> <code dir="ltr">even flag</code></p>
+<p><strong>money</strong> <code dir="ltr">format text</code> <code dir="ltr">num num</code> <code dir="ltr">abs money</code></p>
+<p><strong>time</strong> <code dir="ltr">ago text</code> <code dir="ltr">date text</code> <code dir="ltr">clock text</code> <code dir="ltr">year int</code> <code dir="ltr">month int</code> <code dir="ltr">day int</code> <code dir="ltr">weekday int</code> <code dir="ltr">hour int</code> <code dir="ltr">minute int</code> <code dir="ltr">iso text</code> <code dir="ltr">startofday time</code> <code dir="ltr">monthname text</code></p>
+<p><strong>duration</strong> <code dir="ltr">seconds num</code> <code dir="ltr">minutes num</code> <code dir="ltr">hours num</code> <code dir="ltr">days num</code> <code dir="ltr">text text</code></p>
+<p><strong>list</strong> <code dir="ltr">count int</code> <code dir="ltr">empty flag</code> <code dir="ltr">first a?</code> <code dir="ltr">last a?</code> <code dir="ltr">map(fn(a) b) list b</code> <code dir="ltr">keep(fn(a) flag) list a</code> <code dir="ltr">drop(fn(a) flag) list a</code> <code dir="ltr">find(fn(a) flag) a?</code> <code dir="ltr">any(fn(a) flag) flag</code> <code dir="ltr">all(fn(a) flag) flag</code> <code dir="ltr">sum(fn(a) b=) b</code> <code dir="ltr">avg(fn(a) b=) num</code> <code dir="ltr">min(fn(a) b=) b?</code> <code dir="ltr">max(fn(a) b=) b?</code> <code dir="ltr">sort(fn(a) b=) list a</code> <code dir="ltr">sortdesc(fn(a) b=) list a</code> <code dir="ltr">join(text) text</code> <code dir="ltr">has(a) flag</code> <code dir="ltr">index(a) int</code> <code dir="ltr">take(int) list a</code> <code dir="ltr">skip(int) list a</code> <code dir="ltr">reverse list a</code> <code dir="ltr">unique list a</code> <code dir="ltr">group(fn(a) b) list {key b, items list a}</code> <code dir="ltr">plus(a) list a</code> <code dir="ltr">at(int) a?</code> <code dir="ltr">chunks(int) list list a</code> <code dir="ltr">reduce(b, fn(b, a) b) b</code> <code dir="ltr">add(a)</code> <code dir="ltr">remove(a)</code> <code dir="ltr">removeat(int)</code> <code dir="ltr">clear</code> <code dir="ltr">insert(int, a)</code> <code dir="ltr">toggle(a)</code></p>
+<p><strong>map</strong> <code dir="ltr">get(text) a?</code> <code dir="ltr">has(text) flag</code> <code dir="ltr">keys list text</code> <code dir="ltr">values list a</code> <code dir="ltr">count int</code> <code dir="ltr">set(text, a)</code> <code dir="ltr">remove(text)</code> <code dir="ltr">clear</code></p>
+<p><strong>kind</strong> <code dir="ltr">label text</code> <code dir="ltr">name text</code></p>
+<p><strong>json</strong> <code dir="ltr">get(text) json?</code> <code dir="ltr">text text?</code> <code dir="ltr">num num?</code> <code dir="ltr">list list json</code></p>
+<p><strong>file</strong> <code dir="ltr">url text</code> <code dir="ltr">name text</code> <code dir="ltr">size int</code> <code dir="ltr">type text</code></p>
+<p><strong>functions</strong> <code dir="ltr">uid() text</code> <code dir="ltr">include(text) text</code> <code dir="ltr">here(text) text</code> <code dir="ltr">random(int, int) int</code> <code dir="ltr">noise(num, num=) num</code> <code dir="ltr">said(text=) list {text text, at duration, until duration}</code> <code dir="ltr">moment(text) duration</code> <code dir="ltr">ending(duration=) duration</code> <code dir="ltr">min(a, a) a</code> <code dir="ltr">max(a, a) a</code> <code dir="ltr">percent(num) size</code> <code dir="ltr">rem(num) size</code> <code dir="ltr">px(num) size</code> <code dir="ltr">mix(color, color, num) color</code> <code dir="ltr">fade(color, num) color</code> <code dir="ltr">json(a) text</code> <code dir="ltr">parse(text) json?</code> <code dir="ltr">money(num) money</code> <code dir="ltr">map() map a</code> <code dir="ltr">rgb(int, int, int) color</code> <code dir="ltr">wait(duration)</code> <code dir="ltr">hash(secret text) text</code> <code dir="ltr">sign(text, secret text) text</code> <code dir="ltr">same(secret text, secret text) flag</code> <code dir="ltr">copy(text)</code> <code dir="ltr">download(text, text)</code> <code dir="ltr">scrollto(text)</code> <code dir="ltr">focus(text)</code> <code dir="ltr">confirm(text) flag</code> <code dir="ltr">reload()</code> <code dir="ltr">login(text, text)</code> <code dir="ltr">logout()</code> <code dir="ltr">time(int, int, int) time</code></p>
+<p><strong>http</strong> <code dir="ltr">http.get(text, {headers map secret text}=) {status int, ok flag, text text, json json}</code> <code dir="ltr">http.post(text, secret json, {headers map secret text}=) {status int, ok flag, text text, json json}</code></p>
+<p><code dir="ltr">a</code>, <code dir="ltr">b</code> stand for any type. <code dir="ltr">=</code> after a type marks an argument you may leave out. <code dir="ltr">now</code>, <code dir="ltr">today</code>, <code dir="ltr">me</code>, <code dir="ltr">lang</code>, <code dir="ltr">dark</code> and <code dir="ltr">route</code> are always available.</p>
+<h2 id="21-what-the-compiler-promises">21. What the compiler promises</h2>
+<ol><li>A secret never reaches the browser, neither by itself nor inside something that holds it.</li><li>A page receives only the fields it uses.</li><li>The server accepts only the queries and changes that the pages contain.</li><li><code dir="ltr">none</code> is always handled, and a <code dir="ltr">match</code> on a kind is complete.</li><li>The same source always gives the same bytes, unless a <code dir="ltr">let</code> at the top of a file asks for a new value each time.</li></ol>
+<h2 id="22-films">22. Films</h2>
+<pre dir="ltr"><code class="lang-hariri">film sale(name text = <i class="_hs">&quot;Desk lamp&quot;</i>, price text = <i class="_hs">&quot;240 SAR&quot;</i>)
+  size <i class="_hn">1080</i> <i class="_hn">1920</i>
+  fps <i class="_hn">30</i>
+  over
+    small <i class="_hs">&quot;example.com&quot;</i> pin bottom <i class="_hn">60px</i>
+  scene <i class="_hn">2s</i>
+    h1 name enter rise
+    text <i class="_hs">&quot;{(clock * 10).floor}&quot;</i> until <i class="_hn">1500ms</i>
+  scene <i class="_hn">1500ms</i> via push <i class="_hn">7f</i>
+    text price size <i class="_hn">6rem</i> after <i class="_hn">200ms</i> play pop <i class="_hn">300ms</i></code></pre>
+<p>A film is drawn frame by frame, and each frame depends only on its number. It holds, in this order: its settings (<code dir="ltr">size</code>, <code dir="ltr">fps</code>, <code dir="ltr">language</code>, <code dir="ltr">theme</code>, <code dir="ltr">loudness</code>), then <code dir="ltr">voice</code>, <code dir="ltr">sound</code>, <code dir="ltr">over</code> and <code dir="ltr">scene</code>. What stands between the brackets is given with <code dir="ltr">--set</code>.</p>
+<p><code dir="ltr">scene</code> takes a length, or the length of its <code dir="ltr">footage</code>, or the time it takes to say the words in <code dir="ltr">says</code>. <code dir="ltr">dissolve D</code> and <code dir="ltr">via push | blinds | blocks D</code> lay its beginning over the end of the scene before it, so two scenes of 2 seconds with <code dir="ltr">dissolve 8f</code> between them last 4 seconds less 8 frames. Inside a scene, <code dir="ltr">after</code>, <code dir="ltr">until</code>, <code dir="ltr">enter</code>, <code dir="ltr">exit</code> and <code dir="ltr">play</code> count from its start, <code dir="ltr">clock</code> is the seconds that passed and <code dir="ltr">duration</code> its length, and <code dir="ltr">ending(4f)</code> counts back from its end. <code dir="ltr">6f</code> is six frames, and has a meaning only in a film (F018).</p>
+<p><code dir="ltr">footage &quot;file&quot;</code> takes <code dir="ltr">from to speed volume mute zoom aim words</code>, and a place. <code dir="ltr">captions N</code> shows its words, N at a time. With <code dir="ltr">voice &quot;file&quot; words &quot;file.json&quot;</code>, <code dir="ltr">said()</code> gives the words of the scene with their times, and <code dir="ltr">moment(&quot;word&quot;)</code> the time of one.</p>
+<p>A film cannot read stores, <code dir="ltr">me</code>, the network, the time or a random number (S024). <code dir="ltr">noise(a, b)</code> gives a number from 0 to 1 that is always the same for the same two numbers.</p>
+<p><code dir="ltr">theme NAME</code> changes some colours of the main <code dir="ltr">theme</code>. Choose it with <code dir="ltr">theme NAME</code> in the film or with <code dir="ltr">--theme NAME</code>. The <a href="/hariri/en/films">films guide</a> shows all of this at work.</p></div></article></div></main></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

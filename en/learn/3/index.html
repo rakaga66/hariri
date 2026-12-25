@@ -1,0 +1,54 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interaction · Hariri</title><meta name="description" content="A page reacts when something in it can change. A thing that changes is called a var."><meta property="og:description" content="A page reacts when something in it can change. A thing that changes is called a var."><meta property="og:title" content="Interaction · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/learn/3"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/3"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/3"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/learn/3">العربية</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/en/learn">All chapters</a><p class="k">Chapter 3 of 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#a-counter">A counter</a><a class="g" href="#fields">Fields</a><a class="g" href="#lists-and-loops">Lists and loops</a><a class="g" href="#a-little-motion">A little motion</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Interaction</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#a-counter">A counter</a><a class="c" href="#fields">Fields</a><a class="c" href="#lists-and-loops">Lists and loops</a><a class="c" href="#a-little-motion">A little motion</a><!--]--></div></details><div class="_md"><p>A page reacts when something in it can change. A thing that changes is called a <code dir="ltr">var</code>.</p>
+<h2 id="a-counter">A counter</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">page</i> /
+  title <i class="_hs">&quot;Counter&quot;</i>
+  <i class="_hk">var</i> cups = <i class="_hn">1</i>
+  <i class="_hk">let</i> price = cups * <i class="_hn">12</i>
+  h1 <i class="_hs">&quot;{cups} cups&quot;</i>
+  row
+    button <i class="_hs">&quot;Less&quot;</i> disabled <i class="_hk">if</i> cups == <i class="_hn">1</i> -&gt; cups -= <i class="_hn">1</i>
+    button <i class="_hs">&quot;More&quot;</i> primary -&gt; cups += <i class="_hn">1</i>
+  text <i class="_hs">&quot;Total {price} SAR&quot;</i></code></pre>
+<ul><li><code dir="ltr">var cups = 1</code> is a value that changes. It starts at 1.</li><li><code dir="ltr">let price = cups * 12</code> is worked out from it. When <code dir="ltr">cups</code> changes, so does this.</li><li><code dir="ltr">-&gt;</code> means &quot;when pressed, do this&quot;.</li><li>Braces <code dir="ltr">{ }</code> inside text put a value there.</li></ul>
+<p>You never write code that updates the screen. You change the value, and the screen follows.</p>
+<h2 id="fields">Fields</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">page</i> /
+  title <i class="_hs">&quot;Order&quot;</i>
+  <i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> size = <i class="_hs">&quot;Medium&quot;</i>
+  <i class="_hk">var</i> sugar = <i class="_hk">no</i>
+  field name <i class="_hs">&quot;Your name&quot;</i>
+  pick size <i class="_hs">&quot;Size&quot;</i> <i class="_hk">from</i> [<i class="_hs">&quot;Small&quot;</i>, <i class="_hs">&quot;Medium&quot;</i>, <i class="_hs">&quot;Large&quot;</i>]
+  check sugar <i class="_hs">&quot;With sugar&quot;</i>
+  <i class="_hk">if</i> name.trim.empty
+    text <i class="_hs">&quot;Tell us your name so we can call you.&quot;</i> muted
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;{name}, {size}{if sugar then &quot; with sugar&quot; else &quot;&quot;}&quot;</i></code></pre>
+<p>A field is tied to a variable: type in it and the variable changes, change the variable and the field follows. The text after the variable is the label, which screen readers say out loud. If you forget it, the compiler reminds you.</p>
+<h2 id="lists-and-loops">Lists and loops</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> cart list text = [] <i class="_hk">saved</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Basket&quot;</i>
+  <i class="_hk">var</i> item = <i class="_hs">&quot;&quot;</i>
+  form
+    field item <i class="_hs">&quot;Item&quot;</i>
+    button <i class="_hs">&quot;Add&quot;</i> primary
+    <i class="_hk">on</i> submit
+      cart.<i class="_hk">add</i>(item)
+      item = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">for</i> c, i <i class="_hk">in</i> cart
+    row between
+      text <i class="_hs">&quot;{i + 1}. {c}&quot;</i>
+      button <i class="_hs">&quot;Remove&quot;</i> quiet -&gt; cart.removeat(i)
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;The basket is empty&quot;</i> muted</code></pre>
+<p>A variable above the pages is shared by all of them. <code dir="ltr">saved</code> keeps it in the visitor's browser even after they close the page. The <code dir="ltr">else</code> after a <code dir="ltr">for</code> shows when the list is empty.</p>
+<h2 id="a-little-motion">A little motion</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">var</i> open = <i class="_hk">no</i>
+button <i class="_hs">&quot;Details&quot;</i> -&gt; open = <i class="_hk">not</i> open
+<i class="_hk">if</i> open
+  card enter rise exit fade
+    text <i class="_hs">&quot;We roast 5 kilos every morning.&quot;</i></code></pre>
+<p><code dir="ltr">enter</code> is how it appears, <code dir="ltr">exit</code> how it leaves. People whose device asks for less motion do not see it.</p>
+<blockquote>Try it: make the &quot;Less&quot; button show <code dir="ltr">notice &quot;One cup is the least&quot;</code> instead of being disabled.</blockquote></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/en/learn/2">The chapter before</a><!--[--><a href="/hariri/en/learn/4">Chapter 4: Data</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

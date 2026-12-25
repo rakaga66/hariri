@@ -1,0 +1,107 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accounts and permissions · Hariri</title><meta name="description" content="Add sign up and sign in, and write who can see and change each record next to the data itself."><meta property="og:description" content="Add sign up and sign in, and write who can see and change each record next to the data itself."><meta property="og:title" content="Accounts and permissions · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/learn/5"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/5"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/5"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/learn/5">العربية</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/en/learn">All chapters</a><p class="k">Chapter 5 of 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#sign-up-and-sign-in">Sign up and sign in</a><a class="g" href="#the-rule-is-the-protection">The rule is the protection</a><a class="g" href="#pages-for-some-people">Pages for some people</a><a class="g" href="#when-a-rule-is-not-enough">When a rule is not enough</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Accounts and permissions</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#sign-up-and-sign-in">Sign up and sign in</a><a class="c" href="#the-rule-is-the-protection">The rule is the protection</a><a class="c" href="#pages-for-some-people">Pages for some people</a><a class="c" href="#when-a-rule-is-not-enough">When a rule is not enough</a><!--]--></div></details><div class="_md"><p>Add sign up and sign in, and write who can see and change each record next to the data itself.</p>
+<h2 id="sign-up-and-sign-in">Sign up and sign in</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;My diary&quot;</i>
+
+<i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  name text <i class="_hn">2..40</i>
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i>
+
+<i class="_hk">store</i> <i class="_ht">Diary</i>
+  body text <i class="_hn">1..2000</i>
+  owner <i class="_ht">User</i> = <i class="_hk">me</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i> <i class="_hk">when</i> owner == <i class="_hk">me</i>
+  <i class="_hk">create</i> <i class="_hk">when</i> <i class="_hk">me</i>
+  <i class="_hk">delete</i> <i class="_hk">when</i> owner == <i class="_hk">me</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;My diary&quot;</i>
+  <i class="_hk">if</i> <i class="_hk">me</i>
+    <i class="_ht">Mine</i>()
+  <i class="_hk">else</i>
+    <i class="_ht">Door</i>()
+
+<i class="_hk">view</i> <i class="_ht">Door</i>()
+  <i class="_hk">var</i> email = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> password = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> fresh = <i class="_hk">no</i>
+  h1 (<i class="_hk">if</i> fresh <i class="_hk">then</i> <i class="_hs">&quot;New account&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;Sign in&quot;</i>)
+  form
+    field email <i class="_hs">&quot;Email&quot;</i> name <i class="_hs">&quot;email&quot;</i>
+    field password <i class="_hs">&quot;Password&quot;</i> name <i class="_hs">&quot;password&quot;</i>
+    <i class="_hk">if</i> fresh
+      field name <i class="_hs">&quot;Your name&quot;</i>
+    button (<i class="_hk">if</i> fresh <i class="_hk">then</i> <i class="_hs">&quot;Sign up&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;Sign in&quot;</i>) primary
+    <i class="_hk">on</i> submit
+      <i class="_hk">if</i> fresh
+        signup({email: email, password: password, name: name})
+      <i class="_hk">else</i>
+        <i class="_hk">login</i>(email, password)
+  button (<i class="_hk">if</i> fresh <i class="_hk">then</i> <i class="_hs">&quot;I have an account&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;I have no account&quot;</i>) quiet -&gt; fresh = <i class="_hk">not</i> fresh
+
+<i class="_hk">view</i> <i class="_ht">Mine</i>()
+  <i class="_hk">var</i> body = <i class="_hs">&quot;&quot;</i>
+  row between
+    h1 <i class="_hs">&quot;Hello {me?.name ?? &quot;&quot;}&quot;</i>
+    button <i class="_hs">&quot;Sign out&quot;</i> quiet -&gt; logout()
+  form
+    area body <i class="_hs">&quot;What happened today?&quot;</i>
+    button <i class="_hs">&quot;Save&quot;</i> primary
+    <i class="_hk">on</i> submit
+      <i class="_hk">add</i> <i class="_ht">Diary</i> {body: body}
+      body = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">for</i> d <i class="_hk">in</i> <i class="_ht">Diary</i> <i class="_hk">by</i> at <i class="_hk">desc</i>
+    card
+      text d.body prewrap
+      row between
+        small d.at.date muted
+        button <i class="_hs">&quot;Delete&quot;</i> quiet little -&gt; <i class="_hk">delete</i> d</code></pre>
+<ul><li><code dir="ltr">login by email</code> makes this store the account store, and gives you <code dir="ltr">me</code>, <code dir="ltr">signup</code>, <code dir="ltr">login</code> and <code dir="ltr">logout</code>.</li><li><code dir="ltr">password password</code> is a special type. It is kept as a hash and can never be shown on a page. The compiler stops you if you try. The box on the page hides what is typed by itself, because its text goes to a password.</li><li><code dir="ltr">owner User = me</code> gives every entry an owner, filled in by itself.</li></ul>
+<h2 id="the-rule-is-the-protection">The rule is the protection</h2>
+<p><code dir="ltr">read when owner == me</code> is not for show. The server applies it to every request, and it becomes part of the database query itself. Somebody who opens the browser's tools and sends a request by hand still gets nobody else's diary.</p>
+<h2 id="pages-for-some-people">Pages for some people</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  role member | admin = member
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i> <i class="_hk">or</i> <i class="_hk">me</i>.role == admin
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Home&quot;</i>
+  text <i class="_hs">&quot;For everyone&quot;</i>
+
+<i class="_hk">page</i> /admin <i class="_hk">needs</i> <i class="_hk">me</i>.role == admin <i class="_hk">else</i> /
+  title <i class="_hs">&quot;Admin&quot;</i>
+  <i class="_hk">for</i> u <i class="_hk">in</i> <i class="_ht">User</i>
+    text u.email</code></pre>
+<p>Whoever does not meet <code dir="ltr">needs</code> goes to the page after <code dir="ltr">else</code>, and the data of the page never leaves the server.</p>
+<h2 id="when-a-rule-is-not-enough">When a rule is not enough</h2>
+<p>If an action touches several things, or has a condition that <code dir="ltr">when</code> cannot say, make it a trusted function:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Coupon</i>
+  code text <i class="_hk">unique</i>
+  left int <i class="_hn">0..</i>
+
+<i class="_hk">trusted</i> <i class="_hk">fn</i> redeem(typed text) text <i class="_hk">needs</i> <i class="_hk">everyone</i>
+  <i class="_hk">let</i> c = (<i class="_ht">Coupon</i> <i class="_hk">where</i> code == typed).first
+  <i class="_hk">if</i> <i class="_hk">not</i> c
+    <i class="_hk">fail</i> <i class="_hs">&quot;That coupon is not valid&quot;</i>
+  <i class="_hk">if</i> c.left == <i class="_hn">0</i>
+    <i class="_hk">fail</i> <i class="_hs">&quot;The coupon is used up&quot;</i>
+  c.left -= <i class="_hn">1</i>
+  <i class="_hk">return</i> <i class="_hs">&quot;Discount added&quot;</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Coupon&quot;</i>
+  <i class="_hk">var</i> code = <i class="_hs">&quot;&quot;</i>
+  form
+    field code <i class="_hs">&quot;Coupon&quot;</i>
+    button <i class="_hs">&quot;Use it&quot;</i>
+    <i class="_hk">on</i> submit
+      <i class="_hk">notice</i> redeem(code) good</code></pre>
+<p><code dir="ltr">trusted</code> skips the rules, so you must write <code dir="ltr">needs</code> and say who may call it. <code dir="ltr">fail</code> stops the work, puts everything back as it was, and shows the message to the visitor.</p>
+<blockquote>Try it: add a field <code dir="ltr">mood</code> with a <code dir="ltr">kind</code> of three cases, and let the owner choose it with <code dir="ltr">pick</code>.</blockquote></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/en/learn/4">The chapter before</a><!--[--><a href="/hariri/en/learn/6">Chapter 6: More pages and more files</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

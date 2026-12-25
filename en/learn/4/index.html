@@ -1,0 +1,67 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data · Hariri</title><meta name="description" content="So far everything lived in the visitor's browser. To keep data for everyone you need a store: a table kept on the server."><meta property="og:description" content="So far everything lived in the visitor's browser. To keep data for everyone you need a store: a table kept on the server."><meta property="og:title" content="Data · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/learn/4"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/4"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/4"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/learn/4">العربية</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/en/learn">All chapters</a><p class="k">Chapter 4 of 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#a-guest-book">A guest book</a><a class="g" href="#what-happened">What happened</a><a class="g" href="#who-may-do-what">Who may do what</a><a class="g" href="#finding-and-sorting">Finding and sorting</a><a class="g" href="#first-data">First data</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Data</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#a-guest-book">A guest book</a><a class="c" href="#what-happened">What happened</a><a class="c" href="#who-may-do-what">Who may do what</a><a class="c" href="#finding-and-sorting">Finding and sorting</a><a class="c" href="#first-data">First data</a><!--]--></div></details><div class="_md"><p>So far everything lived in the visitor's browser. To keep data for everyone you need a <code dir="ltr">store</code>: a table kept on the server.</p>
+<h2 id="a-guest-book">A guest book</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;Guest book&quot;</i>
+
+<i class="_hk">store</i> <i class="_ht">Entry</i>
+  name text <i class="_hn">2..40</i>
+  words text <i class="_hn">1..200</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Guest book&quot;</i>
+  <i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> words = <i class="_hs">&quot;&quot;</i>
+  h1 <i class="_hs">&quot;Sign the book&quot;</i>
+  form
+    field name <i class="_hs">&quot;Your name&quot;</i>
+    area words <i class="_hs">&quot;Your words&quot;</i>
+    button <i class="_hs">&quot;Sign&quot;</i> primary
+    <i class="_hk">on</i> submit
+      <i class="_hk">add</i> <i class="_ht">Entry</i> {name: name, words: words}
+      words = <i class="_hs">&quot;&quot;</i>
+      <i class="_hk">notice</i> <i class="_hs">&quot;Thank you&quot;</i> good
+  <i class="_hk">for</i> e <i class="_hk">in</i> <i class="_ht">Entry</i> <i class="_hk">by</i> at <i class="_hk">desc</i> <i class="_hk">limit</i> <i class="_hn">50</i>
+    card gap <i class="_hn">1</i> enter rise
+      strong e.name
+      text e.words
+      small e.at.ago muted</code></pre>
+<p>Open the page in two windows and write in one. It appears in the other by itself.</p>
+<h2 id="what-happened">What happened</h2>
+<ul><li><code dir="ltr">store Entry</code> is a table called Entry. Each line below it is a field and its type.</li><li><code dir="ltr">text 2..40</code> is text of 2 to 40 letters. That one line is checked in the field, on the server and inside the database.</li><li><code dir="ltr">= now</code> is the value when none is given.</li><li><code dir="ltr">add Entry {…}</code> adds a row.</li><li><code dir="ltr">Entry by at desc limit 50</code> is the last fifty, newest first.</li></ul>
+<p>You wrote no API, no database connection and no code to refresh the list. The compiler made them.</p>
+<h2 id="who-may-do-what">Who may do what</h2>
+<p><code dir="ltr">read, create everyone</code> is the rule. Anything without a rule is forbidden to everybody. Try to add a delete button without one:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Entry</i>
+  name text
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;The book&quot;</i>
+  <i class="_hk">for</i> e <i class="_hk">in</i> <i class="_ht">Entry</i>
+    button <i class="_hs">&quot;Delete {e.name}&quot;</i> -&gt; <i class="_hk">delete</i> e</code></pre>
+<p>The compiler stops you, because nobody is allowed to delete.</p>
+<h2 id="finding-and-sorting">Finding and sorting</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">let</i> cheap = <i class="_ht">Post</i> <i class="_hk">where</i> price &lt; money(<i class="_hn">20</i>) <i class="_hk">by</i> price
+<i class="_hk">let</i> found = <i class="_ht">Post</i> <i class="_hk">where</i> title.has(<i class="_hs">&quot;coffee&quot;</i>)
+<i class="_hk">let</i> total = <i class="_ht">Post</i>.count
+<i class="_hk">let</i> sum = <i class="_ht">Post</i>.sum(.price)
+<i class="_hk">print</i> [cheap.count, found.count, total]
+<i class="_hk">print</i> sum.format</code></pre>
+<h2 id="first-data">First data</h2>
+<p><code dir="ltr">seed</code> runs once, when the database is new:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Drink</i>
+  name text <i class="_hk">unique</i>
+  price money
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">seed</i>
+  <i class="_hk">add</i> <i class="_ht">Drink</i> {name: <i class="_hs">&quot;Saudi coffee&quot;</i>, price: money(<i class="_hn">12</i>)}
+  <i class="_hk">add</i> <i class="_ht">Drink</i> {name: <i class="_hs">&quot;Karak tea&quot;</i>, price: money(<i class="_hn">8</i>)}
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Menu&quot;</i>
+  <i class="_hk">for</i> d <i class="_hk">in</i> <i class="_ht">Drink</i> <i class="_hk">by</i> price
+    text <i class="_hs">&quot;{d.name}, {d.price.format}&quot;</i></code></pre>
+<p>Where is it kept? While you develop, in the file <code dir="ltr">.hariri/dev.db</code> inside your project. Stop <code dir="ltr">hariri dev</code> and delete that file to start again.</p>
+<blockquote>Try it: add a field <code dir="ltr">stars int 1..5 = 5</code> with a <code dir="ltr">slider</code>, and draw the stars with <code dir="ltr">&quot;★&quot;.repeat(e.stars)</code>.</blockquote></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/en/learn/3">The chapter before</a><!--[--><a href="/hariri/en/learn/5">Chapter 5: Accounts and permissions</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

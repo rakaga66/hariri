@@ -1,0 +1,233 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>وصفات قصيرة · حريري</title><meta name="description" content="كل وصفة برنامج كامل. انسخها في main.hariri وشغّلها."><meta property="og:description" content="كل وصفة برنامج كامل. انسخها في main.hariri وشغّلها."><meta property="og:title" content="وصفات قصيرة · حريري"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/recipes"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/recipes"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/recipes"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="حريري، الصفحة الرئيسية" href="/hariri/"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">حريري</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/learn">تعلّم</a><a class="c" href="/hariri/reference">المرجع</a><a class="c" href="/hariri/examples">الأمثلة</a><a class="c" href="/hariri/compare">المقارنة</a><a class="c" href="/hariri/play">جرّب</a><a class="g" href="/hariri/en/recipes">English</a></div></nav></div></header><!--[--><div class="_w"><main class="_c _m x3"><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="في هذي الصفحة"><div class="_c j"><!--[--><a class="g" href="#بحث-وأنت-تكتب">بحث وأنت تكتب</a><a class="g" href="#عرض-المزيد">عرض المزيد</a><a class="g" href="#رفع-صورة">رفع صورة</a><a class="g" href="#وضع-داكن-بزر">وضع داكن بزر</a><a class="g" href="#رقم-حي-من-بيانات-الكل">رقم حي من بيانات الكل</a><a class="g" href="#كلام-مع-خدمة-خارجية">كلام مع خدمة خارجية</a><a class="g" href="#شغل-كل-يوم">شغل كل يوم</a><a class="g" href="#api-لتطبيق-ثاني">API لتطبيق ثاني</a><a class="g" href="#حجوزات-وقت-واحد-لشخص-واحد">حجوزات: وقت واحد لشخص واحد</a><a class="g" href="#نافذة-تأكيد-قبل-الحذف">نافذة تأكيد قبل الحذف</a><a class="g" href="#مكتبة-javascript">مكتبة JavaScript</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">وصفات قصيرة</h1><details class="c4"><summary>في هذي الصفحة</summary><div class="_c d4"><!--[--><a class="c" href="#بحث-وأنت-تكتب">بحث وأنت تكتب</a><a class="c" href="#عرض-المزيد">عرض المزيد</a><a class="c" href="#رفع-صورة">رفع صورة</a><a class="c" href="#وضع-داكن-بزر">وضع داكن بزر</a><a class="c" href="#رقم-حي-من-بيانات-الكل">رقم حي من بيانات الكل</a><a class="c" href="#كلام-مع-خدمة-خارجية">كلام مع خدمة خارجية</a><a class="c" href="#شغل-كل-يوم">شغل كل يوم</a><a class="c" href="#api-لتطبيق-ثاني">API لتطبيق ثاني</a><a class="c" href="#حجوزات-وقت-واحد-لشخص-واحد">حجوزات: وقت واحد لشخص واحد</a><a class="c" href="#نافذة-تأكيد-قبل-الحذف">نافذة تأكيد قبل الحذف</a><a class="c" href="#مكتبة-javascript">مكتبة JavaScript</a><!--]--></div></details><div class="_md"><p>كل وصفة برنامج كامل. انسخها في <code dir="ltr">main.hariri</code> وشغّلها.</p>
+<h2 id="بحث-وأنت-تكتب">بحث وأنت تكتب</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Product</i>
+  name text
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">seed</i>
+  <i class="_hk">for</i> n <i class="_hk">in</i> [<i class="_hs">&quot;شاي أسود&quot;</i>, <i class="_hs">&quot;شاي أخضر&quot;</i>, <i class="_hs">&quot;قهوة&quot;</i>, <i class="_hs">&quot;كاكاو&quot;</i>]
+    <i class="_hk">add</i> <i class="_ht">Product</i> {name: n}
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;المنتجات&quot;</i>
+  <i class="_hk">var</i> q = <i class="_hs">&quot;&quot;</i>
+  h1 <i class="_hs">&quot;المنتجات&quot;</i>
+  field q <i class="_hs">&quot;ابحث&quot;</i>
+  <i class="_hk">for</i> p <i class="_hk">in</i> <i class="_ht">Product</i> <i class="_hk">where</i> name.has(q) <i class="_hk">by</i> name <i class="_hk">limit</i> <i class="_hn">50</i>
+    text p.name
+  <i class="_hk">else</i>
+    text <i class="_hs">&quot;ما لقينا «{q}»&quot;</i> muted</code></pre>
+<p>البحث يصير في قاعدة البيانات، مو في المتصفح. فلو عندك عشرة آلاف منتج، يوصل للزائر خمسين بس.</p>
+<h2 id="عرض-المزيد">عرض المزيد</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Post</i>
+  title text
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;المدونة&quot;</i>
+  <i class="_hk">var</i> shown = <i class="_hn">10</i>
+  h1 <i class="_hs">&quot;المدونة&quot;</i>
+  <i class="_hk">for</i> p <i class="_hk">in</i> <i class="_ht">Post</i> <i class="_hk">by</i> at <i class="_hk">desc</i> <i class="_hk">limit</i> shown
+    text p.title
+  <i class="_hk">if</i> <i class="_ht">Post</i>.count &gt; shown
+    button <i class="_hs">&quot;عرض المزيد&quot;</i> quiet -&gt; shown += <i class="_hn">10</i></code></pre>
+<h2 id="رفع-صورة">رفع صورة</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Photo</i>
+  picture image
+  words text <i class="_hn">1..120</i>
+  at time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;الألبوم&quot;</i>
+  <i class="_hk">var</i> picture image? = <i class="_hk">none</i>
+  <i class="_hk">var</i> words = <i class="_hs">&quot;&quot;</i>
+  h1 <i class="_hs">&quot;الألبوم&quot;</i>
+  form
+    pick picture <i class="_hs">&quot;الصورة&quot;</i>
+    field words <i class="_hs">&quot;وصفها&quot;</i>
+    button <i class="_hs">&quot;ارفعها&quot;</i> primary disabled <i class="_hk">if</i> <i class="_hk">not</i> picture
+    <i class="_hk">on</i> submit
+      <i class="_hk">if</i> picture
+        <i class="_hk">add</i> <i class="_ht">Photo</i> {picture: picture, words: words}
+        picture = <i class="_hk">none</i>
+        words = <i class="_hs">&quot;&quot;</i>
+  grid min <i class="_hn">12rem</i> gap <i class="_hn">4</i>
+    <i class="_hk">for</i> p <i class="_hk">in</i> <i class="_ht">Photo</i> <i class="_hk">by</i> at <i class="_hk">desc</i> <i class="_hk">limit</i> <i class="_hn">60</i>
+      image p.picture alt p.words ratio <i class="_hn">1</i> cover radius <i class="_hn">8px</i></code></pre>
+<p>الخادم يتأكد إن الملف صورة فعلًا من محتواه، مو من اسمه.</p>
+<h2 id="وضع-داكن-بزر">وضع داكن بزر</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">page</i> /
+  title <i class="_hs">&quot;الوضع الداكن&quot;</i>
+  h1 <i class="_hs">&quot;الإعدادات&quot;</i>
+  toggle dark <i class="_hs">&quot;الوضع الداكن&quot;</i></code></pre>
+<p>الألوان لها نسخة داكنة جاهزة، وأول مرة تتبع إعداد جهاز الزائر.</p>
+<h2 id="رقم-حي-من-بيانات-الكل">رقم حي من بيانات الكل</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Vote</i>
+  choice text
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;تصويت&quot;</i>
+  <i class="_hk">let</i> total = <i class="_ht">Vote</i>.count
+  h1 <i class="_hs">&quot;شاي ولا قهوة؟&quot;</i>
+  <i class="_hk">for</i> c <i class="_hk">in</i> [<i class="_hs">&quot;شاي&quot;</i>, <i class="_hs">&quot;قهوة&quot;</i>]
+    <i class="_hk">let</i> n = (<i class="_ht">Vote</i> <i class="_hk">where</i> choice == c).count
+    row between items center
+      button c -&gt; <i class="_hk">add</i> <i class="_ht">Vote</i> {choice: c}
+      progress (<i class="_hk">if</i> total == <i class="_hn">0</i> <i class="_hk">then</i> <i class="_hn">0</i> <i class="_hk">else</i> n / total) spoken <i class="_hs">&quot;نصيب {c}&quot;</i> grow
+      text <i class="_hs">&quot;{n}&quot;</i></code></pre>
+<p>افتحها في جهازين وصوّت من واحد.</p>
+<h2 id="كلام-مع-خدمة-خارجية">كلام مع خدمة خارجية</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">shape</i> <i class="_ht">Weather</i>
+  degrees num
+
+<i class="_hk">server</i> <i class="_hk">fn</i> weather(city text) <i class="_ht">Weather</i>
+  <i class="_hk">let</i> r = http.get(<i class="_hs">&quot;https://weather.example/api?city={city.slug}&quot;</i>)
+  <i class="_hk">if</i> <i class="_hk">not</i> r.ok
+    <i class="_hk">fail</i> <i class="_hs">&quot;خدمة الطقس ما ردت&quot;</i>
+  <i class="_hk">return</i> <i class="_ht">Weather</i>(r.json.get(<i class="_hs">&quot;degrees&quot;</i>)?.num ?? <i class="_hn">0</i>)
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;الطقس&quot;</i>
+  <i class="_hk">var</i> city = <i class="_hs">&quot;الرياض&quot;</i>
+  <i class="_hk">var</i> now_ num? = <i class="_hk">none</i>
+  field city <i class="_hs">&quot;المدينة&quot;</i>
+  button <i class="_hs">&quot;كم الحرارة؟&quot;</i> -&gt; now_ = weather(city).degrees
+  <i class="_hk">if</i> now_
+    h1 <i class="_hs">&quot;{now_} درجة&quot;</i></code></pre>
+<p>الطلب يطلع من الخادم، فلو تحتاج مفتاح حطه بـ <code dir="ltr">secret</code> وما يشوفه أحد.</p>
+<h2 id="شغل-كل-يوم">شغل كل يوم</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Basket</i>
+  made time = <i class="_hk">now</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">every</i> <i class="_hn">1d</i>
+  <i class="_hk">for</i> b <i class="_hk">in</i> <i class="_ht">Basket</i> <i class="_hk">where</i> made &lt; <i class="_hk">now</i> - <i class="_hn">7d</i>
+    <i class="_hk">delete</i> b
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;السلال&quot;</i>
+  text <i class="_hs">&quot;{Basket.count} سلة هذا الأسبوع&quot;</i></code></pre>
+<h2 id="api-لتطبيق-ثاني">API لتطبيق ثاني</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Book</i>
+  title text <i class="_hn">1..200</i>
+  year int <i class="_hn">0..3000</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">api</i> <i class="_ht">GET</i> /<i class="_hk">api</i>/books(<i class="_hk">limit</i> int <i class="_hn">1..100</i> = <i class="_hn">20</i>)
+  <i class="_hk">return</i> <i class="_ht">Book</i> <i class="_hk">by</i> title <i class="_hk">limit</i> <i class="_hk">limit</i>
+
+<i class="_hk">api</i> <i class="_ht">POST</i> /<i class="_hk">api</i>/books(title text <i class="_hn">1..200</i>, year int <i class="_hn">0..3000</i>)
+  <i class="_hk">return</i> <i class="_hk">add</i> <i class="_ht">Book</i> {title: title, year: year}
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;الكتب&quot;</i>
+  text <i class="_hs">&quot;{Book.count} كتاب&quot;</i></code></pre>
+<p>المدخلات تنفحص بنفس الأنواع. طلب ناقص يرجع 400 ومعه السبب.</p>
+<h2 id="حجوزات-وقت-واحد-لشخص-واحد">حجوزات: وقت واحد لشخص واحد</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> <i class="_hs">&quot;الحلاق&quot;</i>
+  <i class="_hk">languages</i> ar
+
+<i class="_hk">store</i> <i class="_ht">User</i>
+  email email <i class="_hk">unique</i>
+  password password
+  owner flag = <i class="_ht">User</i>.count == <i class="_hn">0</i>
+  <i class="_hk">login</i> <i class="_hk">by</i> email
+  <i class="_hk">read</i> <i class="_hk">when</i> it == <i class="_hk">me</i>
+
+<i class="_hc">-- &quot;2027-01-05 14&quot; ما تنكتب إلا مرة، فما ينحجز الوقت مرتين</i>
+<i class="_hk">store</i> <i class="_ht">Booking</i>
+  <i class="_hk">slot</i> text <i class="_hk">unique</i>
+  <i class="_hk">by</i> <i class="_ht">User</i> = <i class="_hk">me</i>
+  <i class="_hk">read</i>, <i class="_hk">delete</i> <i class="_hk">when</i> <i class="_hk">by</i> == <i class="_hk">me</i> <i class="_hk">or</i> <i class="_hk">me</i>.owner
+
+<i class="_hk">trusted</i> <i class="_hk">fn</i> book(day text, hour int) <i class="_hk">needs</i> <i class="_hk">me</i>
+  <i class="_hk">if</i> hour &lt; <i class="_hn">10</i> <i class="_hk">or</i> hour &gt; <i class="_hn">21</i>
+    <i class="_hk">fail</i> <i class="_hs">&quot;المحل مقفل في هالساعة&quot;</i>
+  <i class="_hk">let</i> wanted = <i class="_hs">&quot;{day} {hour}&quot;</i>
+  <i class="_hk">if</i> (<i class="_ht">Booking</i> <i class="_hk">where</i> <i class="_hk">slot</i> == wanted).count &gt; <i class="_hn">0</i>
+    <i class="_hk">fail</i> <i class="_hs">&quot;هالوقت محجوز&quot;</i>
+  <i class="_hk">add</i> <i class="_ht">Booking</i> {<i class="_hk">slot</i>: wanted}
+
+<i class="_hk">page</i> / <i class="_hk">needs</i> <i class="_hk">me</i> <i class="_hk">else</i> /<i class="_hk">in</i>
+  title <i class="_hs">&quot;المواعيد&quot;</i>
+  <i class="_hk">var</i> hour = <i class="_hn">10</i>
+  h1 <i class="_hs">&quot;المواعيد&quot;</i>
+  field hour <i class="_hs">&quot;الساعة&quot;</i>
+  button <i class="_hs">&quot;احجز&quot;</i> -&gt; book(<i class="_hs">&quot;2027-01-05&quot;</i>, hour)
+  <i class="_hk">for</i> b <i class="_hk">in</i> <i class="_ht">Booking</i> <i class="_hk">by</i> <i class="_hk">slot</i>
+    text b.<i class="_hk">slot</i>
+
+<i class="_hk">page</i> /<i class="_hk">in</i>
+  title <i class="_hs">&quot;حساب جديد&quot;</i>
+  h1 <i class="_hs">&quot;حساب جديد&quot;</i>
+  <i class="_hk">var</i> email = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">var</i> password = <i class="_hs">&quot;&quot;</i>
+  form
+    field email <i class="_hs">&quot;البريد&quot;</i>
+    field password <i class="_hs">&quot;كلمة السر&quot;</i>
+    button <i class="_hs">&quot;سجّل&quot;</i>
+    <i class="_hk">on</i> submit
+      signup({email: email, password: password})
+      <i class="_hk">go</i> /
+
+<i class="_hk">test</i> <i class="_hs">&quot;الوقت ينحجز مرة، وما يحذفه إلا صاحبه&quot;</i>
+  <i class="_hk">let</i> sam = <i class="_hk">add</i> <i class="_ht">User</i> {email: <i class="_hs">&quot;sam@a.co&quot;</i>, password: <i class="_hs">&quot;long-enough-1&quot;</i>}
+  <i class="_hk">let</i> ali = <i class="_hk">add</i> <i class="_ht">User</i> {email: <i class="_hs">&quot;ali@a.co&quot;</i>, password: <i class="_hs">&quot;long-enough-1&quot;</i>}
+  <i class="_hk">as</i> sam
+    book(<i class="_hs">&quot;2027-01-05&quot;</i>, <i class="_hn">14</i>)
+  <i class="_hk">as</i> ali
+    <i class="_hk">expect</i> book(<i class="_hs">&quot;2027-01-05&quot;</i>, <i class="_hn">14</i>) <i class="_hk">fails</i> <i class="_hs">&quot;محجوز&quot;</i>
+    <i class="_hk">expect</i> <i class="_ht">Booking</i>.count == <i class="_hn">0</i>
+  <i class="_hk">let</i> b = <i class="_ht">Booking</i>.first
+  <i class="_hk">if</i> b
+    <i class="_hk">as</i> ali
+      <i class="_hk">expect</i> <i class="_hk">delete</i> b <i class="_hk">fails</i>
+      <i class="_hk">expect</i> ali.owner = <i class="_hk">yes</i> <i class="_hk">fails</i>
+    <i class="_hk">as</i> sam
+      <i class="_hk">delete</i> b
+  <i class="_hk">expect</i> <i class="_ht">Booking</i>.count == <i class="_hn">0</i>
+
+<i class="_hk">test</i> <i class="_hs">&quot;أول حساب هو المالك، وهو بس&quot;</i>
+  <i class="_hk">for</i> who <i class="_hk">in</i> [<i class="_hs">&quot;sam@a.co&quot;</i>, <i class="_hs">&quot;ali@a.co&quot;</i>, <i class="_hs">&quot;lia@a.co&quot;</i>]
+    <i class="_hk">as</i> <i class="_hk">none</i>
+      <i class="_hk">let</i> p = <i class="_hk">visit</i> /<i class="_hk">in</i>
+      p.fill(<i class="_hs">&quot;البريد&quot;</i>, who)
+      p.fill(<i class="_hs">&quot;كلمة السر&quot;</i>, <i class="_hs">&quot;long-enough-1&quot;</i>)
+      p.click(<i class="_hs">&quot;سجّل&quot;</i>)
+      <i class="_hk">expect</i> p.sees(<i class="_hs">&quot;المواعيد&quot;</i>)
+  <i class="_hk">expect</i> (<i class="_ht">User</i> <i class="_hk">where</i> owner).map(u =&gt; u.email).join(<i class="_hs">&quot; &quot;</i>) == <i class="_hs">&quot;sam@a.co&quot;</i></code></pre>
+<p>اللي يضمن هو <code dir="ltr">unique</code>، حتى لو ضغط اثنين في نفس اللحظة. والفحص اللي قبله عشان تطلع رسالة واضحة. و<code dir="ltr">owner</code> تبدأ بـ«نعم» لما ما يكون فيه ولا حساب، فأول واحد يسجّل هو المالك: سجّل أنت قبل ما تعطي العنوان لأحد.</p>
+<p>ولو المحل يستخدم <code dir="ltr">today</code> أو <code dir="ltr">now.hour</code>، اكتب توقيته في <code dir="ltr">hariri.json</code>، مثل <code dir="ltr">&quot;timezone&quot;: &quot;Asia/Riyadh&quot;</code>. أغلب الخوادم المستأجرة على توقيت لندن.</p>
+<h2 id="نافذة-تأكيد-قبل-الحذف">نافذة تأكيد قبل الحذف</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Note</i>
+  body text
+  <i class="_hk">read</i>, <i class="_hk">delete</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;الملاحظات&quot;</i>
+  <i class="_hk">for</i> n <i class="_hk">in</i> <i class="_ht">Note</i>
+    row between
+      text n.body
+      button <i class="_hs">&quot;احذف&quot;</i> danger little
+        <i class="_hk">on</i> click
+          <i class="_hk">if</i> confirm(<i class="_hs">&quot;تحذفها؟ ما ترجع.&quot;</i>)
+            <i class="_hk">delete</i> n</code></pre>
+<h2 id="مكتبة-javascript">مكتبة JavaScript</h2>
+<p>حط الملف <code dir="ltr">clock.js</code> جنب <code dir="ltr">main.hariri</code>:</p>
+<pre dir="ltr"><code class="lang-js">export function clock(box, zone) {
+  const draw = () =&gt; { box.textContent = new Date().toLocaleTimeString('ar', { timeZone: zone() }) }
+  const t = setInterval(draw, 1000)
+  box.watch(draw)
+  return () =&gt; clearInterval(t)
+}</code></pre>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">use</i> js <i class="_hs">&quot;./clock.js&quot;</i>
+  <i class="_hk">client</i> <i class="_hk">fn</i> clock(zone text)
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;الساعة&quot;</i>
+  <i class="_hk">var</i> zone = <i class="_hs">&quot;Asia/Riyadh&quot;</i>
+  choice zone <i class="_hs">&quot;المدينة&quot;</i> <i class="_hk">from</i> [<i class="_hs">&quot;Asia/Riyadh&quot;</i>, <i class="_hs">&quot;Europe/London&quot;</i>]
+  native clock(zone)</code></pre></div></article></div></main></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">حريري 0.1، مفتوحة بترخيص MIT</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/philosophy">الفكرة وراها</a><a class="c" href="/hariri/start">البداية والتركيب</a><a class="c" href="/hariri/download">التنزيل</a></div><div class="_c j"><a class="c" href="/hariri/recipes">وصفات قصيرة</a><a class="c" href="/hariri/films">الأفلام</a><a class="c" href="/hariri/api">كل الكلمات والأوامر</a><a class="c" href="/hariri/errors">كل رسائل الخطأ</a><a class="c" href="/hariri/roadmap">خارطة الطريق</a></div></div></div></footer><!--]--></div></body></html>

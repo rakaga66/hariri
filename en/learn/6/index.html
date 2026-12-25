@@ -1,0 +1,79 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>More pages and more files · Hariri</title><meta name="description" content="When the site grows you split it into pages, pieces and files, and the compiler checks the links between them."><meta property="og:description" content="When the site grows you split it into pages, pieces and files, and the compiler checks the links between them."><meta property="og:title" content="More pages and more files · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/learn/6"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/6"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/6"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/learn/6">العربية</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/en/learn">All chapters</a><p class="k">Chapter 6 of 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#pages-and-links">Pages and links</a><a class="g" href="#what-every-page-shares">What every page shares</a><a class="g" href="#an-element-of-your-own">An element of your own</a><a class="g" href="#split-the-file">Split the file</a><a class="g" href="#two-languages">Two languages</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">More pages and more files</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#pages-and-links">Pages and links</a><a class="c" href="#what-every-page-shares">What every page shares</a><a class="c" href="#an-element-of-your-own">An element of your own</a><a class="c" href="#split-the-file">Split the file</a><a class="c" href="#two-languages">Two languages</a><!--]--></div></details><div class="_md"><p>When the site grows you split it into pages, pieces and files, and the compiler checks the links between them.</p>
+<h2 id="pages-and-links">Pages and links</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Drink</i>
+  name text
+  about text = <i class="_hs">&quot;&quot;</i>
+  <i class="_hk">read</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Menu&quot;</i>
+  <i class="_hk">for</i> d <i class="_hk">in</i> <i class="_ht">Drink</i>
+    link d.name to /drink/{d.id}
+
+<i class="_hk">page</i> /drink/{id text}
+  <i class="_hk">let</i> drink = <i class="_ht">Drink</i>(id) <i class="_hk">else</i> <i class="_hk">missing</i>
+  title drink.name
+  h1 drink.name
+  text drink.about
+  link <i class="_hs">&quot;Back to the menu&quot;</i> to /</code></pre>
+<p><code dir="ltr">{id text}</code> is a part of the address that changes. <code dir="ltr">else missing</code> shows the &quot;not found&quot; page when there is no such row. If you link to a page that does not exist, the compiler tells you before a visitor does.</p>
+<h2 id="what-every-page-shares">What every page shares</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">layout</i>
+  header edge bottom
+    row between pad <i class="_hn">4</i>
+      strong <i class="_hs">&quot;The coffee shop&quot;</i>
+      nav
+        row
+          link <i class="_hs">&quot;Menu&quot;</i> to /
+          link <i class="_hs">&quot;About&quot;</i> to /about
+  main
+    <i class="_hk">slot</i>
+  footer pad <i class="_hn">6</i>
+    small <i class="_hs">&quot;12 Palm Street&quot;</i> muted
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Menu&quot;</i>
+  h1 <i class="_hs">&quot;Menu&quot;</i>
+
+<i class="_hk">page</i> /about
+  title <i class="_hs">&quot;About&quot;</i>
+  h1 <i class="_hs">&quot;About&quot;</i></code></pre>
+<p><code dir="ltr">layout</code> surrounds every page, and <code dir="ltr">slot</code> is where the page goes. For a page that should stand alone, write <code dir="ltr">bare</code> after its address.</p>
+<h2 id="an-element-of-your-own">An element of your own</h2>
+<p>When a piece repeats, give it a name:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">view</i> <i class="_ht">Price</i>(amount money, was money? = <i class="_hk">none</i>)
+  row gap <i class="_hn">2</i> items baseline
+    strong amount.format color brand
+    <i class="_hk">if</i> was
+      small was.format strike muted
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Offers&quot;</i>
+  <i class="_ht">Price</i>(money(<i class="_hn">12</i>))
+  <i class="_ht">Price</i>(money(<i class="_hn">9</i>), was: money(<i class="_hn">14</i>))</code></pre>
+<h2 id="split-the-file">Split the file</h2>
+<p>One file is fine for hundreds of lines. When it grows, move a piece to another file:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hc">-- parts.hariri</i>
+<i class="_hk">view</i> <i class="_ht">Logo</i>()
+  strong <i class="_hs">&quot;The coffee shop&quot;</i>
+
+<i class="_hc">-- main.hariri</i>
+<i class="_hk">use</i> <i class="_ht">Logo</i> <i class="_hk">from</i> <i class="_hs">&quot;./parts&quot;</i></code></pre>
+<p>Everything in the other file is available. You take what you want by name.</p>
+<h2 id="two-languages">Two languages</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">app</i> ar<i class="_hs">&quot;محل القهوة&quot;</i> en<i class="_hs">&quot;The coffee shop&quot;</i>
+  <i class="_hk">languages</i> en ar
+  <i class="_hk">currency</i> <i class="_ht">SAR</i>
+
+<i class="_hk">layout</i>
+  header
+    link (<i class="_hk">if</i> lang == <i class="_hs">&quot;ar&quot;</i> <i class="_hk">then</i> <i class="_hs">&quot;English&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;العربية&quot;</i>) to here(<i class="_hk">if</i> lang == <i class="_hs">&quot;ar&quot;</i> <i class="_hk">then</i> <i class="_hs">&quot;en&quot;</i> <i class="_hk">else</i> <i class="_hs">&quot;ar&quot;</i>)
+  main
+    <i class="_hk">slot</i>
+
+<i class="_hk">page</i> /
+  title ar<i class="_hs">&quot;المنيو&quot;</i> en<i class="_hs">&quot;Menu&quot;</i>
+  h1 ar<i class="_hs">&quot;قهوة اليوم&quot;</i> en<i class="_hs">&quot;Coffee of the day&quot;</i>
+  text money(<i class="_hn">12</i>).format</code></pre>
+<p>The first language is at <code dir="ltr">/</code> and Arabic at <code dir="ltr">/ar</code>. Direction, numbers, dates and money follow the language. If one translation is missing, the compiler tells you which.</p>
+<blockquote>Try it: move <code dir="ltr">Price</code> to a file called <code dir="ltr">parts.hariri</code> and use it from two pages.</blockquote></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/en/learn/5">The chapter before</a><!--[--><a href="/hariri/en/learn/7">Chapter 7: Test it and publish it</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

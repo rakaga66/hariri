@@ -1,0 +1,44 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Style · Hariri</title><meta name="description" content="In Hariri you write how something looks right next to it. There is no second file, and there are no class names."><meta property="og:description" content="In Hariri you write how something looks right next to it. There is no second file, and there are no class names."><meta property="og:title" content="Style · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/learn/2"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/2"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/2"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/learn/2">العربية</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/en/learn">All chapters</a><p class="k">Chapter 2 of 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#style-words">Style words</a><a class="g" href="#next-to-each-other-or-below">Next to each other, or below</a><a class="g" href="#the-colours-of-your-site">The colours of your site</a><a class="g" href="#special-cases">Special cases</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Style</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#style-words">Style words</a><a class="c" href="#next-to-each-other-or-below">Next to each other, or below</a><a class="c" href="#the-colours-of-your-site">The colours of your site</a><a class="c" href="#special-cases">Special cases</a><!--]--></div></details><div class="_md"><p>In Hariri you write how something looks right next to it. There is no second file, and there are no class names.</p>
+<h2 id="style-words">Style words</h2>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">page</i> /
+  title <i class="_hs">&quot;Menu&quot;</i>
+  h1 <i class="_hs">&quot;Menu&quot;</i> size <i class="_hn">2rem</i>..<i class="_hn">3.5rem</i>
+  text <i class="_hs">&quot;Every drink is made in front of you.&quot;</i> muted
+  card pad <i class="_hn">6</i> gap <i class="_hn">2</i>
+    h2 <i class="_hs">&quot;Saudi coffee&quot;</i>
+    text <i class="_hs">&quot;Cardamom and saffron&quot;</i> muted
+    strong <i class="_hs">&quot;12 SAR&quot;</i> color brand</code></pre>
+<ul><li><code dir="ltr">size 2rem..3.5rem</code> grows and shrinks with the screen. The two dots mean &quot;from this to that&quot;.</li><li><code dir="ltr">muted</code> is a softer colour, and <code dir="ltr">color brand</code> is the colour of your site.</li><li><code dir="ltr">pad</code> is the space inside a box, <code dir="ltr">gap</code> the space between its children. The number counts steps of a quarter rem.</li></ul>
+<h2 id="next-to-each-other-or-below">Next to each other, or below</h2>
+<p><code dir="ltr">column</code> puts things below each other, <code dir="ltr">row</code> next to each other, and <code dir="ltr">grid</code> in columns:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">shape</i> <i class="_ht">Drink</i>
+  name text
+  price money
+
+<i class="_hk">let</i> drinks = [<i class="_ht">Drink</i>(<i class="_hs">&quot;Saudi coffee&quot;</i>, money(<i class="_hn">12</i>)), <i class="_ht">Drink</i>(<i class="_hs">&quot;Flat white&quot;</i>, money(<i class="_hn">17</i>)), <i class="_ht">Drink</i>(<i class="_hs">&quot;Karak tea&quot;</i>, money(<i class="_hn">8</i>))]
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Menu&quot;</i>
+  h1 <i class="_hs">&quot;Menu&quot;</i>
+  grid min <i class="_hn">14rem</i> gap <i class="_hn">4</i>
+    <i class="_hk">for</i> d <i class="_hk">in</i> drinks
+      card
+        row between
+          strong d.name
+          text d.price.format</code></pre>
+<p><code dir="ltr">grid min 14rem</code> says: each column is at least 14rem wide. A phone gets one column and a large screen gets more, with nothing else to write.</p>
+<h2 id="the-colours-of-your-site">The colours of your site</h2>
+<p>Set your colours once, at the top, in <code dir="ltr">theme</code>:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">theme</i>
+  brand <i class="_hn">#7a4b24</i> dark <i class="_hn">#e0b48a</i>
+  radius <i class="_hn">10px</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;Colours&quot;</i>
+  button <i class="_hs">&quot;Order now&quot;</i> primary</code></pre>
+<p>The second colour, after <code dir="ltr">dark</code>, is for dark mode. If two colours are hard to read together, the compiler warns you and tells you the contrast.</p>
+<h2 id="special-cases">Special cases</h2>
+<pre dir="ltr"><code class="lang-hariri">box pad <i class="_hn">8</i> bg surface radius <i class="_hn">12px</i> phone(pad <i class="_hn">4</i>) hover(shadow <i class="_hn">2</i>)
+  text <i class="_hs">&quot;Less padding on a phone, and a shadow while the pointer is over it.&quot;</i></code></pre>
+<p><code dir="ltr">phone(…)</code> is for phones, <code dir="ltr">wide(…)</code> for large screens, <code dir="ltr">hover(…)</code> while the pointer is over, and <code dir="ltr">dark(…)</code> for dark mode.</p>
+<blockquote>Try it: change <code dir="ltr">brand</code> to a colour you like, and add a fourth drink to the list.</blockquote></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/en/learn/1">The chapter before</a><!--[--><a href="/hariri/en/learn/3">Chapter 3: Interaction</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>

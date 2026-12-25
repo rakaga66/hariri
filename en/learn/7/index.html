@@ -1,0 +1,42 @@
+<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test it and publish it · Hariri</title><meta name="description" content="A test opens the page, clicks and types like a visitor, on an empty database:"><meta property="og:description" content="A test opens the page, clicks and types like a visitor, on an empty database:"><meta property="og:title" content="Test it and publish it · Hariri"><meta property="og:type" content="website"><link rel="canonical" href="https://rakaga66.github.io/hariri/en/learn/7"><link rel="alternate" hreflang="ar" href="https://rakaga66.github.io/hariri/learn/7"><link rel="alternate" hreflang="en" href="https://rakaga66.github.io/hariri/en/learn/7"><link rel="icon" href="/hariri/logo.svg"><link rel="stylesheet" href="/hariri/_a/app-25vkj2d6.css"></head><body><div id="app"><!--[--><header class="_c a"><div class="_r b"><a class="c" aria-label="Hariri home" href="/hariri/en"><div class="_r d"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><strong class="e">Hariri</strong></div></a><nav class="_r"><div class="_r f"><a class="c" href="/hariri/en/learn">Learn</a><a class="c" href="/hariri/en/reference">Reference</a><a class="c" href="/hariri/en/examples">Examples</a><a class="c" href="/hariri/en/compare">Compare</a><a class="c" href="/hariri/en/play">Playground</a><a class="g" href="/hariri/learn/7">العربية</a></div></nav></div></header><!--[--><div class="_w"><!--[--><main class="_c _m x3"><div class="_r s1"><a href="/hariri/en/learn">All chapters</a><p class="k">Chapter 7 of 7</p></div><div class="_g y3"><div class="_c z3"><nav class="_r a4" aria-label="On this page"><div class="_c j"><!--[--><a class="g" href="#tests">Tests</a><a class="g" href="#the-final-version">The final version</a><a class="g" href="#server-settings">Server settings</a><a class="g" href="#where-to-go-next">Where to go next</a><!--]--></div></nav></div><article class="_c b4"><h1 class="j1">Test it and publish it</h1><details class="c4"><summary>On this page</summary><div class="_c d4"><!--[--><a class="c" href="#tests">Tests</a><a class="c" href="#the-final-version">The final version</a><a class="c" href="#server-settings">Server settings</a><a class="c" href="#where-to-go-next">Where to go next</a><!--]--></div></details><div class="_md"><h2 id="tests">Tests</h2>
+<p>A test opens the page, clicks and types like a visitor, on an empty database:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">store</i> <i class="_ht">Entry</i>
+  name text <i class="_hn">2..40</i>
+  <i class="_hk">read</i>, <i class="_hk">create</i> <i class="_hk">everyone</i>
+
+<i class="_hk">page</i> /
+  title <i class="_hs">&quot;The book&quot;</i>
+  <i class="_hk">var</i> name = <i class="_hs">&quot;&quot;</i>
+  form
+    field name <i class="_hs">&quot;Your name&quot;</i>
+    button <i class="_hs">&quot;Sign&quot;</i>
+    <i class="_hk">on</i> submit -&gt; <i class="_hk">add</i> <i class="_ht">Entry</i> {name: name}
+  <i class="_hk">for</i> e <i class="_hk">in</i> <i class="_ht">Entry</i>
+    text e.name
+
+<i class="_hk">test</i> <i class="_hs">&quot;a visitor signs&quot;</i>
+  <i class="_hk">let</i> p = <i class="_hk">visit</i> /
+  p.fill(<i class="_hs">&quot;Your name&quot;</i>, <i class="_hs">&quot;Noura&quot;</i>)
+  p.click(<i class="_hs">&quot;Sign&quot;</i>)
+  <i class="_hk">expect</i> p.sees(<i class="_hs">&quot;Noura&quot;</i>)
+  <i class="_hk">expect</i> <i class="_ht">Entry</i>.count == <i class="_hn">1</i>
+
+<i class="_hk">test</i> <i class="_hs">&quot;a short name is refused&quot;</i>
+  <i class="_hk">expect</i> <i class="_hk">add</i> <i class="_ht">Entry</i> {name: <i class="_hs">&quot;N&quot;</i>} <i class="_hk">fails</i></code></pre>
+<p><code dir="ltr">fails</code> says that something has to be refused. It also follows a call, a change or a deletion: <code dir="ltr">expect delete entry fails</code>.</p>
+<p>Run them with <code dir="ltr">hariri test</code>. For small functions, write an example below them. It is checked on every compile:</p>
+<pre dir="ltr"><code class="lang-hariri"><i class="_hk">fn</i> vat(price num) num = (price * <i class="_hn">0.15</i>).round(<i class="_hn">2</i>)
+  <i class="_hk">expect</i> vat(<i class="_hn">100</i>) == <i class="_hn">15</i></code></pre>
+<h2 id="the-final-version">The final version</h2>
+<pre dir="ltr"><code class="lang-sh">hariri build
+hariri run</code></pre>
+<p><code dir="ltr">build</code> makes a folder called <code dir="ltr">dist</code> with everything in it: the pages, the server and a file called <code dir="ltr">start.js</code>. <code dir="ltr">run</code> starts it on your machine so you can look.</p>
+<ul><li><strong>A site without data:</strong> <code dir="ltr">hariri build --static</code> makes plain files for any file hosting. If the site opens in a folder there, as on GitHub Pages, give its address so that every link starts in the right place: <code dir="ltr">hariri build --static --url https://me.github.io/my-site</code>.</li><li><strong>A site with data:</strong> needs a machine or server with Node.js 24. Copy <code dir="ltr">dist</code> there and run <code dir="ltr">node start.js</code>.</li></ul>
+<h2 id="server-settings">Server settings</h2>
+<p>All of them are environment variables:</p>
+<div class="tw"><table><thead><tr><th>Variable</th><th>What it does</th><th>When you leave it out</th></tr></thead><tbody><tr><td><code dir="ltr">PORT</code></td><td>The port number</td><td>3000</td></tr><tr><td><code dir="ltr">HOST</code></td><td>The address it listens on. Use <code dir="ltr">0.0.0.0</code> to let other machines in</td><td>127.0.0.1</td></tr><tr><td><code dir="ltr">HARIRI_DATA</code></td><td>The folder for the database and uploaded files</td><td><code dir="ltr">data</code> next to dist</td></tr><tr><td><code dir="ltr">TRUST_PROXY</code></td><td>Set it to <code dir="ltr">1</code> behind nginx, Caddy or Cloudflare</td><td>off</td></tr></tbody></table></div>
+<p>Secrets you named with <code dir="ltr">secret</code> are read from the environment under the same name. While developing, put them in a file called <code dir="ltr">.env</code>, and never upload that file with your code.</p>
+<p>Before you open it to people:</p>
+<ol><li>Put a server in front of it that gives you https, such as Caddy.</li><li>Copy the data folder every day. It is one SQLite file and a folder of uploads.</li><li>Run <code dir="ltr">hariri test</code> before each release.</li></ol>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul><li><a href="/hariri/en/examples">Examples</a>: ten complete projects to open and change.</li><li><a href="/hariri/en/reference">Reference</a>: everything in the language.</li><li><a href="/hariri/en/api">Every word and command</a>.</li></ul></div></article></div></main><section class="_c t1"><div class="_r u1"><a href="/hariri/en/learn/6">The chapter before</a><!--[--><a href="/hariri/en/recipes">Short recipes</a><!--]--></div></section><!--]--></div><!--]--><footer class="_c h"><div class="_r i"><div class="_c j"><svg class="j3" viewBox="0 0 28 28" aria-hidden="true"><path class="h3" d="M3 5h10l-3 18H3z"></path><path class="i3" d="M15 5h10v18H12z"></path></svg><small class="k">Hariri 0.1, open under the MIT licence</small></div><div class="_r l"><div class="_c j"><a class="c" href="/hariri/en/philosophy">Why it exists</a><a class="c" href="/hariri/en/start">Install and start</a><a class="c" href="/hariri/en/download">Download</a></div><div class="_c j"><a class="c" href="/hariri/en/recipes">Recipes</a><a class="c" href="/hariri/en/films">Films</a><a class="c" href="/hariri/en/api">Every word and command</a><a class="c" href="/hariri/en/errors">Every error message</a><a class="c" href="/hariri/en/roadmap">Roadmap</a></div></div></div></footer><!--]--></div></body></html>
