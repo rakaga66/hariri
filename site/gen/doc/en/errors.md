@@ -74,6 +74,7 @@
 | `P056` | This address has to start with a fixed https site | The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{id}" |
 | `P057` | on … works only inside … | Write it under the element, two spaces in: canvas 600 300, then on draw pen -> |
 | `P058` | … is not in its place | It goes straight inside a table: thead before the rows, tfoot after them. |
+| `P059` | … takes its text before its styles | Write the text first: h1 "Hello" size 3rem. If its words are in elements under it, give it an empty text: h1 "" size 3rem |
 
 ## Names
 

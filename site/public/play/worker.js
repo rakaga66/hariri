@@ -540,6 +540,7 @@ P055|tween goes in a let of a page or a view|let shown = tween(total, 600ms)|م�
 P056|This address has to start with a fixed https site|The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{{id}}"|العنوان لازم يبدأ بموقع https ثابت|المتصفح ما يفتح إلا المواقع المكتوبة في البرنامج: embed "https://www.youtube-nocookie.com/embed/{{id}}"
 P057|on {ev} works only inside {tag}|Write it under the element, two spaces in: canvas 600 300, then on draw pen ->|on {ev} تشتغل داخل {tag} بس|اكتبها تحت العنصر بمسافتين: canvas 600 300، وتحته on draw pen ->
 P058|{tag} is not in its place|It goes straight inside a table: thead before the rows, tfoot after them.|{tag} مو في مكانه|مكانه داخل table مباشرة: thead قبل الصفوف، وtfoot بعدها.
+P059|{tag} takes its text before its styles|Write the text first: h1 "Hello" size 3rem. If its words are in elements under it, give it an empty text: h1 "" size 3rem|{tag} ياخذ نصه قبل التنسيقات|اكتب النص أول: h1 "أهلًا" size 3rem. ولو كلامه في عناصر تحته، عطه نص فاضي: h1 "" size 3rem
 N024|No font called "{name}" in theme|Add it: theme, then {name} "Font name" from "/fonts/file.woff2"|ما فيه خط باسم «{name}» في theme|أضفه: theme، وتحته {name} "اسم الخط" from "/fonts/file.woff2"
 W001|Views start with a capital letter|Rename it: {name}|أسماء view تبدأ بحرف كبير|غيّر الاسم: {name}
 W002|This page has more than one title|Only the last one counts.|الصفحة لها أكثر من title|ينحسب الأخير بس.
@@ -860,6 +861,7 @@ const d=propOf(k.v,def.svg)
 const z=this.peek(),bare=d&&d[0][0]==='text'&&args.length<def.need+def.opt&&(STMT_END.has(z.t)||z.v==='->'||(z.t==='id'&&(propOf(z.v,def.svg)||VARIANTS.has(z.v)||z.v==='if')))
 if(d&&!adj&&!bare){props.push(this.prop(d,def.svg));continue}
 if(!d&&!adj&&args.length>=def.need+def.opt){if(z.t==='num')this.misplaced(props.at(-1),def.svg,k);this.next();props.push(this.cond({k:'Prop',s:k.s,e:k.e,name:k.v,look:true,args:[]}));continue}}
+if(def.need===1&&!def.input&&args.length===1&&args[0].k==='Id'&&propOf(args[0].name,def.svg))this.fail('P059',{tag:t.raw||t.v},[args[0].s,args[0].e])
 if(args.length>=def.need+def.opt)this.fail('P014',{tag:t.raw||t.v,got:this.show(),max:def.need+def.opt})
 args.push(this.expr());this.eat(',')}
 let act=null,body=null
@@ -1579,6 +1581,7 @@ if(miss.length)this.err({s:b.s,e:b.x.e},'T015',{miss})}
 el(b){const d=TAGS[b.tag],c=this.ctx;this.uses.add(b.tag);const A=b.args;if(d.film)return this.filmEl(b,d)
 if(c.film&&(d.input||b.act||d.meta||['dialog','form','native','video','audio','embed','canvas','menu'].includes(b.tag))){this.err({s:b.ts,e:b.te},'F002',{what:b.act?'->':b.tag});return}
 if(A.length<d.need){this.err(b,'P031',{tag:b.tag});return}
+if(d.need===1&&!d.input&&A[0].k==='Id')A[0].alone=b.tag
 if(d.input||b.tag==='dialog'){const t=this.lval(A[0]),q=r(r(t).k==='opt'?r(t).of:r(t)),b0=q.k==='secret'?r(q.of):q;b.vt=t;b.live=true
 if(A[0].lv==='cell'||A[0].lv==='path')this.mark(A[0])
 const okk={check:['flag'],toggle:['flag'],dialog:['flag'],slider:['num','int'],area:['text'],pick:['file','text','kind','row','int','num'],choice:['text','kind','row','int','num'],field:['text','num','int','money','time']}[b.tag]
@@ -1757,7 +1760,7 @@ if(n.name==='route'){this.eff('here',n);this.rx=true;n.sym={kind:'builtin',js:'r
 if(n.name==='request'&&this.ctx.api){n.sym={kind:'builtin',js:'request'};return rec({path:T.text,body:T.text,headers:map(T.text),query:map(T.text)})}
 if(this.colors.has(n.name)||COLORS.includes(n.name)){n.theme=true;return T.color}
 if(n.name in FNS||n.name==='http'||n.name==='signup'){this.err(n,'N015',{name:n.name});return T.err}
-if(Object.hasOwn(ALIEN,n.name))this.err(n,'P021',{word:n.name,use:ALIEN[n.name]});else this.err(n,'N016',{name:n.name,near:near(n.name,this.visible()),quote:this.colorCtx});return T.err}
+if(n.alone&&propOf(n.name,false))this.err(n,'P059',{tag:n.alone});else if(Object.hasOwn(ALIEN,n.name))this.err(n,'P021',{word:n.name,use:ALIEN[n.name]});else this.err(n,'N016',{name:n.name,near:near(n.name,this.visible()),quote:this.colorCtx});return T.err}
 visible(){const o=[...(this.user?['me']:[]),'now','today','lang','dark',...Object.keys(FNS)];for(let s=this.scope;s;s=s.up){o.push(...s.v.keys());if(s.fields)o.push(...Object.keys(s.fields.st.fmap))}return o}
 reads(n,st){this.eff('db',n);this.rx=true;if(!this.ctx.trusted&&!this.ctx.rule&&!this.rulesFor(st,'read').some(x=>x.all!==false))this.err(n,'S003',{verb:'read',store:st.name,rule:this.aRule(st)})}
 extSig(d){if(d.pt)return;const sv=this.save();this.enter(d.from.mod);d.pt=d.params.map(p=>p.type?this.ty(p.type):T.json);d.rt=d.ret?this.ty(d.ret):T.unit;this.restore(sv)}
