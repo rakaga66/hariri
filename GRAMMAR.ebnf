@@ -1,4 +1,4 @@
-(* Hariri 0.1. ISO-style EBNF. tests/grammar.mjs reads this very file: every program in this repository must fit it,
+(* Hariri 0.2. ISO-style EBNF. tests/grammar.mjs reads this very file: every program in this repository must fit it,
    programs made from it at random must be accepted by the parser, and damaged programs must be judged the same by both.
    IN, DE and NL come from the lexer: IN when a line is indented deeper than the one above (by two spaces or more),
    DE when it returns, NL at the end of a line. Inside ( ) [ ] { } line ends are ignored.
@@ -12,7 +12,7 @@ declaration = app | theme | use | usejs | secret | store | shape | kind | fn | v
 app         = "app" , words , NL , [ IN , { appline } , DE ] ;
 appline     = ( "languages" , ident , { ident } | "currency" , ident | "theme" , ident
               | ( "title" | "description" | "icon" | "url" | "image" ) , words ) , NL ;
-theme       = "theme" , [ ident ] , NL , IN , { ident , ( color , [ "dark" , color ] | string , [ "from" , string , { "," , string } ] | number ) , NL } , DE ;
+theme       = "theme" , [ ident ] , NL , IN , { ( "travel" , ident , [ duration ] | ident , ( color , [ "dark" , color ] | string , [ "from" , string , { "," , string } ] | number ) ) , NL } , DE ;   (* travel: the motion between two pages *)
 use         = "use" , [ ident , [ "as" , ident ] , { "," , ident , [ "as" , ident ] } , [ "," ] , "from" ] , string , NL ;
 usejs       = "use" , "js" , string , NL , IN , { [ "server" | "client" ] , "fn" , ident , signature , NL } , DE ;
 secret      = "secret" , ident , [ "from" , string ] , NL ;
@@ -87,10 +87,21 @@ content     = expr ;            (* after the first one, a word that names a styl
 viewcall    = viewname , [ arguments ] , { style } , ( "->" , ( statement | block ) | NL , [ IN , { viewline } , DE ] ) ;
 arguments   = "(" , [ argument , { "," , argument } , [ "," ] ] , ")" ;
 argument    = [ ident , ":" ] , expr ;
-style       = ( stylename , { path | range } | lookname | variant , "(" , { style } , ")" ) , [ "if" , or ] ;
-variant     = "hover" | "press" | "focus" | "phone" | "wide" | "dark" ;
-on          = "on" , ( event | "key" , words | "change" , "of" , expr ) , ( "->" , ( statement | block ) | block ) ;
-tick        = "every" , sum , block ;
+style       = ( stylename , { paint | path | range } | lookname | variant , "(" , { style } , ")" | sized , "(" , sum , "," , { style } , ")" ) , [ "if" , or ] ;
+variant     = "hover" | "press" | "focus" | "checked" | "disabled" | "invalid" | "open" | "current" | "empty" | "first" | "last" | "odd" | "even" | "not" | "group"
+            | "phone" | "wide" | "landscape" | "touch" | "print" | "dark" | "still" | "rtl" | "ltr"
+            | "behind" | "front" | "letter" | "marker" | "placeholder" | "selection" | "backdrop" ;
+sized       = "above" | "below" | "room" ;                    (* above(900px, columns 3) *)
+paint       = "picture" , "(" , expr , { "," , ( "cover" | "contain" | "tile" | spot ) } , ")"
+            | "linear" , "(" , [ "repeat" , "," ] , [ ( "up" | "down" | "start" | "end" | number ) , "," ] , stops , ")"
+            | "radial" , "(" , [ "repeat" , "," ] , [ spot , "," ] , [ number , "," ] , stops , ")"
+            | "conic" , "(" , [ "repeat" , "," ] , [ number , "," ] , [ spot , "," ] , stops , ")" ;
+spot        = "at" , sum , sum ;
+stops       = stop , "," , stop , { "," , stop } ;
+stop        = sum , [ sum , [ sum ] ] ;                       (* a colour, where it begins, where it ends *)
+on          = "on" , ( event | giver , ident | "key" , words | "change" , "of" , expr ) , ( "->" , ( statement | block ) | block ) ;
+giver       = "move" | "grab" | "drag" | "release" | "click" | "doubleclick" | "rightclick" | "wheel" | "scroll" | "resize" | "draw" ;       (* on drag d -> x = d.x *)
+tick        = "every" , ( sum , block | "frame" , ( "->" , ( statement | block ) | ident , ( "->" , ( statement | block ) | block ) ) ) ;
 
 expr        = ident , "=>" , expr | params , "=>" , expr | clauses ;
 (* "by a, b" takes the commas after it: inside ( ) [ ] { } write such a query in its own brackets *)
@@ -122,7 +133,8 @@ string      = [ language ] , ( '"' , { character | escape | "{" , expr , "}" } ,
 language    = letter , letter , [ letter ] ;                  (* no space before the quote: ar"مرحبا" *)
 escape      = "\" , ( "n" | "t" | '"' | "\" | "{" | "}" | "u{" , hexdigit , { hexdigit } , "}" ) ;
 number      = ( digit , { digit | "_" } , [ "." , digit , { digit | "_" } ] | "." , digit , { digit | "_" } ) , [ unit ] ;
-unit        = "ms" | "s" | "m" | "h" | "d" | "w" | "%" | "rem" | "px" | "em" | "vw" | "vh" | "fr" | "deg" | "f" | "db" ;   (* f: frames of a film, db: loudness *)
+duration    = number ;                                        (* with the unit ms or s: 300ms *)
+unit        = "ms" | "s" | "m" | "h" | "d" | "w" | "%" | "rem" | "px" | "em" | "ch" | "vw" | "vh" | "vmin" | "vmax" | "fr" | "deg" | "f" | "db" ;   (* f: frames of a film, db: loudness *)
 color       = "#" , hexdigit , hexdigit , hexdigit , { hexdigit } ;  (* 3, 4, 6 or 8 digits *)
 path        = "/" , { character | "{" , ident , [ type ] , "}" } ;    (* after page, to, go, visit, else and api methods *)
 ident       = ( unicodeletter | "_" ) , { unicodeletter | unicodemark | unicodedigit | "_" } ;
