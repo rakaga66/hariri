@@ -34,7 +34,7 @@ This is a complete app: a database, checks on both sides, and live updates betwe
 
 ## Install on Windows
 
-You need [Node.js](https://nodejs.org) 24 or newer. There are no other packages, and installing needs no internet. Get `hariri-0.1.2.zip` from the [releases page](https://github.com/rakaga66/hariri/releases/latest), unpack it, open a terminal in its folder, and run:
+You need [Node.js](https://nodejs.org) 24 or newer. There are no other packages, and installing needs no internet. Get `hariri-0.2.0.zip` from the [releases page](https://github.com/rakaga66/hariri/releases/latest), unpack it, open a terminal in its folder, and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -48,11 +48,11 @@ cd my-site
 hariri dev
 ```
 
-The editor extension (VS Code and Antigravity) is `editor/hariri-0.1.2.vsix`: run the installer with `-Editor`, or in the Extensions tab choose Install from VSIX.
+The editor extension (VS Code and Antigravity) is `editor/hariri-0.2.0.vsix`: run the installer with `-Editor`, or in the Extensions tab choose Install from VSIX.
 
 ## Learn it
 
-Start with [Install and start](docs/en/start.md), then the seven chapters, beginning with [the first page](docs/en/learn/1.md). After them come the [reference](LANGUAGE_SPEC.md) and [every word and command](docs/en/words.md). Ten complete projects are in `examples/`. The website has a Playground that runs in the browser: `node bin\hariri.js dev site`.
+Start with [Install and start](docs/en/start.md), then the seven chapters, beginning with [the first page](docs/en/learn/1.md). For the look of a page read [Design and motion](docs/en/design.md), and if you come from the web, [HTML, CSS and JavaScript in Hariri](docs/en/from-html.md). After them come the [reference](LANGUAGE_SPEC.md) and [every word and command](docs/en/words.md). Thirteen complete projects are in `examples/`. The website has a Playground that runs in the browser: `node bin\hariri.js dev site`.
 
 ## Teach it to your AI agent
 
@@ -69,6 +69,6 @@ The agent should run `hariri check` after each change. Every message says what i
 
 ## Status
 
-Version 0.1, tried on Windows 11 with Chrome and Edge. It has not been tried on macOS, Linux, Firefox or Safari. It runs on one server with a SQLite database. [FEATURES_STATUS.md](FEATURES_STATUS.md) says what was verified and how, and [ROADMAP.md](ROADMAP.md) says what is missing. Both are in Arabic.
+Version 0.2, tried on Windows 11 with Chrome and Edge. It has not been tried on macOS, Linux, Firefox or Safari. It runs on one server with a SQLite database. [FEATURES_STATUS.md](FEATURES_STATUS.md) says what was verified and how, and [ROADMAP.md](ROADMAP.md) says what is missing. Both are in Arabic.
 
 License: [MIT](LICENSE). The website's IBM Plex fonts are under the [OFL](site/public/fonts/OFL.txt).

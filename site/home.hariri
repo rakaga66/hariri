@@ -4,6 +4,7 @@ use refusals from "./gen/errors"
 use b_size, b_page from "./gen/numbers"
 use pair_en, pair_ar from "./gen/pair"
 use Side, Versus, size_of from "./parts"
+use examples from "./gen/examples"
 
 fn tint(k text) color = match k
   "k" => brand
@@ -79,6 +80,20 @@ page /
               code r.code size .875rem prewrap
             strong r.words color bad
             text r.fix muted
+
+    section pad 0 gap 8
+      column gap 3 width..46rem
+        h2 ar"الشكل والحركة من نفس اللغة" en"Design and motion are part of the language" size 1.75rem..2.5rem lead 1.3 balance
+        text ar"ثلاث مواقع مكتوبة بحريري كاملة، وما فيها ملف CSS ولا JavaScript مكتوب باليد. افتح أي واحد وغيّر كوده." en"Three sites written entirely in Hariri, with no hand-written CSS or JavaScript file. Open one and change its code." muted
+      grid columns 1 gap 8 6 wide(columns 3)
+        for e in examples.keep(x => ["planets", "dot", "pattern"].has(x.id))
+          article gap 3
+            link plain spoken ar"افتح {e.name}" en"Open {e.name}" to "/play?example={e.id}"
+              image "/shots/{e.id}.webp" alt e.shown width 960px height 600px ratio 1.6 cover border radius 6px
+            link plain to "/play?example={e.id}"
+              h3 e.name size 1.125rem
+            text e.about muted size .9375rem
+      link ar"كيف تسويها" en"How it is done" to /design
 
     section pad 0 gap 8
       grid columns 1 gap 10 wide(columns 9 11 gap 16)

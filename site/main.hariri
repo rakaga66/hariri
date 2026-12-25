@@ -39,13 +39,15 @@ layout
     row between gap 8 pad 8 4 wide(pad 8 10) width..76rem hcenter size .9375rem
       column gap 2
         Mark
-        small ar"حريري 0.1، مفتوحة بترخيص MIT" en"Hariri 0.1, open under the MIT licence" muted
+        small ar"حريري 0.2، مفتوحة بترخيص MIT" en"Hariri 0.2, open under the MIT licence" muted
       row gap 3 10 items start
         column gap 2
           link ar"الفكرة وراها" en"Why it exists" plain to /philosophy
           link ar"البداية والتركيب" en"Install and start" plain to /start
           link ar"التنزيل" en"Download" plain to /download
         column gap 2
+          link ar"التصميم والحركة" en"Design and motion" plain to /design
+          link ar"جاي من HTML وCSS" en"Coming from HTML and CSS" plain to /from-html
           link ar"وصفات قصيرة" en"Recipes" plain to /recipes
           link ar"الأفلام" en"Films" plain to /films
           link ar"كل الكلمات والأوامر" en"Every word and command" plain to /api

@@ -5,6 +5,8 @@ import { $Fail } from '../runtime/core.js'
 import { $failed } from '../runtime/std.js'
 import { sha256, hmac } from './sha.js'
 
+// ما فيه قاعدة CSP تمنع WebRTC في المتصفحات الحالية، فنشيل بابه من هذي النافذة
+for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport']) try { delete window[k]; Object.defineProperty(window, k, { value: undefined }) } catch {}
 const D = document, W = window, up = window.parent, say = (type, x = {}) => up.postMessage({ hariri: 1, type, ...x }, '*'), RTL = ['ar', 'he', 'fa', 'ur']
 const uid = (n = 26) => { let s = ''; for (const b of crypto.getRandomValues(new Uint8Array(n))) s += 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]; return s }
 const show = v => typeof v === 'string' ? v : v === undefined ? 'none' : JSON.stringify(v)

@@ -53,7 +53,7 @@
      }
     },
     {
-     "match": "^\\s+((?<![\\p{L}\\p{N}_.])(?:عنوان_الصفحة|description|فوق_المشاهد|تعليق_صوتي|وصف_الصفحة|مؤثر_صوتي|captions|markdown|polyline|progress|خط_منكسر|رأس_عمود|ماركداون|article|divider|footage|section|نص_صغير|button|center|choice|circle|column|dialog|footer|header|native|slider|spacer|strong|toggle|أيقونة|اقتباس|امتداد|انتقاء|عنوان٢|عنوان٣|عنوان٤|مجموعة|مستطيل|نص_خام|aside|audio|badge|check|field|image|label|quote|scene|small|sound|stack|table|title|video|voice|بطاقة|تبديل|تذييل|تسمية|تشديد|دائرة|صندوق|طبقات|عنوان|فيديو|قائمة|كابشن|محتوى|مساحة|منزلق|نافذة|نموذج|area|card|code|fold|form|grid|icon|item|line|link|list|main|over|path|pick|rect|span|text|أصلي|تقدم|تنقل|جانب|جدول|خانة|خلية|خيار|رابط|رسمة|شارة|شبكة|صورة|عمود|عنصر|فاصل|فراغ|لقطة|مسار|مشهد|مقال|box|nav|pre|row|svg|حقل|رأس|سطر|صوت|طية|قسم|كود|مهم|وسط|em|h1|h2|h3|h4|td|th|tr|خط|زر|صف|نص|g)(?![\\p{L}\\p{N}_]))(?=\\s|$)(?!\\s*[=.])",
+     "match": "^\\s+((?<![\\p{L}\\p{N}_.])(?:عنوان_الصفحة|قائمة_منبثقة|description|عنوان_تواصل|فوق_المشاهد|قائمة_مرقمة|تعليق_صوتي|ذيل_الجدول|رأس_الجدول|رسم_توضيحي|وصف_الصفحة|مؤثر_صوتي|captions|datetime|markdown|numbered|polyline|progress|خط_منكسر|رأس_عمود|ماركداون|address|article|caption|divider|ellipse|footage|polygon|section|زر_لوحة|مصطلحات|نص_صغير|button|canvas|center|choice|circle|column|detail|dialog|fields|figure|footer|header|marked|native|slider|spacer|strong|toggle|أيقونة|اقتباس|امتداد|انتقاء|بيضاوي|عنوان٢|عنوان٣|عنوان٤|مجموعة|مستطيل|نص_خام|aside|audio|badge|check|embed|field|image|label|meter|quote|scene|small|sound|stack|table|terms|tfoot|thead|title|video|voice|بطاقة|تاريخ|تبديل|تذييل|تسمية|تشديد|تضمين|تعليق|دائرة|صندوق|طبقات|عنوان|فيديو|قائمة|كابشن|محتوى|مرتفع|مساحة|مصطلح|مقياس|منخفض|منزلق|نافذة|نموذج|area|card|code|fold|form|grid|icon|item|line|link|list|main|menu|over|path|pick|rect|span|term|text|أصلي|تقدم|تنقل|جانب|جدول|حقول|خانة|خلية|خيار|رابط|رسمة|شارة|شبكة|صورة|عمود|عنصر|فاصل|فراغ|لقطة|لوحة|مسار|مشهد|مضلع|مظلل|مقال|box|kbd|nav|pre|row|sub|sup|svg|حقل|رأس|سطر|شرح|صوت|طية|قسم|كود|مهم|وسط|em|h1|h2|h3|h4|td|th|tr|خط|زر|صف|نص|g)(?![\\p{L}\\p{N}_]))(?=\\s|$)(?!\\s*[=.])",
      "captures": {
       "1": {
        "name": "entity.name.tag.hariri"
@@ -158,7 +158,7 @@
     },
     {
      "name": "constant.numeric.hariri",
-     "match": "(?<![\\p{L}\\p{N}_])[0-9٠-٩][0-9٠-٩_]*(?:\\.[0-9٠-٩]+)?(ms|s|m|h|db|d|w|%|rem|px|em|vw|vh|fr|f|deg)?(?![\\p{L}\\p{N}_])",
+     "match": "(?<![\\p{L}\\p{N}_])[0-9٠-٩][0-9٠-٩_]*(?:\\.[0-9٠-٩]+)?(ms|s|m|h|db|d|w|%|rem|px|em|vw|vh|vmin|vmax|ch|fr|f|deg)?(?![\\p{L}\\p{N}_])",
      "captures": {
       "1": {
        "name": "keyword.other.unit.hariri"
@@ -198,7 +198,7 @@
      "match": "(?<![\\p{L}\\p{N}_.])(?:بيانات_حرة|عنوان_ويب|duration|password|كلمة_سر|color|email|money|علامة|قائمة|قاموس|file|flag|json|list|text|time|بريد|int|map|num|url|رقم|عدد|لون|مال|مدة|ملف|وقت|نص)(?![\\p{L}\\p{N}_])"
     },
     {
-     "match": "(?<![\\p{L}\\p{N}_.])(hover|press|focus|phone|wide|dark)(?=\\()",
+     "match": "(?<![\\p{L}\\p{N}_.])(hover|press|focus|phone|wide|dark|checked|disabled|invalid|open|current|empty|first|last|odd|even|not|group|above|below|room|landscape|touch|print|still|rtl|ltr|behind|front|letter|marker|placeholder|selection|backdrop)(?=\\()",
      "name": "support.type.property-name.hariri"
     },
     {
@@ -211,11 +211,11 @@
     },
     {
      "name": "support.type.property-name.hariri",
-     "match": "(?<![\\p{L}\\p{N}_.])(?:تعتيم_الأطراف|تنعيم_الأطراف|تباعد_الأسطر|placeholder|بطول_الشاشة|تسمية_مخفية|خط_العناوين|مستوى_الصوت|decorative|أحرف_كبيرة|تبويب_جديد|ثابت_الحجم|درجة_اللون|autofocus|hidelabel|underline|يسار_يمين|يمين_يسار|autoplay|backdrop|centered|contrast|controls|disabled|dissolve|download|relative|required|saturate|vignette|باستمرار|خط_الكود|سطر_واحد|وسط_أفقي|balance|between|blurred|columns|contain|display|feather|hcenter|opacity|pattern|prewrap|primary|stagger|العناصر|لف_بعمق|accept|border|bright|danger|follow|height|invert|italic|little|margin|middle|newtab|nowrap|poster|radius|reveal|rotate|scroll|shadow|smooth|spoken|sticky|strike|volume|weight|within|ارتفاع|امتداد|بأسطره|تلقائي|شفافية|كما_هو|متوازن|محاذاة|after|align|blend|color|cover|curve|eager|early|enter|fixed|items|layer|muted|place|plain|quiet|ratio|round|scale|shift|speed|tight|track|until|upper|width|words|أزرار|أعمدة|إزاحة|إضاءة|اقتطع|بالنص|برواز|تباعد|تباين|تتابع|تداخل|تدوير|تسارع|تقريب|تكبير|تلميح|تمرير|تمييز|تنزيل|توجيه|خلفية|دائري|رئيسي|رمادي|سماكة|قبلها|كلمات|متراص|متوسط|مشطوب|مطلوب|معكوس|ملتصق|منحنى|منطوق|ميلان|يحتوي|يختفي|ينتقل|asis|bold|clip|crop|duck|ease|edge|exit|from|gray|grow|hide|hint|lead|lift|live|loop|mark|mono|move|mute|name|play|push|rows|says|self|size|skew|span|tall|tint|turn|zoom|أدنى|أسطر|اخفض|ارفع|امزج|تشبع|جاهز|حافة|حشوة|خافت|خلفه|زينة|سادة|سرعة|صامت|صبغة|صغير|طبقة|عريض|غلاف|فجوة|فورا|كبير|لحظة|مائل|مثال|مثبت|مخفي|مسطر|معرف|معطل|معلن|مغبش|مقاس|موضع|ناعم|نسبة|نسبي|نفسه|هادئ|هامش|يتبع|يسعه|يظهر|يغطي|يقبل|يقول|يكشف|ينمو|aim|alt|big|fit|gap|hue|ltr|min|pad|pin|rtl|via|إلى|اسم|بعد|بين|حتى|خطر|دفع|شغل|ضمن|عبر|عرض|لون|نقش|وصف|at|bg|id|to|ظل|قص|لف|من)(?![\\p{L}\\p{N}_])"
+     "match": "(?<![\\p{L}\\p{N}_.])(?:أرقام_متساوية|أشرطة_التمرير|تعتيم_الأطراف|تنعيم_الأطراف|أعمدة_الكلام|تباعد_الأسطر|كتابة_عمودية|placeholder|textcolumns|بطول_الشاشة|تسمية_مخفية|حدود_الكلام|خط_العناوين|مستوى_الصوت|موقع_الخلية|decorative|inputcolor|textshadow|textstroke|أحرف_كبيرة|إطار_خارجي|بدون_تحديد|تبويب_جديد|ثابت_الحجم|درجة_اللون|عائلة_الخط|لون_الحقول|لون_المؤشر|مع_التمرير|ميزات_الخط|يتغير_حجمه|autofocus|hidelabel|resizable|underline|أقصى_أسطر|تاريخ_فقط|صفوف_الأب|ظل_الكلام|كلمة_كلمة|محور_الخط|يسار_يمين|يمر_الضغط|يمين_يسار|autoplay|backdrop|centered|contrast|controls|dateonly|disabled|dissolve|download|features|noselect|relative|required|saturate|unbroken|vertical|vignette|ارتفاعات|باستمرار|خط_الكود|سطر_واحد|لا_ينقسم|وجه_واحد|وسط_أفقي|balance|between|blurred|bywords|columns|contain|display|feather|hcenter|heights|isolate|oneside|opacity|outline|pattern|prewrap|primary|stagger|subgrid|suggest|tabular|through|العناصر|قص_بشكل|لف_بعمق|accept|across|border|bright|cursor|danger|family|follow|height|invert|italic|little|margin|middle|newtab|nowrap|poster|pretty|radius|reveal|rotate|scroll|shadow|shared|smooth|spoken|sticky|strike|volume|weight|within|ارتفاع|المكان|امتداد|بأسطره|تلقائي|تلميحة|شفافية|كما_هو|للأسفل|متوازن|محاذاة|after|align|blend|caret|color|cover|curve|depth|eager|early|enter|fixed|group|items|layer|lines|muted|order|place|plain|quiet|ratio|round|scale|scrub|shift|solid|speed|story|tight|track|until|upper|width|words|zones|أزرار|أعمدة|إزاحة|إضاءة|اقتطع|بالنص|برواز|تباعد|تباين|تتابع|تداخل|تدوير|ترتيب|تسارع|تقريب|تكبير|تلميح|تمرير|تمييز|تنزيل|توجيه|خلفية|دائري|رئيسي|رمادي|سماكة|قبلها|كلمات|متراص|متوسط|مشترك|مشطوب|مطلوب|معزول|معكوس|ملتصق|مناطق|منحنى|منطقة|منطوق|منظور|ميلان|يحتوي|يختفي|يقترح|ينتقل|asis|axis|bars|bold|cell|clip|crop|deep|down|duck|ease|edge|exit|from|gray|grow|hide|hint|lead|lift|live|loop|mark|mask|mono|move|mute|name|play|push|room|rows|says|self|size|skew|snap|span|tall|tint|turn|zone|zoom|أدنى|أسطر|أنيق|اخفض|ارفع|الأب|امزج|تشبع|جاهز|حافة|حشوة|خافت|خلفه|زينة|سادة|سرعة|صامت|صبغة|صغير|طبقة|عرضا|عريض|غلاف|فجوة|فورا|قناع|كبير|لحظة|مؤشر|مائل|مثال|مثبت|مجسم|مخفي|مسطر|معرف|معطل|معلن|مغبش|مقاس|موضع|ناعم|نسبة|نسبي|نفسه|هادئ|هامش|يتبع|يسعه|يظهر|يغطي|يقبل|يقول|يكتب|يكشف|يلقط|ينمو|aim|alt|big|cut|fit|gap|hue|ltr|min|pad|pin|rtl|say|tip|via|إلى|اسم|بعد|بين|حتى|خطر|دفع|شغل|ضمن|عبر|عرض|عمق|قصة|لون|نقش|وصف|at|bg|id|to|ظل|قص|لف|من)(?![\\p{L}\\p{N}_])"
     },
     {
      "name": "support.constant.color.hariri",
-     "match": "(?<![\\p{L}\\p{N}_.])(?:current|onbrand|surface|black|brand|clear|muted|paper|white|أساسي|تحذير|good|line|warn|أبيض|أسود|خافت|ناجح|bad|ink|حبر|سطح|سيئ|ورق|خط)(?![\\p{L}\\p{N}_])"
+     "match": "(?<![\\p{L}\\p{N}_.])(?:current|onbrand|surface|الحالي|black|brand|clear|muted|paper|white|أساسي|تحذير|good|line|warn|أبيض|أسود|خافت|ناجح|bad|ink|حبر|سطح|سيئ|ورق|خط)(?![\\p{L}\\p{N}_])"
     },
     {
      "name": "keyword.operator.hariri",

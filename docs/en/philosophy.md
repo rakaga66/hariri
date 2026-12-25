@@ -36,7 +36,7 @@ All of it is plain, fixed computation. The compiler uses no AI and needs no inte
 
 ## When it is not for you
 
-This is version 0.1, and there are things it does not do:
+This is version 0.2, and there are things it does not do:
 
 * It runs on one server with an SQLite database. If you need dozens of servers or PostgreSQL, it is not for you yet.
 * There is no large community and there are no thousands of ready packages. You can use JavaScript libraries, but you describe their functions yourself.

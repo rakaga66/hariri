@@ -22,7 +22,7 @@
 | `hariri film export [name]` | ملف الفيديو. `--out file.mp4` و`--theme name` و`--set input=value` و`--with values.json` و`--quality 17` (صفر أعلى جودة، و40 أصغر حجم) |
 | `hariri read <clip> [folder]` | يقيس مقطع جاهز ويكتبه كفيلم. و`--lang ar` يكتب الشرح بالعربي |
 | `hariri compare <clip> <clip>` | كم يشبه المقطع الثاني الأول |
-| `hariri guide [topic]` | اللغة في صفحة وحدة بالإنجليزي، لك أو لمساعد ذكي مثل Claude. والمواضيع: `language` و`words` و`films` و`recipes` و`errors` |
+| `hariri guide [topic]` | اللغة في صفحة وحدة بالإنجليزي، لك أو لمساعد ذكي مثل Claude. والمواضيع: `language` و`design` و`from-html` و`words` و`films` و`recipes` و`errors` |
 | `hariri lsp` | خادم اللغة للمحررات |
 | `hariri version` | رقم النسخة |
 

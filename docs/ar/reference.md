@@ -370,7 +370,7 @@ layout
 
 `needs` تحرس الصفحة في الخادم والمتصفح. وتنسأل قبل ما توصل أي بيانات، فتستخدم `me` والعنوان والقيم الثابتة، والبيانات فيها خطأ (S021): لو تسأل عن صف، اسأل داخل الصفحة. و`layout` يلف كل الصفحات، والصفحة اللي عليها `bare` تتجاوزه. و`let x = Post(id) else missing` تعرض صفحة 404، و`else go /` توديه لصفحة ثانية. والرابط لصفحة مو موجودة خطأ ترجمة.
 
-الصفحة اللي ما فيها تفاعل تنرسل HTML عادي بدون أي JavaScript.
+الصفحة اللي ما فيها تفاعل تنرسل HTML عادي بدون أي JavaScript. والحركة وتأثيرات التمرير والحالات والقوائم المنبثقة ما تحتاجه بعد.
 
 الصفحة تاخذ إطار مريح للقراءة: عرض 48rem ومسافة حولها. والصفحة اللي فيها `main` أو `section` من عندها، أو عنصرها الوحيد عليه `hcenter` و`pad`، ترسم إطارها بنفسها.
 
@@ -382,13 +382,15 @@ layout
 
 | المجموعة | العناصر |
 |---|---|
-| صناديق | `column row grid stack center box card spacer divider` |
+| صناديق | `column row grid stack center box card spacer divider figure caption` |
 | أجزاء الصفحة | `header nav main section article aside footer` |
-| كلام | `h1 h2 h3 h4 text span small strong em quote code pre badge markdown` |
-| أفعال | `button link` |
-| وسائط | `image video audio icon svg` |
-| قوائم | `list item table tr th td fold` |
-| نماذج | `form field area check toggle choice pick slider progress` |
+| كلام | `h1 h2 h3 h4 text span small strong em quote code pre kbd marked sub sup datetime address badge markdown` |
+| أفعال | `button link menu` |
+| وسائط | `image video audio icon canvas embed` |
+| رسومات | `svg g path circle ellipse rect line polyline polygon label` |
+| قوائم | `list numbered item terms term detail fold` |
+| جداول | `table caption thead tr th td tfoot` |
+| نماذج | `form fields field area check toggle choice pick slider progress meter` |
 | فوق الصفحة | `dialog` |
 
 ```hariri view
@@ -409,6 +411,8 @@ dialog open "Details"
 ```
 
 الخانة مربوطة بـ `var` أو بحقل في صف. نوعها وحدودها وهل هي مطلوبة تجي من النوع، فـ `field user.email "البريد"` خانة بريد ترفض العناوين الغلط، و`var due time? = none` تطلع لها خانة تاريخ وساعة. و`var` اللي نصه عادي ياخذ نوعه من المكان اللي يروح له: لو وصلت قيمته لكلمة سر ينخفي المكتوب، ومعه الخانة اللي تتقارن فيها. `choice` تعرض حالات `kind`، أو العناصر اللي بعد `from`. و`pick` نفس الخيارات بس كلها ظاهرة جنب بعض. وعلى حقل صورة أو فيديو أو ملف تاخذه من جهاز الزائر وترفعه. القيمة الثانية هي اسم الخانة، ويقراها قارئ الشاشة، ونسيانها خطأ.
+
+`menu "المزيد"` زر يفتح الروابط والأزرار اللي تحته. و`tip "…"` تطلع كلمتين عند المرور أو التركيز. و`suggest` تقترح قيم وقت الكتابة، و`dateonly` تطلب يوم بدون ساعة. و`across` و`down` تدمج خانات الجدول. و`embed` تعرض صفحة من موقع ثاني: عنوانها يبدأ بموقع `https` ثابت (P056)، والمتصفح ما يفتح إطارات إلا من المواقع المكتوبة في البرنامج. والـ Playground ما يفتحها، والفيلم ما يقبلها.
 
 الشروط والتكرار و`match` تشتغل بين العناصر مثل الدوال. و`for … else` ترسم `else` لما تكون القائمة فاضية.
 
@@ -431,7 +435,35 @@ every 5s
 text "{log.count}"
 ```
 
-الأحداث: `click submit input change enter key hover leave focus blur start stop drop`. الحدث `start` يشتغل لما تنفتح الصفحة في المتصفح، و`stop` لما تتسكر.
+الأحداث: `click submit input change enter key hover leave focus blur start stop drop`. الحدث `start` يشتغل لما تنفتح الصفحة في المتصفح، و`stop` لما تتسكر. و`seen` و`unseen` لما يدخل العنصر الشاشة أو يطلع منها، و`finished` لما ينتهي فيديو أو صوت.
+
+وفيه أحداث تعطيك تفاصيل لو سميتها:
+
+| الحدث | وش في الاسم |
+|---|---|
+| `move grab drag release click doubleclick rightclick` | `x y` من زاوية العنصر، و`along down` جزء منه من 0 إلى 1 (و`along` تبدأ من جهة بداية القراءة)، و`dx dy` من وقت الضغط، أو من آخر `move` |
+| `wheel` | `dx dy` |
+| `scroll` | `x y` بالبكسل، و`along down` جزء من 0 إلى 1 |
+| `resize` | `width height` |
+| `draw` | قلم اللوحة `canvas` |
+
+```hariri view
+var at = 0.0
+var size = 40.0
+var angle = 20.0
+let shown = tween(size, 300ms)
+box height 6rem bg surface cursor across
+  on drag p -> at = p.dx
+  on wheel w -> size = (size - w.dy / 20).clamp(10, 90)
+canvas 400 200 width 100% spoken "A turning line"
+  on draw pen ->
+    pen.ring(200, 100, shown, brand, 2)
+    pen.line(200, 100, 200 + cos(angle) * shown, 100 + sin(angle) * shown, ink, 3)
+every frame dt -> angle += dt.seconds * 30
+text "{at.round()}, {shown.round()}"
+```
+
+`drag` تشتغل بالماوس والإصبع والقلم، وتكمل حتى لو طلعت برا العنصر لين تترك. و`canvas 400 200` لها وحداتها، فالرسمة تحتفظ بشكلها على أي مقاس وتبقى حادة، و`x y` في أحداثها بنفس الوحدات. و`draw` تعيد الرسم كل ما تغيرت قيمة تقراها. و`every frame` تشتغل قبل كل صورة تعرضها الشاشة ومعها الوقت من الصورة اللي قبلها، وترتاح لما تكون الصفحة مخفية. و`let shown = tween(value, 300ms)` رقم ينساب لقيمته الجديدة. والزوايا بالدرجات.
 
 ## 12. المكونات
 
@@ -458,14 +490,17 @@ page /
 
 ## 13. الشكل
 
-كلمات الشكل تجي بعد المحتوى. ما فيه أسماء كلاسات ولا ملف ثاني. الأرقام درجات كل وحدة 0.25rem، و`px` و`rem` و`%` و`vw` و`fr` شغّالة بعد.
+كلمات الشكل تجي بعد المحتوى. ما فيه أسماء كلاسات ولا ملف ثاني. الأرقام درجات كل وحدة 0.25rem، و`px rem em ch % vw vh vmin vmax fr` شغّالة بعد.
 
 | المجموعة | الكلمات |
 |---|---|
 | المسافات | `gap pad margin width height tall` مع الجهات `x y top bottom start end` |
-| الكلام | `size weight bold italic mono display upper strike underline plain nowrap prewrap asis balance track lead align ltr rtl` |
-| اللون | `color bg border edge radius round shadow opacity blurred` |
-| المكان | `middle centered items between push self hcenter tight grow fixed min columns span ratio cover contain sticky pin relative layer scroll clip hide` |
+| الكلام | `size weight bold italic mono display upper strike underline plain nowrap prewrap asis balance pretty lines track lead align tabular vertical textcolumns textstroke family features axis ltr rtl` |
+| اللون | `color bg border edge outline radius round shadow textshadow opacity inputcolor caret` |
+| القص والمؤثرات | `cut crop mask feather pattern vignette blurred bright contrast saturate gray hue invert tint curve blend backdrop` |
+| المكان | `middle centered items between push self hcenter tight order grow fixed min columns heights span cell zones zone subgrid ratio cover contain sticky pin place relative layer isolate scroll snap bars clip hide` |
+| اللف والعمق | `rotate scale shift lift skew turn deep solid depth oneside` |
+| المؤشر | `cursor through noselect resizable` |
 | أشكال جاهزة | `primary quiet danger big little muted` |
 
 ```hariri
@@ -482,10 +517,37 @@ page /
     text "Red when late" color bad if 2 > 1
 ```
 
+```hariri
+theme
+  brand #0a6b52 dark #55d6b0
+  title "Georgia"
+  travel fade 200ms
+
+page /
+  title "Paint"
+  main gap 6
+    h1 "Paint" family title size 2rem..4rem color linear(end, brand, ink)
+    box height 8rem radius 2rem 0 bg radial(at 20% 30%, fade(brand, 0.5) 0%, clear 60%) surface
+    grid zones "side main" "side foot" columns 12rem 1 gap 4 below(700px, zones "main" "side" "foot" columns 1)
+      box zone "side" pad 4 border
+        text "Side"
+      box zone "main" room pad 4 border
+        text "Grows with its own box" room(30rem, size 1.5rem)
+      box zone "foot" pad 4 behind(bg brand opacity 0.1) front(say "New" pin top end 2)
+        text "Foot"
+    list group
+      for n in 1..3
+        item "Row {n}" not(last(edge bottom)) group(hover(color brand))
+```
+
+* التلوين ينكتب مكان اللون في `bg` و`color` و`mask`: `linear(الاتجاه, ألوان…)` و`radial(at x y, …)` و`conic(زاوية, …)` و`picture("/a.webp", cover)`. الاتجاه `up down start end` أو زاوية. وكل لون يقدر يقول وين يبدأ ووين ينتهي: `brand 0% 40%`. و`bg` تاخذ أكثر من طبقة، والأمامية أول. و`linear(repeat, …)` تكرر.
+* `shadow 0 2px 6px 0 fade(ink, 0.2)` ظل من عندك: أفقي، عمودي، تغبيش، انتشار، لون، و`inset`. واكتب `shadow` مرة ثانية لظل زيادة.
+* الحالات والشاشات كلمات وداخل قوسها أنماط. الحالات: `hover press focus checked disabled invalid open current empty first last odd even`، وتعكسها `not(…)`، وتسأل عن العنصر اللي عليه `group` بـ `group(…)`. والشاشات: `phone wide above(900px, …) below(500px, …) landscape touch print dark still rtl ltr`. و`room(30rem, …)` تسأل عن عرض العنصر اللي عليه `room`. والأجزاء: `behind front letter marker placeholder selection backdrop`. وتدخل في بعض، والجزء آخر شي: `hover(front(opacity 1))`.
+* `zones` ترسم شبكة بأسماء، كل نص سطر، والنقطة خانة فاضية. و`columns` تبقى للعرض.
 * `20rem..60rem` مدى يتبع الشاشة، لعرض أو لمقاس خط.
 * قيمة الشكل اللي فيها عملية تنحط بين قوسين: `width (step * 2rem)` أو `color (if late then bad else ink)`. والمقاسات تنجمع وتنضرب، حتى لو وحداتها مختلفة: `(100% - 4rem)`.
 * الصفوف تلف لحالها، و`grid min 16rem` تعطيك أعمدة بقد المكان. والباقي على `phone(…)` و`wide(…)` و`hover(…)` و`press(…)` و`focus(…)` و`dark(…)`.
-* `font "Name" from "/fonts/a-400.woff2", "/fonts/a-700.woff2"` تحمّل ملفاتك من `public`. السماكة تنقرأ من اسم الملف، والملف اللي في اسمه `arabic` أو `latin` ما ينزل إلا في صفحة تحتاج ذيك الحروف.
+* أي اسم في `theme` بعده نص يصير خط: `title "Georgia"`، وبعدها `family title`. و`font "Name" from "/fonts/a-400.woff2", "/fonts/a-700.woff2"` تحمّل ملفاتك من `public`. السماكة تنقرأ من اسم الملف، والملف اللي في اسمه `arabic` أو `latin` ما ينزل إلا في صفحة تحتاج ذيك الحروف.
 * الألوان: `brand ink paper surface muted line good bad warn white black`. ولكل واحد نسخة داكنة. ولو لونين صعب ينقرون فوق بعض يطلع تنبيه.
 * `start` و`end` بدل يسار ويمين، فالصفحة العربية تنعكس بدون شغل زيادة.
 
@@ -512,7 +574,27 @@ page /
     text "Wobble"
 ```
 
-`enter` لما يظهر العنصر، و`exit` قبل ما يختفي، و`reveal` لما توصله وأنت تنزل، و`loop` على طول، و`move` تنقل الصفوف لمكانها الجديد بنعومة. الحركات الجاهزة: `fade rise drop slide pop blur flip draw float pulse spin sway marquee blink grow`. واللي طالب من جهازه يقلل الحركة ما يشوفها. و`look` و`motion` ينكتبون في ملف التنسيق، فما يقرون بيانات (S022): اختر الشكل في الصفحة.
+`enter` لما يظهر العنصر، و`exit` قبل ما يختفي، و`reveal` لما توصله وأنت تنزل، و`loop` على طول، و`move` تنقل الصفوف لمكانها الجديد بنعومة. الحركات الجاهزة: `fade rise drop slide pop blur flip draw float pulse spin sway marquee blink grow`. و`stagger` تعطي كل ابن دوره، و`bywords` كل كلمة. واللي طالب من جهازه يقلل الحركة ما يشوفها. و`look` و`motion` ينكتبون في ملف التنسيق، فما يقرون بيانات (S022): اختر الشكل في الصفحة.
+
+```hariri
+motion widen
+  from scale 0.5 1
+  to scale 1 1
+
+page /
+  title "Scroll"
+  main gap 10
+    h1 "Eight worlds" bywords enter rise shared "title"
+    box height 4px bg brand pin screen top start width 100% scrub widen page
+    section story height 300vh
+      box sticky 0 height 100vh
+        text "First half" scrub rise story 0% 50%
+        text "Second half" scrub rise story 50% 100%
+```
+
+`scrub` تربط الحركة بالتمرير نفسه، رايح وراجع، وبدون JavaScript: `enter` والعنصر داخل، و`leave` وهو طالع، و`cross` لكل طريقه على الشاشة، و`page` للصفحة كلها، و`story` للطريق داخل العنصر اللي عليه `story`. والنسبتين تختار جزء من الطريق. والمتصفح اللي ما يدعمها يعرض الشكل النهائي.
+
+`travel fade 200ms` في `theme` هي الحركة بين صفحتين. والعنصر اللي عليه نفس `shared "اسم"` في الصفحتين ينتقل من مكانه في الأولى لمكانه في الثانية.
 
 ## 15. شغل الخادم
 
@@ -759,10 +841,48 @@ test "adding an item"
 | درجة_اللون | `hue` | نقش | `pattern` | تعتيم_الأطراف | `vignette` |
 | يسعه | `fit` | عبر | `via` | يقول | `says` |
 | قبلها | `early` | اخفض | `duck` | كلام_المشهد | `said` |
-| لحظة_قول | `moment` | قبل_النهاية | `ending` | أساسي | `brand` |
-| حبر | `ink` | ورق | `paper` | سطح | `surface` |
-| ناجح | `good` | سيئ | `bad` | تحذير | `warn` |
-| أبيض | `white` | أسود | `black` |  |  |
+| لحظة_قول | `moment` | قبل_النهاية | `ending` | رسم_توضيحي | `figure` |
+| قائمة_منبثقة | `menu` | حقول | `fields` | تعليق | `caption` |
+| زر_لوحة | `kbd` | مظلل | `marked` | منخفض | `sub` |
+| مرتفع | `sup` | تاريخ | `datetime` | عنوان_تواصل | `address` |
+| تضمين | `embed` | لوحة | `canvas` | قائمة_مرقمة | `numbered` |
+| مصطلحات | `terms` | مصطلح | `term` | شرح | `detail` |
+| رأس_الجدول | `thead` | ذيل_الجدول | `tfoot` | مقياس | `meter` |
+| مضلع | `polygon` | بيضاوي | `ellipse` | قناع | `mask` |
+| ظل_الكلام | `textshadow` | إطار_خارجي | `outline` | لون_الحقول | `inputcolor` |
+| لون_المؤشر | `caret` | قص_بشكل | `cut` | ترتيب | `order` |
+| ارتفاعات | `heights` | موقع_الخلية | `cell` | مناطق | `zones` |
+| منطقة | `zone` | صفوف_الأب | `subgrid` | معزول | `isolate` |
+| يلقط | `snap` | أشرطة_التمرير | `bars` | مؤشر | `cursor` |
+| يمر_الضغط | `through` | بدون_تحديد | `noselect` | يتغير_حجمه | `resizable` |
+| أقصى_أسطر | `lines` | أنيق | `pretty` | أرقام_متساوية | `tabular` |
+| كتابة_عمودية | `vertical` | أعمدة_الكلام | `textcolumns` | لا_ينقسم | `unbroken` |
+| حدود_الكلام | `textstroke` | عائلة_الخط | `family` | ميزات_الخط | `features` |
+| محور_الخط | `axis` | يكتب | `say` | منظور | `deep` |
+| مجسم | `solid` | وجه_واحد | `oneside` | عمق | `depth` |
+| الأب | `group` | المكان | `room` | قصة | `story` |
+| مع_التمرير | `scrub` | كلمة_كلمة | `bywords` | مشترك | `shared` |
+| تلميحة | `tip` | عرضا | `across` | للأسفل | `down` |
+| للأعلى | `up` | يقترح | `suggest` | تاريخ_فقط | `dateonly` |
+| مختار | `checked` | غير_صالح | `invalid` | مفتوح | `open` |
+| الحالي | `current` | خال | `empty` | الأول | `first` |
+| الأخير | `last` | فردي | `odd` | زوجي | `even` |
+| أعرض_من | `above` | أضيق_من | `below` | وضع_عرضي | `landscape` |
+| لمس | `touch` | بلا_حركة | `still` | وراء | `behind` |
+| أمام | `front` | أول_حرف | `letter` | علامة_البند | `marker` |
+| التحديد | `selection` | إمساك | `grab` | سحب | `drag` |
+| إفلات | `release` | ضغطتان | `doubleclick` | ضغطة_يمين | `rightclick` |
+| عجلة | `wheel` | ظهر | `seen` | غاب | `unseen` |
+| تغير_المقاس | `resize` | انتهى | `finished` | فريم | `frame` |
+| انتقال | `travel` | تدرج | `linear` | تدرج_دائري | `radial` |
+| تدرج_مخروطي | `conic` | من_صورة | `picture` | مكرر | `repeat` |
+| بلاط | `tile` | للداخل | `inset` | سداسي | `hexagon` |
+| مثمن | `octagon` | معين | `diamond` | مثلث | `triangle` |
+| نجمة | `star` | قوس | `arch` | منحرف | `slant` |
+| بيضة | `oval` | يد | `hand` | تصويب | `cross` |
+| أساسي | `brand` | حبر | `ink` | ورق | `paper` |
+| سطح | `surface` | ناجح | `good` | سيئ | `bad` |
+| تحذير | `warn` | أبيض | `white` | أسود | `black` |
 
 ## 20. المكتبة
 
@@ -790,7 +910,9 @@ test "adding an item"
 
 **file** `url text` `name text` `size int` `type text`
 
-**functions** `uid() text` `include(text) text` `here(text) text` `random(int, int) int` `noise(num, num=) num` `said(text=) list {text text, at duration, until duration}` `moment(text) duration` `ending(duration=) duration` `min(a, a) a` `max(a, a) a` `percent(num) size` `rem(num) size` `px(num) size` `mix(color, color, num) color` `fade(color, num) color` `json(a) text` `parse(text) json?` `money(num) money` `map() map a` `rgb(int, int, int) color` `wait(duration)` `hash(secret text) text` `sign(text, secret text) text` `same(secret text, secret text) flag` `copy(text)` `download(text, text)` `scrollto(text)` `focus(text)` `confirm(text) flag` `reload()` `login(text, text)` `logout()` `time(int, int, int) time`
+**pen** `width num` `height num` `rect(num, num, num, num, color, num=)` `circle(num, num, num, color)` `ring(num, num, num, color, num=)` `line(num, num, num, num, color, num=)` `text(num, num, text, color, num=)` `centered(num, num, text, color, num=)` `path(list list num, color, num=)` `area(list list num, color)` `image(text, num, num, num, num)`
+
+**functions** `uid() text` `include(text) text` `here(text) text` `random(int, int) int` `noise(num, num=) num` `said(text=) list {text text, at duration, until duration}` `moment(text) duration` `ending(duration=) duration` `min(a, a) a` `max(a, a) a` `percent(num) size` `rem(num) size` `px(num) size` `mix(color, color, num) color` `fade(color, num) color` `json(a) text` `parse(text) json?` `money(num) money` `map() map a` `rgb(int, int, int) color` `wait(duration)` `hash(secret text) text` `sign(text, secret text) text` `same(secret text, secret text) flag` `copy(text)` `download(text, text)` `scrollto(text)` `focus(text)` `confirm(text) flag` `reload()` `sin(num) num` `cos(num) num` `atan(num, num) num` `lerp(num, num, num) num` `tween(num, duration=) num` `playback(text, flag)` `seek(text, duration)` `fullscreen(text)` `share(text, text)` `login(text, text)` `logout()` `time(int, int, int) time`
 
 **http** `http.get(text, {headers map secret text}=) {status int, ok flag, text text, json json}` `http.post(text, secret json, {headers map secret text}=) {status int, ok flag, text text, json json}`
 

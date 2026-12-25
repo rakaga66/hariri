@@ -517,7 +517,7 @@ export class Checker {
   // ─── العناصر ───
   el(b) {
     const d = TAGS[b.tag], c = this.ctx; this.uses.add(b.tag); const A = b.args; if (d.film) return this.filmEl(b, d)
-    if (c.film && (d.input || b.act || d.meta || ['dialog', 'form', 'native', 'video', 'audio'].includes(b.tag))) { this.err({ s: b.ts, e: b.te }, 'F002', { what: b.act ? '->' : b.tag }); return }
+    if (c.film && (d.input || b.act || d.meta || ['dialog', 'form', 'native', 'video', 'audio', 'embed', 'canvas', 'menu'].includes(b.tag))) { this.err({ s: b.ts, e: b.te }, 'F002', { what: b.act ? '->' : b.tag }); return }
     if (A.length < d.need) { this.err(b, 'P031', { tag: b.tag }); return }
     if (d.input || b.tag === 'dialog') {
       const t = this.lval(A[0]), q = r(r(t).k === 'opt' ? r(t).of : r(t)), b0 = q.k === 'secret' ? r(q.of) : q; b.vt = t; b.live = true
@@ -575,7 +575,7 @@ export class Checker {
     call.argv = out
   }
   prop(p, tag, el) {
-    if (this.ctx.film && !p.look && (p.group ? true : ['reveal', 'smooth', 'follow', 'sticky', 'move'].includes(p.name))) this.err(p, 'F002', { what: p.name })
+    if (this.ctx.film && !p.look && (p.group ? !['behind', 'front'].includes(p.name) : ['reveal', 'smooth', 'follow', 'sticky', 'move', 'scrub', 'story', 'tip', 'snap', 'shared'].includes(p.name))) this.err(p, 'F002', { what: p.name })
     if (this.ctx.film && !p.look && ['enter', 'exit', 'play', 'loop', 'after', 'until'].includes(p.name)) { if (p.cond) this.err(p, 'F013', { name: p.name }); if (this.ctx.later) this.err(p, 'F014', { what: p.name }) } else if (p.name === 'until' && !p.look && !this.filmy(p, p.name)) return
     if (p.cond) this.cond(p.cond)
     if (p.group) { this.state(p, tag, el, []); return }
@@ -593,7 +593,7 @@ export class Checker {
       if (['quote', 'name'].includes(kind) || (kind === 'text' && FIXED.has(p.name))) { this.leak(a, this.x(a), 'page'); if (['fn', 'unit', 'list', 'rec', 'map', 'row', 'shape'].includes(r(a.ty).k)) { this.err(a, 'T019', { type: show(a.ty) }); return } if (kind === 'text') this.written(p, a, i); return }
       if (a.k === 'Kw') { if (a.motion && !MOTION_NAMES.includes(a.v)) { const s = this.look(a.v); if (s?.kind === 'motion') { a.sym = s; this.ref(s, a) } else this.err(a, 'N011', { name: a.v, near: near(a.v, [...MOTION_NAMES, ...this.motions.map(m => m.name)]) }) } return }
       if (kind === 'link') { if (a.k === 'Path') this.links.push({ n: a, diag: this.diag }); else if (a.k === 'Str' && a.parts.length && a.parts[0].text?.startsWith('/')) this.links.push({ n: a, diag: this.diag }); this.fit(a, T.text, 'link'); return }
-      if (kind === 'any') { this.x(a); if (p.name === 'from' && r(a.ty).k === 'list') { let of = this.un(r(a.ty).of); if (of.k === 'opt') of = r(of.of); if (of.k === 'row') of.o.f.add(rowLabel(of)) } if (p.name === 'from' && r(a.ty).k !== 'list' && r(a.ty).k !== 'err') this.err(a, 'T006', { want: 'list', got: show(a.ty) }); return }
+      if (kind === 'any') { if (p.name === 'within' && a.k === 'Range') { for (const q of [a.a, a.b]) if (q) this.fit(q, T.num, 'range'); a.ty = list(T.num); return } this.x(a); if (p.name === 'from' && r(a.ty).k === 'list') { let of = this.un(r(a.ty).of); if (of.k === 'opt') of = r(of.of); if (of.k === 'row') of.o.f.add(rowLabel(of)) } if (p.name === 'from' && r(a.ty).k !== 'list' && r(a.ty).k !== 'err') this.err(a, 'T006', { want: 'list', got: show(a.ty) }); return }
       if (a.k === 'Range') { if (a.a) this.x(a.a); if (a.b) this.x(a.b); a.ty = T.size; return }
       if (kind === 'color' || kind === 'paint') { const o = this.colorCtx; this.colorCtx = true; this.fit(a, T.color, p.name); this.colorCtx = o; return }
       if (kind === 'dur') return this.fit(a, T.dur, p.name)

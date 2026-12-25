@@ -42,5 +42,5 @@ let below list Row = [
   Row(27, "browser", yes, [Bit("x", "      "), Bit("k", "notice"), Bit("x", " "), Bit("s", ar"\"نشوفك الليلة\"" en"\"See you tonight\""), Bit("x", " good")])
 ]
 
-let sent = 9719
+let sent = 9901
 let kept = 344

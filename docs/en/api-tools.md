@@ -22,7 +22,7 @@
 | `hariri film export [name]` | The video file. `--out file.mp4`, `--theme name`, `--set input=value`, `--with values.json`, `--quality 17` (0 is best, 40 is smallest) |
 | `hariri read <clip> [folder]` | Measures a finished clip and writes it as a film. `--lang ar` writes the notes in Arabic |
 | `hariri compare <clip> <clip>` | How close the second clip is to the first |
-| `hariri guide [topic]` | The language on one page, for you or for an AI assistant. Topics: `language`, `words`, `films`, `recipes`, `errors` |
+| `hariri guide [topic]` | The language on one page, for you or for an AI assistant. Topics: `language`, `design`, `from-html`, `words`, `films`, `recipes`, `errors` |
 | `hariri lsp` | The language server for editors |
 | `hariri version` | The version |
 

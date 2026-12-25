@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { project, build, load, externs, secretsFor, Oops, HOME, walk, isF, source } from './project.js'
 import { render, message, lineCol } from '../compiler/diag.js'
 import { format } from '../compiler/format.js'
@@ -113,7 +114,12 @@ export async function statics(P, r) {
   try {
     const paths = []; for (const lang of r.meta.langs.length ? r.meta.langs : [r.meta.lang]) for (const p of r.pages) { const pre = lang === app.langs[0] ? '' : '/' + lang; if (!p.params) { paths.push([pre + p.path, lang]); continue } if (!p.each) { console.log(`  Skipped ${p.path}: add "for" to the page to list its addresses`); continue } const c = new app.Ctx({ lang }); for (const v of await app.prog(lang).each[p.path](c)) paths.push([pre + (Array.isArray(v) ? v : [v]).reduce((u, x) => u.replace(/\{[^}]*\}/, encodeURIComponent(x)), p.path), lang]) }
     for (const [u] of paths) { const c = new app.Ctx({}), g = await app.page(c, u); if (g.to) continue; const f = u.replace(/^\/|\/$/g, '').split('/').map(x => { let d = x; try { d = decodeURIComponent(x) } catch {} return /[\\/:*?"<>|\u0000-\u001f]|^\.+$/.test(d) ? x : d }).join('/'); out.set((f ? f + '/' : '') + 'index.html', app.shell(g, { origin: base })) }
-    const c = new app.Ctx({}), g = await app.page(c, '/_missing_'); out.set('404.html', app.shell(g, { origin: base })); for (const [u, a] of r.assets) out.set(u.slice(1), a.body)
+    // صفحة العنوان الغلط بكل لغة. أغلب الاستضافات ترسل الملف اللي في الجذر لأي عنوان، فيحمل معه باقي اللغات ويختار من العنوان
+    const lost = async l => app.shell(await app.page(new app.Ctx({ lang: l }), (l === app.langs[0] ? '' : '/' + l) + '/_missing_'), { origin: base }), all = r.meta.langs.length ? r.meta.langs : [r.meta.lang], [first, ...more] = await Promise.all(all.map(lost)); let main = first
+    if (more.length) {
+      const js = `{const l=location.pathname.slice(${(r.meta.base || '').length}).split('/')[1],t=[...document.querySelectorAll('template[lang]')].find(t=>t.lang===l),h=document.documentElement;if(t){h.lang=l;h.dir=t.dir;document.title=t.title;document.body.replaceChildren(t.content)}}\n`, at = `/_a/404.${createHash('sha256').update(js).digest('hex').slice(0, 8)}.js`; out.set(at.slice(1), js)
+      more.forEach((h, i) => out.set(all[i + 1] + '/404.html', h)); main = first.replace('</body>', () => more.map((h, i) => `<template lang="${all[i + 1]}" dir="${/<html[^>]* dir="(\w+)"/.exec(h)[1]}" title="${/<title>([^]*?)<\/title>/.exec(h)[1]}">${/<body>([^]*)<\/body>/.exec(h)[1]}</template>`).join('') + `<script src="${r.meta.base || ''}${at}"></script></body>`)
+    } out.set('404.html', main); for (const [u, a] of r.assets) out.set(u.slice(1), a.body)
     if (base) { out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(([u]) => `<url><loc>${base}${$coded(u).replace(/&/g, '&amp;')}</loc></url>`).join('')}</urlset>\n`); if (!r.files.includes('/robots.txt')) out.set('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`) }
   } finally { await s.close() } return out
 }

@@ -169,6 +169,27 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `label` | تسمية | Words in a drawing |
 | `title` | عنوان_الصفحة | The name of the page in the tab and in search results |
 | `description` | وصف_الصفحة | The summary shown in search results |
+| `figure` | رسم_توضيحي | A picture or a drawing together with its caption |
+| `menu` | قائمة_منبثقة | A button that opens a list of links and buttons: menu "More" |
+| `fields` | حقول | A group of form fields with a name: fields "Address" |
+| `caption` | تعليق | The words under a figure, or the name of a table |
+| `kbd` | زر_لوحة | A key on the keyboard: kbd "Ctrl" |
+| `marked` | مظلل | Words with a highlight behind them |
+| `sub` | منخفض | Small and lower, as the 2 in H2O |
+| `sup` | مرتفع | Small and higher, as in a square metre |
+| `datetime` | تاريخ | A moment that programs can read too: datetime post.at |
+| `address` | عنوان_تواصل | How to reach whoever the page is about |
+| `embed` | تضمين | A page from another site, in a fenced frame: embed "https://…" spoken "A map" |
+| `canvas` | لوحة | A surface you draw on with code. Its size is in its own units: canvas 800 400 |
+| `numbered` | قائمة_مرقمة | A list with numbers |
+| `terms` | مصطلحات | A list of terms and what they mean |
+| `term` | مصطلح | A word being explained, inside terms |
+| `detail` | شرح | What the term means, inside terms |
+| `thead` | رأس_الجدول | The top rows of a table, with its headings |
+| `tfoot` | ذيل_الجدول | The last rows of a table, such as a total |
+| `meter` | مقياس | A measured amount in a range: meter 0.6 within 0..1 |
+| `polygon` | مضلع | A closed shape from points |
+| `ellipse` | بيضاوي | An oval |
 
 ## Style
 
@@ -307,6 +328,73 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `rtl` | يمين_يسار | Right to left, whatever the language of the page |
 | `decorative` | زينة | A picture that says nothing |
 | `eager` | فورا | Loaded at once |
+| `mask` | قناع | Shows the element only where this paint is solid: mask linear(down, black, clear) |
+| `textshadow` | ظل_الكلام | A shadow behind the letters: across, down, blur, colour |
+| `outline` | إطار_خارجي | A line around the element that takes no room |
+| `inputcolor` | لون_الحقول | The colour of checks, sliders and progress bars |
+| `caret` | لون_المؤشر | The colour of the typing cursor |
+| `cut` | قص_بشكل | Cuts the element to a shape: cut circle, or points in percent: cut "0 0, 100 0, 50 100" |
+| `order` | ترتيب | Its place among its neighbours |
+| `heights` | ارتفاعات | The heights of the rows of a grid, as columns does for widths |
+| `cell` | موقع_الخلية | The column, and row, where it starts in a grid |
+| `zones` | مناطق | A grid drawn with names, one text for each row: zones "side main" "side foot" |
+| `zone` | منطقة | The named place it takes in the grid |
+| `subgrid` | صفوف_الأب | Shares the rows of the grid around it, so parts of neighbours line up |
+| `isolate` | معزول | Its layers never mix with what is outside it |
+| `snap` | يلقط | Scrolling stops at each child: snap x |
+| `bars` | أشرطة_التمرير | How scroll bars look: none, thin or usual |
+| `cursor` | مؤشر | The shape of the pointer over it: hand, grab, across, cross… |
+| `through` | يمر_الضغط | Clicks pass through it to what is behind |
+| `noselect` | بدون_تحديد | Its words cannot be selected |
+| `resizable` | يتغير_حجمه | The visitor can drag its corner to resize it |
+| `lines` | أقصى_أسطر | At most this many lines, then an ellipsis |
+| `pretty` | أنيق | Breaks lines so no word is left alone at the end |
+| `tabular` | أرقام_متساوية | Digits of one width, so columns of numbers line up |
+| `vertical` | كتابة_عمودية | Words run from top to bottom |
+| `textcolumns` | أعمدة_الكلام | Splits long words into columns, as a newspaper does |
+| `unbroken` | لا_ينقسم | Stays in one piece across columns and printed pages |
+| `textstroke` | حدود_الكلام | A line around the letters |
+| `family` | عائلة_الخط | One of the fonts of the theme, by name |
+| `features` | ميزات_الخط | OpenType features of the font: features "ss01 tnum" |
+| `axis` | محور_الخط | One axis of a variable font: axis "wdth" 90 |
+| `say` | يكتب | Words drawn by a layer: front(say "New") |
+| `deep` | منظور | Gives the children depth, seen from this far: deep 900px |
+| `solid` | مجسم | Its children keep their own depth, so they can pass in front of and behind each other |
+| `oneside` | وجه_واحد | Hidden when it is turned away |
+| `depth` | عمق | How far it comes toward you |
+| `group` | الأب | Its children can ask about its state: group, then group(hover(…)) inside |
+| `room` | المكان | Its children can ask how wide it is: room, then room(30rem, …) inside |
+| `story` | قصة | Its children can follow the scroll through it: story, then scrub rise story 0% 50% inside |
+| `scrub` | مع_التمرير | A motion that follows the scroll itself: scrub rise enter, or cross, leave, page, story, then the part of the way |
+| `bywords` | كلمة_كلمة | The motion takes the words one after the other |
+| `shared` | مشترك | The same name on two pages: the element travels from one to the other |
+| `tip` | تلميحة | A few words that show on hover and on focus |
+| `across` | عرضا | Takes this many columns of a table |
+| `down` | للأسفل | Takes this many rows of a table |
+| `suggest` | يقترح | Suggestions while typing: suggest ["Riyadh", "Jeddah"] |
+| `dateonly` | تاريخ_فقط | Asks for a day without an hour |
+| `viewbox` |  | The space of a drawing: x, y, width, height |
+| `d` |  | The path itself, as in SVG |
+| `points` |  | The points of the shape: "0,0 10,5 20,0" |
+| `x` | أفقي | How far across |
+| `y` | عمودي | How far down |
+| `w` |  | Width in a drawing |
+| `h` |  | Height in a drawing |
+| `cx` |  | The middle, across |
+| `cy` |  | The middle, down |
+| `r` |  | The radius |
+| `rx` |  | The radius across |
+| `ry` |  | The radius down |
+| `x1` |  | Where a line starts, across |
+| `y1` |  | Where a line starts, down |
+| `x2` |  | Where a line ends, across |
+| `y2` |  | Where a line ends, down |
+| `fill` |  | The colour inside a shape |
+| `stroke` |  | The colour of a line |
+| `thick` |  | The width of a line |
+| `caps` |  | Round ends and corners |
+| `dash` |  | A broken line: dash "4 2" |
+| `anchor` |  | Which part of a label sits at x: start, middle or end |
 
 ## Style for a state
 
@@ -318,6 +406,34 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `phone` | جوال | Style on narrow screens |
 | `wide` | شاشة_عريضة | Style on wide screens |
 | `dark` | داكن | Style in dark mode |
+| `checked` | مختار | Style while it is chosen |
+| `disabled` | معطل | Style while it is disabled |
+| `invalid` | غير_صالح | Style after a wrong value was typed |
+| `open` | مفتوح | Style while it is open |
+| `current` | الحالي | Style of the link to the page you are on |
+| `empty` | خال | Style while there is nothing in it |
+| `first` | الأول | Style of the first among its neighbours |
+| `last` | الأخير | Style of the last among its neighbours |
+| `odd` | فردي | Style of the first, third, fifth… |
+| `even` | زوجي | Style of the second, fourth, sixth… |
+| `not` | ليس | The opposite of a state: not(last(edge bottom)) |
+| `group` | الأب | The state of the element marked group around it: group(hover(color brand)) |
+| `above` | أعرض_من | Style on screens wider than this: above(900px, columns 3) |
+| `below` | أضيق_من | Style on screens narrower than this |
+| `room` | المكان | Style when the element marked room is at least this wide |
+| `landscape` | وضع_عرضي | Style while the screen is wider than it is tall |
+| `touch` | لمس | Style on screens used by finger |
+| `print` | اطبع | Style on paper |
+| `still` | بلا_حركة | Style for visitors who ask for less motion |
+| `rtl` | يمين_يسار | Style where words run right to left |
+| `ltr` | يسار_يمين | Style where words run left to right |
+| `behind` | وراء | A layer behind the content: behind(bg brand opacity 0.2) |
+| `front` | أمام | A layer over the content: front(say "New") |
+| `letter` | أول_حرف | Style of the first letter |
+| `marker` | علامة_البند | Style of the dot or number of a list item |
+| `placeholder` | مثال | Style of the example inside a field |
+| `selection` | التحديد | Style of words while they are selected |
+| `backdrop` | خلفه | What covers the page behind an open dialog |
 
 ## Types
 
@@ -358,6 +474,19 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `start` | بداية | It appeared in the browser |
 | `stop` | توقف | It is about to go away |
 | `drop` | هبوط | A file was dropped on it |
+| `move` | ينتقل | The pointer moved over it: on move p -> x = p.along |
+| `grab` | إمساك | It was pressed, by mouse or finger |
+| `drag` | سحب | It is being dragged, also outside its edges: on drag d -> x = d.dx |
+| `release` | إفلات | It was let go after a grab |
+| `doubleclick` | ضغطتان | It was clicked twice |
+| `rightclick` | ضغطة_يمين | The other mouse button, or a long press |
+| `wheel` | عجلة | The wheel turned over it: on wheel w -> size -= w.dy |
+| `scroll` | تمرير | It was scrolled: on scroll s -> part = s.down |
+| `seen` | ظهر | It came into view |
+| `unseen` | غاب | It left the view |
+| `resize` | تغير_المقاس | Its size changed: on resize s -> wide = s.width |
+| `draw` | رسم | Draws a canvas, and again whenever a value it reads changes: on draw pen -> … |
+| `finished` | انتهى | The video or sound reached its end |
 
 ## Motions
 
@@ -554,6 +683,22 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `size int` | In bytes |
 | `type text` | Such as application/pdf |
 
+### The pen of a canvas
+
+| Name | Meaning |
+|---|---|
+| `width num` | The width of the canvas in its own units |
+| `height num` | The height of the canvas in its own units |
+| `rect(num, num, num, num, color, num=)` | A filled rectangle: x, y, width, height, colour, corner |
+| `circle(num, num, num, color)` | A filled circle: x, y, radius, colour |
+| `ring(num, num, num, color, num=)` | A circle drawn as a line: x, y, radius, colour, thickness |
+| `line(num, num, num, num, color, num=)` | A line between two points: x1, y1, x2, y2, colour, thickness |
+| `text(num, num, text, color, num=)` | Words that start at a point: x, y, words, colour, size |
+| `centered(num, num, text, color, num=)` | Words around a point: x, y, words, colour, size |
+| `path(list list num, color, num=)` | A line through many points: [[0, 0], [10, 5]], colour, thickness |
+| `area(list list num, color)` | A filled shape from many points |
+| `image(text, num, num, num, num)` | A picture: address, x, y, width, height |
+
 ### Functions
 
 | Name | Meaning |
@@ -588,6 +733,15 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `focus(text)` | Puts the cursor in the element with this id |
 | `confirm(text) flag` | Asks yes or no |
 | `reload()` | Opens the page again |
+| `sin(num) num` | The sine of an angle in degrees |
+| `cos(num) num` | The cosine of an angle in degrees |
+| `atan(num, num) num` | The angle in degrees toward a point: atan(y, x) |
+| `lerp(num, num, num) num` | A number between two others: lerp(0, 10, 0.25) is 2.5 |
+| `tween(num, duration=) num` | A number that glides to its new value. In a page, after let: let shown = tween(total, 300ms) |
+| `playback(text, flag)` | Plays the video or sound with this id, or pauses it: playback("clip", yes) |
+| `seek(text, duration)` | Jumps to a moment of the video or sound with this id: seek("clip", 12s) |
+| `fullscreen(text)` | Fills the screen with the element with this id |
+| `share(text, text)` | Opens the share sheet of the device, or copies the link |
 | `login(text, text)` | Signs somebody in |
 | `logout()` | Signs out |
 | `time(int, int, int) time` | A moment from year, month and day |
@@ -623,7 +777,7 @@ In this file: Keywords · Elements · Style · Style for a state · Types · Eve
 | `hariri film export [name]` | The video file. `--out file.mp4`, `--theme name`, `--set input=value`, `--with values.json`, `--quality 17` (0 is best, 40 is smallest) |
 | `hariri read <clip> [folder]` | Measures a finished clip and writes it as a film. `--lang ar` writes the notes in Arabic |
 | `hariri compare <clip> <clip>` | How close the second clip is to the first |
-| `hariri guide [topic]` | The language on one page, for you or for an AI assistant. Topics: `language`, `words`, `films`, `recipes`, `errors` |
+| `hariri guide [topic]` | The language on one page, for you or for an AI assistant. Topics: `language`, `design`, `from-html`, `words`, `films`, `recipes`, `errors` |
 | `hariri lsp` | The language server for editors |
 | `hariri version` | The version |
 

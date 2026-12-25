@@ -68,6 +68,19 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `P044` | Hariri has no <tags> | Write the element by its name. What is inside it goes under it, two spaces further in: text "Hello" under column. |
 | `P045` | This is nested too deeply | Split it into steps, each with a name: let a = … |
 | `P029` | "saved" is only for a var at the top of the file | Move the var above the pages. Then it stays in the visitor's browser. |
+| `P046` | … needs at least two colours | For example: bg …(brand, paper). One colour alone is: bg brand |
+| `P047` | … takes one plain colour | Gradients and pictures go in bg, color and mask. |
+| `P048` | … needs a value written out here | It goes into the stylesheet when the program is built. For example: … |
+| `P049` | These zones do not make a grid | Every line has the same number of names, and each name covers one rectangle. A dot is an empty cell. |
+| `P050` | say only works in a layer | Write it inside behind(…), front(…) or marker(…): front(say "New") |
+| `P051` | …(…) does not work here | group and not hold a state: group(hover(color brand)), not(first(edge top)). behind, front and other parts come last: hover(front(opacity 1)). |
+| `P052` | … cannot change with …(…) | It is part of the element, not of its style. Use a condition: … if … |
+| `P053` | reveal and scrub both follow the scroll | Keep one of them. |
+| `P054` | A condition does not go inside …(…) | Put it after the bracket: …(…) if … |
+| `P055` | tween goes in a let of a page or a view | let shown = tween(total, 600ms) |
+| `P056` | This address has to start with a fixed https site | The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{id}" |
+| `P057` | on … works only inside … | Write it under the element, two spaces in: canvas 600 300, then on draw pen -> |
+| `P058` | … is not in its place | It goes straight inside a table: thead before the rows, tfoot after them. |
 
 ## Names
 
@@ -96,6 +109,7 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `N019` | No page answers … | Create the page, or fix the link. This would be a dead link for visitors. |
 | `N022` | No theme called "…" | Define one with: theme … |
 | `N023` | The main theme has no colour "…" | Add it to "theme" first. "…" can only change what is there. |
+| `N024` | No font called "…" in theme | Add it: theme, then … "Font name" from "/fonts/file.woff2" |
 
 ## Types
 

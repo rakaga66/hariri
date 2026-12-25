@@ -212,6 +212,8 @@ film sale(name text = "Desk lamp")
 | File | Read it for |
 |---|---|
 | [language.md](language.md) | The whole language: types, data and rules, pages, events, server work, languages, packages, tests, films |
+| [design.md](design.md) | Paints, layers, named grids, scroll motion, drawing, dragging, fonts: whole programs to start a designed page from |
+| [from-html.md](from-html.md) | The word here for each thing you know from HTML, CSS and JavaScript, and what has no word yet |
 | [words.md](words.md) | Every element, style, motion, function, command and setting, one line each |
 | [recipes.md](recipes.md) | Search, uploads, dark mode, paging and other small complete programs |
 | [films.md](films.md) | Scenes, footage, voice and captions, themes, checks, reading a clip |

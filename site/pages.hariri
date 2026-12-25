@@ -1,5 +1,5 @@
 --- Every page except the home page and the playground. None of them needs JavaScript
-use Doc, Head, chapters, doc_start, doc_philosophy, doc_roadmap, doc_recipes, doc_films, doc_reference, doc_api, doc_errors from "./gen/docs"
+use Doc, Head, chapters, doc_start, doc_philosophy, doc_roadmap, doc_recipes, doc_films, doc_design, doc_from_html, doc_reference, doc_api, doc_errors from "./gen/docs"
 use examples from "./gen/examples"
 use b_size, b_build, b_rows, b_server, b_page, b_machine, b_versions, b_when from "./gen/numbers"
 use File, files from "./gen/files"
@@ -51,6 +51,16 @@ page /films
   description ar"اكتب فيديو بالكود: مشاهد وانتقالات وصوت وكابشن، وحوّل مقطع جاهز إلى كود تعدّله." en"Write a video as code: scenes, changes, sound and captions, and turn a finished clip into code you can change."
   Reading(doc_films)
 
+page /design
+  title doc_design.name
+  description ar"تدرجات وشبكات وحركة مع التمرير ورسم وسحب، كل وحدة ببرنامج كامل تنسخه." en"Gradients, grids, motion that follows the scroll, drawing and dragging, each as a whole program to copy."
+  Reading(doc_design)
+
+page /from-html
+  title doc_from_html.name
+  description ar"الكلمة المقابلة في حريري لكل شي تعرفه من HTML وCSS وJavaScript، واللي ما له كلمة للحين." en"The word in Hariri for each thing you know from HTML, CSS and JavaScript, and what has no word yet."
+  Reading(doc_from_html)
+
 page /reference
   title doc_reference.name
   description ar"كل شي في لغة حريري، قسم قسم ومع مثال لكل فكرة." en"Everything in the Hariri language, part by part, with an example for each idea."
@@ -85,9 +95,10 @@ page /learn
       h2 ar"بعد الفصول" en"After the chapters" mid_title
       text ar"خذ وصفة جاهزة لشي محدد، أو افتح مثال كامل وعدّل عليه." en"Take a ready recipe for one thing, or open a whole example and change it."
       row gap 5
+        link ar"التصميم والحركة" en"Design and motion" to /design
         link ar"وصفات قصيرة" en"Short recipes" to /recipes
         link ar"الأفلام بالكود" en"Films as code" to /films
-        link ar"عشر مشاريع كاملة" en"Ten complete projects" to /examples
+        link ar"مشاريع كاملة" en"Complete projects" to /examples
 
 page /learn/{n int} for [1, 2, 3, 4, 5, 6, 7]
   let c = chapters.at(n - 1) else missing

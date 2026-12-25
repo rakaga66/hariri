@@ -1,0 +1,172 @@
+<!-- Written by tools/coverage.mjs. Change that file, not this one -->
+# HTML وCSS وJavaScript في حريري
+
+لو تعرف الويب، هذي الصفحة تقول لك وش تكتب. اليسار اللي تعرفه، واليمين نفس الشي في حريري. وكل سطر حريري هنا يترجمه اختبار ويدوّر مقابله في الناتج، فما فيه شي هنا وعد.
+
+حريري ما تستبدل المتصفح: هي تكتب لك HTML وCSS وJavaScript. واللي ما له كلمة فيها مكتوب في آخر الصفحة.
+
+## HTML: الصفحة والكلام
+
+| في الويب | في حريري |
+|---|---|
+| `<title>`, `<meta name="description">` | `title "Home"` |
+| `<header> <nav> <main> <section> <article> <aside> <footer>` | `main`<br> `article`<br>  `text "Hi"` |
+| `<h1>` to `<h4>` | `h2 "Prices"` |
+| `<p> <strong> <em> <small> <span>` | `text "One"`<br> `strong " two"` |
+| `<blockquote> <code> <pre>` | `quote "Less, but better"` |
+| `<kbd> <mark> <sub> <sup>` | `kbd "Ctrl"` |
+| `<time datetime>` | `datetime now` |
+| `<address>` | `address "Riyadh"` |
+| `<a href>` | `link "Docs" to "https://example.com"` |
+| `target="_blank" rel="noopener"` | `link "Docs" to "https://example.com" newtab` |
+| `<hr>` | `divider` |
+| `<ul> <ol> <li>` | `numbered`<br> `item "First"` |
+| `<dl> <dt> <dd>` | `terms`<br> `term "HTML"`<br> `detail "A page language"` |
+| `<details> <summary>` | `fold "More"`<br> `text "Hidden"` |
+| `<table> <caption> <thead> <tfoot> <th> <td colspan>` | `table`<br> `thead`<br>  `tr`<br>   `th "Item" across 2` |
+| `<figure> <figcaption>` | `figure`<br> `caption "A map"` |
+
+## HTML: الصور والصوت والنماذج
+
+| في الويب | في حريري |
+|---|---|
+| `<img alt loading>` | `image "/a.webp" alt "A cup"` |
+| `<video controls poster>`, `<audio>` | `video "/a.mp4" controls spoken "A tour"` |
+| `<iframe>` | `embed "https://example.com/map" spoken "A map"` |
+| `<svg>` with paths and shapes | `svg viewbox "0 0 10 10" spoken "A dot"`<br> `circle cx 5 cy 5 r 4 fill brand` |
+| `<canvas>` | `canvas 300 100 spoken "A line"`<br> `on draw pen -> pen.line(0, 0, 300, 100, ink)` |
+| `<form>` and its submit | `form`<br> `field a "Name"`<br> `button "Send"`<br> `on submit -> a = ""` |
+| `<label> <input>` | `field a "Name"` |
+| `type="email"`, `type="number"`, `min`, `max` | `field m "Email"` |
+| `type="date"` | `field when "Day" dateonly` |
+| `<textarea>` | `area a "Message" rows 4` |
+| `<select>` | `choice a "Size" from ["S", "M"]` |
+| `type="radio"` | `pick a "Size" from ["S", "M"]` |
+| `type="checkbox"` | `check on1 "I agree"` |
+| `type="range"` | `slider n "Volume" within 0..10` |
+| `type="file"` | `pick photo "Photo"` |
+| `<datalist>` | `field a "City" suggest ["Riyadh", "Jeddah"]` |
+| `<fieldset> <legend>` | `fields "Address"`<br> `field a "Street"` |
+| `<progress> <meter>` | `meter 0.6 within 0..1 spoken "Used"` |
+| `<dialog>` | `dialog on1 "Sure?"`<br> `button "Yes" -> on1 = no` |
+| `popover` | `menu "More"`<br> `link "Docs" to "https://example.com"` |
+
+## CSS: اللون والشكل
+
+| في الويب | في حريري |
+|---|---|
+| `:root { --brand: … }` with `light-dark()` | `theme`<br> `brand #0a6b52 dark #55d6b0` |
+| `linear-gradient`, `radial-gradient`, `conic-gradient` | `box bg linear(45deg, brand, paper) height 2rem` |
+| several backgrounds, `url()` | `box bg picture("/a.webp", cover) surface height 2rem` |
+| `background-clip: text` | `text "Hi" color linear(end, brand, ink)` |
+| `mask` | `box mask linear(down, black, clear) bg brand height 2rem` |
+| `clip-path` | `box cut hexagon bg brand height 2rem` |
+| `border`, `outline`, `border-radius` | `box border 2px brand radius 4px 8px` |
+| `box-shadow`, `text-shadow` | `box shadow 0 2px 6px 0 fade(ink, 0.2)` |
+| `filter` | `image "/a.webp" alt "A cup" blurred 4px` |
+| `backdrop-filter` | `box backdrop blur 8px` |
+| `mix-blend-mode` | `box blend multiply` |
+| `color-mix()`, opacity of a colour | `text "Hi" color mix(brand, ink, 0.5)` |
+| `accent-color`, `caret-color` | `slider n "Volume" within 0..10 inputcolor good` |
+| `cursor`, `user-select`, `pointer-events` | `box cursor grab noselect` |
+
+## CSS: الكلام
+
+| في الويب | في حريري |
+|---|---|
+| `@font-face`, and a font for each role | `theme`<br> `title "Georgia"` |
+| `font-size: clamp()` | `text "Hi" size 1rem..3rem` |
+| `font-feature-settings`, `font-variation-settings` | `text "012" features "ss01" axis "wdth" 90` |
+| `font-variant-numeric` | `text "012" tabular` |
+| `text-wrap: balance`, `pretty` | `h2 "A long heading" balance` |
+| `line-clamp` | `text "Long words" lines 2` |
+| `column-count` | `box textcolumns 2`<br> `text "Long words"` |
+| `writing-mode` | `text "Hi" vertical` |
+| `-webkit-text-stroke` | `text "Hi" textstroke 1px brand` |
+| `::first-letter`, `::marker`, `::selection` | `text "Hi" letter(size 3rem)` |
+| `dir`, and `margin-inline` | `box pad start 4` |
+
+## CSS: المكان
+
+| في الويب | في حريري |
+|---|---|
+| `display: flex` | `row between middle`<br> `text "A"`<br> `text "B"` |
+| `display: grid`, `grid-template-columns` | `grid columns 12rem 1 2`<br> `text "A"` |
+| `repeat(auto-fit, minmax())` | `grid min 16rem`<br> `text "A"` |
+| `grid-template-areas` | `grid zones "side main"`<br> `box zone "side"` |
+| `subgrid` | `grid columns 2`<br> `box subgrid 3` |
+| `position: sticky`, `fixed`, `absolute` | `box sticky 0` |
+| `aspect-ratio`, `object-fit` | `image "/a.webp" alt "A cup" ratio 1.6 cover` |
+| `scroll-snap-type` | `row scroll x snap x`<br> `box width 100%` |
+| `scrollbar-width` | `box scroll y bars thin` |
+| `transform`, `perspective`, `preserve-3d` | `box deep 900px`<br> `box turn 10 20 0 solid` |
+
+## CSS: الحالات والشاشات
+
+| في الويب | في حريري |
+|---|---|
+| `:hover :active :focus-visible` | `button "Save" hover(shadow 2) press(scale 0.98)` |
+| `:checked :disabled :user-invalid` | `field a "Name" invalid(border bad)` |
+| `:first-child :last-child :nth-child(odd)` | `list`<br> `item "A" odd(bg surface)` |
+| `:not()` | `list`<br> `item "A" not(last(edge bottom))` |
+| `.parent:hover .child` | `box group`<br> `text "Hi" group(hover(color brand))` |
+| `::before`, `::after` | `box front(say "New" color brand)` |
+| `@media (min-width)` | `box above(900px, pad 8)` |
+| `@container` | `box room`<br> `text "Hi" room(30rem, size 2rem)` |
+| `prefers-color-scheme` | `box dark(bg black)` |
+| `prefers-reduced-motion` | `box still(hide)` |
+| `@media print` | `box print(hide)` |
+
+## CSS: الحركة
+
+| في الويب | في حريري |
+|---|---|
+| `transition` | `box smooth 200ms hover(lift)` |
+| `@keyframes`, `animation` | `motion grow2`<br> `from scale 0.5`<br> `to scale 1` |
+| `animation-timeline: view()` | `box scrub rise enter` |
+| `animation-timeline: scroll()` | `box scrub fade page` |
+| `view-timeline` | `section story height 300vh`<br> `box scrub rise story 0% 50%` |
+| `@view-transition` | `theme`<br> `travel fade 200ms` |
+| `view-transition-name` | `h2 "Mars" shared "mars"` |
+
+## JavaScript: التفاعل
+
+| في الويب | في حريري |
+|---|---|
+| `let`, and drawing the page again | `button "Add" -> n += 1` |
+| `addEventListener("click")` | `button "Add"`<br> `on click -> n += 1` |
+| `pointermove`, `setPointerCapture` | `box height 4rem`<br> `on drag p -> x = p.dx` |
+| `wheel` | `box height 4rem`<br> `on wheel w -> x += w.dy` |
+| `keydown` | `on key "ctrl+k" -> n = 0` |
+| `scroll` | `on scroll s -> x = s.down` |
+| `IntersectionObserver` | `box height 4rem`<br> `on seen -> n += 1` |
+| `ResizeObserver` | `box height 4rem`<br> `on resize s -> x = s.width` |
+| `requestAnimationFrame` | `every frame dt -> x += dt.seconds` |
+| `setInterval` | `every 5s`<br> `n += 1` |
+| `getContext("2d")` | `canvas 300 100 spoken "A dot"`<br> `on draw pen -> pen.circle(150, 50, 20, brand)` |
+| `localStorage` | `var seen = 0 saved` |
+| `history.pushState` | `button "Docs" -> go /docs` |
+| `navigator.clipboard`, `navigator.share` | `button "Copy" -> copy("Hi")` |
+| `requestFullscreen` | `box id "stage"`<br> `button "Full screen" -> fullscreen("stage")` |
+| `video.play()`, `currentTime` | `video "/a.mp4" id "v" spoken "A tour"`<br>`button "Play" -> playback("v", yes)` |
+| a file to save | `button "Save" -> download("a.txt", "Hi")` |
+| `Math` | `text "{sin(30) + (16).sqrt}"` |
+| `map`, `filter`, `sort`, `reduce` | `text [3, 1, 2].keep(x => x > 1).sort().join(", ")` |
+| `fetch` from your own server | `store Note`<br> `body text`<br> `read, create everyone` |
+| a library written in JavaScript | `use js "./chart.js"`<br> `client fn draw(n int)` |
+
+## اللي ما له كلمة في حريري
+
+تعرفه قبل ما تبدأ أحسن من بعد.
+
+| في الويب | في حريري |
+|---|---|
+| `float`, `shape-outside` | الكلام ما يلتف حول الصورة. حطهم جنب بعض في `row` أو `grid`. |
+| Selectors of your own, such as `.a > .b ~ .c` | الشكل ينكتب على عنصره. و`group` و`not` و`first` و`odd` و`room` تغطي الحالات المعتادة. |
+| SVG gradients, filters, `<use>`, `<textPath>` | كل شكل ياخذ لون واحد. وملف SVG جاهز ينعرض بـ `image`. |
+| Turning, clipping and gradients inside a `canvas` | القلم يرسم أشكال وخطوط وكلام وصور، وكل واحد بلون واحد. |
+| CSS counters, anchor positioning, `border-image` | ما لها كلمة للحين. |
+| WebGL, WebGPU, Web Audio, WebRTC, workers, IndexedDB | هات مكتبة JavaScript بـ `use js`، واعرض اللي ترسمه بـ `native`. |
+| Service workers and pages that open offline | المترجم ما يسويها. |
+| Custom elements and Shadow DOM | `view` تقوم مقامها داخل برنامج حريري. والمواقع الثانية ما تقدر تحمّلها كعنصر. |
+| `contenteditable` | الكتابة في `field` و`area` بنص عادي. |

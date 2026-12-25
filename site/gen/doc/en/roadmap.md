@@ -1,9 +1,10 @@
 We give no dates. This is what works today and what comes next, in order.
 
-## Working in 0.1
+## Working in 0.2
 
 * The whole compiler: reading, checking types and permissions, generating code and source maps.
 * Pages, stores, rules, accounts, live updates, file uploads, scheduled work and APIs.
+* Design and motion: gradients, layers, named grids, states, motion that follows the scroll, changes between pages, a canvas to draw on, dragging and the wheel.
 * The commands `new dev check test build run format add remove install pack`.
 * Films: scenes, footage, sound, captions, themes, checks and export, and reading a finished clip into code.
 * Guides for Claude and other assistants, inside every new project.
@@ -20,6 +21,8 @@ We give no dates. This is what works today and what comes next, in order.
 5. **Signing in with Google and Apple**, and two-step codes.
 6. **A public place for packages.** Today a package is installed from a folder, an address or git.
 7. **Speed of large tables.** React creates a thousand rows faster than we do today. The numbers are in the [comparison](/compare).
+
+8. **What the web has and Hariri has no word for yet**, such as text that flows around a shape and counters. The list is at the end of [HTML, CSS and JavaScript in Hariri](/from-html).
 
 ## What we will not do
 

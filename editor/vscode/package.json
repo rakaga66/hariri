@@ -2,39 +2,216 @@
   "name": "hariri",
   "displayName": "Hariri",
   "description": "The Hariri web language: highlighting, completion, errors as you type, formatting, running and debugging. Arabic and English keywords.",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "publisher": "hariri",
   "license": "MIT",
-  "engines": { "vscode": "^1.75.0" },
-  "categories": ["Programming Languages", "Formatters", "Debuggers"],
-  "keywords": ["hariri", "web", "arabic", "full-stack"],
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Debuggers"
+  ],
+  "keywords": [
+    "hariri",
+    "web",
+    "arabic",
+    "full-stack"
+  ],
   "icon": "icon.png",
   "main": "./extension.js",
-  "activationEvents": ["onDebugResolve:hariri", "workspaceContains:**/*.hariri"],
-  "capabilities": { "untrustedWorkspaces": { "supported": "limited", "description": "Errors, completion and highlighting work. Running code needs a trusted folder." } },
+  "activationEvents": [
+    "onDebugResolve:hariri",
+    "workspaceContains:**/*.hariri"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Errors, completion and highlighting work. Running code needs a trusted folder."
+    }
+  },
   "contributes": {
-    "languages": [{ "id": "hariri", "aliases": ["Hariri"], "extensions": [".hariri"], "configuration": "./language-configuration.json", "icon": { "light": "./file.svg", "dark": "./file.svg" } }],
-    "grammars": [{ "language": "hariri", "scopeName": "source.hariri", "path": "./syntaxes/hariri.tmLanguage.json" }, { "scopeName": "markdown.hariri.codeblock", "path": "./syntaxes/markdown.json", "injectTo": ["text.html.markdown"], "embeddedLanguages": { "meta.embedded.block.hariri": "hariri" } }],
+    "languages": [
+      {
+        "id": "hariri",
+        "aliases": [
+          "Hariri"
+        ],
+        "extensions": [
+          ".hariri"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./file.svg",
+          "dark": "./file.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "hariri",
+        "scopeName": "source.hariri",
+        "path": "./syntaxes/hariri.tmLanguage.json"
+      },
+      {
+        "scopeName": "markdown.hariri.codeblock",
+        "path": "./syntaxes/markdown.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.hariri": "hariri"
+        }
+      }
+    ],
     "commands": [
-      { "command": "hariri.run", "title": "Run this app", "category": "Hariri", "icon": "$(play)" },
-      { "command": "hariri.test", "title": "Run the tests", "category": "Hariri", "icon": "$(beaker)" },
-      { "command": "hariri.build", "title": "Build for production", "category": "Hariri" },
-      { "command": "hariri.new", "title": "New project", "category": "Hariri" },
-      { "command": "hariri.showJs", "title": "Show the generated JavaScript", "category": "Hariri" },
-      { "command": "hariri.toArabic", "title": "Write keywords in Arabic", "category": "Hariri" },
-      { "command": "hariri.toEnglish", "title": "Write keywords in English", "category": "Hariri" },
-      { "command": "hariri.restart", "title": "Restart the language server", "category": "Hariri" }
+      {
+        "command": "hariri.run",
+        "title": "Run this app",
+        "category": "Hariri",
+        "icon": "$(play)"
+      },
+      {
+        "command": "hariri.test",
+        "title": "Run the tests",
+        "category": "Hariri",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "hariri.build",
+        "title": "Build for production",
+        "category": "Hariri"
+      },
+      {
+        "command": "hariri.new",
+        "title": "New project",
+        "category": "Hariri"
+      },
+      {
+        "command": "hariri.showJs",
+        "title": "Show the generated JavaScript",
+        "category": "Hariri"
+      },
+      {
+        "command": "hariri.toArabic",
+        "title": "Write keywords in Arabic",
+        "category": "Hariri"
+      },
+      {
+        "command": "hariri.toEnglish",
+        "title": "Write keywords in English",
+        "category": "Hariri"
+      },
+      {
+        "command": "hariri.restart",
+        "title": "Restart the language server",
+        "category": "Hariri"
+      }
     ],
     "menus": {
-      "editor/title/run": [{ "command": "hariri.run", "when": "resourceLangId == hariri", "group": "navigation@1" }, { "command": "hariri.test", "when": "resourceLangId == hariri", "group": "navigation@2" }],
-      "commandPalette": [{ "command": "hariri.showJs", "when": "editorLangId == hariri" }, { "command": "hariri.toArabic", "when": "editorLangId == hariri" }, { "command": "hariri.toEnglish", "when": "editorLangId == hariri" }]
+      "editor/title/run": [
+        {
+          "command": "hariri.run",
+          "when": "resourceLangId == hariri",
+          "group": "navigation@1"
+        },
+        {
+          "command": "hariri.test",
+          "when": "resourceLangId == hariri",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "hariri.showJs",
+          "when": "editorLangId == hariri"
+        },
+        {
+          "command": "hariri.toArabic",
+          "when": "editorLangId == hariri"
+        },
+        {
+          "command": "hariri.toEnglish",
+          "when": "editorLangId == hariri"
+        }
+      ]
     },
-    "breakpoints": [{ "language": "hariri" }],
-    "debuggers": [{ "type": "hariri", "label": "Hariri", "languages": ["hariri"], "configurationAttributes": { "launch": { "properties": { "program": { "type": "string", "description": "The .hariri file or project folder", "default": "${workspaceFolder}" }, "port": { "type": "number", "default": 3000 } } } }, "initialConfigurations": [{ "type": "hariri", "request": "launch", "name": "Debug Hariri", "program": "${workspaceFolder}" }] }],
-    "configuration": { "title": "Hariri", "properties": {
-      "hariri.language": { "type": "string", "enum": ["auto", "en", "ar"], "default": "auto", "markdownDescription": "Language of messages and hints. `auto` follows the editor." },
-      "hariri.node": { "type": "string", "default": "node", "description": "Node.js program used to run apps. It must be version 24 or newer.", "scope": "machine" },
-      "hariri.port": { "type": "number", "default": 3000, "description": "Port used by Run this app." } } },
-    "configurationDefaults": { "[hariri]": { "editor.tabSize": 2, "editor.insertSpaces": true, "editor.formatOnSave": true, "editor.wordBasedSuggestions": "off", "editor.unicodeHighlight.nonBasicASCII": false, "editor.unicodeHighlight.ambiguousCharacters": false }, "files.exclude": { "**/.hariri": true } }
+    "breakpoints": [
+      {
+        "language": "hariri"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "hariri",
+        "label": "Hariri",
+        "languages": [
+          "hariri"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "The .hariri file or project folder",
+                "default": "${workspaceFolder}"
+              },
+              "port": {
+                "type": "number",
+                "default": 3000
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "hariri",
+            "request": "launch",
+            "name": "Debug Hariri",
+            "program": "${workspaceFolder}"
+          }
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "Hariri",
+      "properties": {
+        "hariri.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "ar"
+          ],
+          "default": "auto",
+          "markdownDescription": "Language of messages and hints. `auto` follows the editor."
+        },
+        "hariri.node": {
+          "type": "string",
+          "default": "node",
+          "description": "Node.js program used to run apps. It must be version 24 or newer.",
+          "scope": "machine"
+        },
+        "hariri.port": {
+          "type": "number",
+          "default": 3000,
+          "description": "Port used by Run this app."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[hariri]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.formatOnSave": true,
+        "editor.wordBasedSuggestions": "off",
+        "editor.unicodeHighlight.nonBasicASCII": false,
+        "editor.unicodeHighlight.ambiguousCharacters": false
+      },
+      "files.exclude": {
+        "**/.hariri": true
+      }
+    }
   }
 }

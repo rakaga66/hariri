@@ -7,6 +7,8 @@
 - [The whole language in one file](llms-full.txt): read this if you can read only one thing
 - [Writing Hariri](skills/hariri/SKILL.md): how to work, whole programs, and what is easy to guess wrong
 - [The Hariri language](skills/hariri/language.md): the specification
+- [Design and motion](skills/hariri/design.md): whole pages with paints, grids, scroll motion, drawing and dragging
+- [HTML, CSS and JavaScript in Hariri](skills/hariri/from-html.md): the word here for each thing you know from the web
 - [Every word of Hariri](skills/hariri/words.md): elements, styles, motions, functions, commands and settings
 - [Short recipes](skills/hariri/recipes.md): small complete programs
 - [Films in Hariri](skills/hariri/films.md): videos written as code
@@ -15,5 +17,5 @@
 ## Optional
 
 - [GRAMMAR.ebnf](GRAMMAR.ebnf): the formal grammar
-- [examples](examples): ten complete projects
+- [examples](examples): thirteen complete projects
 - [AGENTS.md](AGENTS.md): how to change the language itself

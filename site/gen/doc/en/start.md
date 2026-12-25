@@ -11,7 +11,7 @@ node --version
 
 ## Install Hariri
 
-1. Get `hariri-0.1.2.zip` from the [releases page on GitHub](https://github.com/rakaga66/hariri/releases/latest) and unpack it.
+1. Get `hariri-0.2.0.zip` from the [releases page on GitHub](https://github.com/rakaga66/hariri/releases/latest) and unpack it.
 2. Right-click `install.ps1` and choose Run with PowerShell. Or from a terminal:
 
 ```powershell
@@ -34,7 +34,7 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\.hariri-lang\uninstal
 
 ## The editor
 
-The extension gives you colours, completion, errors under the line while you type, go to definition, and formatting on save. It is in the `editor` folder of the same zip file, called `hariri-0.1.2.vsix`. Without it the editor opens `.hariri` files as plain text.
+The extension gives you colours, completion, errors under the line while you type, go to definition, and formatting on save. It is in the `editor` folder of the same zip file, called `hariri-0.2.0.vsix`. Without it the editor opens `.hariri` files as plain text.
 
 For VS Code and Antigravity, the installer can add it too:
 
