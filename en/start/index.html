@@ -3,7 +3,7 @@
 <p>Check the version:</p>
 <pre dir="ltr"><code class="lang-sh">node --version</code></pre>
 <h2 id="install-hariri">Install Hariri</h2>
-<ol><li>Get <code dir="ltr">hariri-0.2.0.zip</code> from the <a href="https://github.com/rakaga66/hariri/releases/latest">releases page on GitHub</a> and unpack it.</li><li>Right-click <code dir="ltr">install.ps1</code> and choose Run with PowerShell. Or from a terminal:</li></ol>
+<ol><li>Get <code dir="ltr">hariri-0.3.0.zip</code> from the <a href="https://github.com/rakaga66/hariri/releases/latest">releases page on GitHub</a> and unpack it.</li><li>Right-click <code dir="ltr">install.ps1</code> and choose Run with PowerShell. Or from a terminal:</li></ol>
 <pre dir="ltr"><code class="lang-powershell">powershell -ExecutionPolicy Bypass -File .\install.ps1</code></pre>
 <p>The installer copies Hariri to <code dir="ltr">%USERPROFILE%\.hariri-lang</code> and adds it to the PATH of your account. It needs no administrator rights and downloads nothing.</p>
 <p>Open a new terminal and try:</p>
@@ -11,7 +11,7 @@
 <p>To remove it later (your projects stay):</p>
 <pre dir="ltr"><code class="lang-powershell">powershell -ExecutionPolicy Bypass -File &quot;$env:USERPROFILE\.hariri-lang\uninstall.ps1&quot;</code></pre>
 <h2 id="the-editor">The editor</h2>
-<p>The extension gives you colours, completion, errors under the line while you type, go to definition, and formatting on save. It is in the <code dir="ltr">editor</code> folder of the same zip file, called <code dir="ltr">hariri-0.2.0.vsix</code>. Without it the editor opens <code dir="ltr">.hariri</code> files as plain text.</p>
+<p>The extension gives you colours, completion, errors under the line while you type, go to definition, and formatting on save. It is in the <code dir="ltr">editor</code> folder of the same zip file, called <code dir="ltr">hariri-0.3.0.vsix</code>. Without it the editor opens <code dir="ltr">.hariri</code> files as plain text.</p>
 <p>For VS Code and Antigravity, the installer can add it too:</p>
 <pre dir="ltr"><code class="lang-powershell">powershell -ExecutionPolicy Bypass -File .\install.ps1 -Editor</code></pre>
 <p>Or add it yourself:</p>
