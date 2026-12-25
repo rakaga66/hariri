@@ -119,7 +119,7 @@ S001|A secret would reach {what}|Secrets stay on the server. Send a result inste
 S002|This needs a browser, but the code runs on the server|Return a value, and act on it from the page.|هذا يحتاج متصفح، والكود يشتغل على الخادم|رجّع قيمة، وتصرف فيها من الصفحة.
 S003|Nobody is allowed to {verb} {store}|Add a rule to the store, for example: {verb} {rule}|ما فيه أحد مسموح له {verb} على {store}|أضف قاعدة في المخزن، مثل: {verb} {rule}
 S004|{store} has "login by" but no password field|Add: password password|{store} فيه login by وما فيه حقل كلمة سر|أضف: password password
-S005|"{name}" is a secret; pages run in the browser|Use it inside a server function and call that function.|«{name}» سر، والصفحات تشتغل في المتصفح|استخدمه داخل دالة خادم ونادِ الدالة.
+S005|"{name}" is a secret; pages run in the browser|A page cannot ask about it either, for example in if or where. Use it inside a server function and call that function.|«{name}» سر، والصفحات تشتغل في المتصفح|والصفحة ما تسأل عنه بعد، مثل if أو where. استخدمه داخل دالة خادم ونادِ الدالة.
 S006|"{name}" lives in each visitor's browser; the server cannot see it|Pass it as a parameter.|«{name}» موجود في متصفح كل زائر، والخادم ما يشوفه|مرره كمعامل.
 S007|There are no accounts in this app yet|Add "login by email" to the store that holds your users.|ما فيه حسابات في هالتطبيق|أضف login by email إلى مخزن المستخدمين.
 S008|"{name}" works on the server only|Put it inside a function and call the function from here.|«{name}» يشتغل على الخادم بس|حطه داخل دالة ونادِ الدالة من هنا.
@@ -198,6 +198,7 @@ P055|tween goes in a let of a page or a view|let shown = tween(total, 600ms)|م�
 P056|This address has to start with a fixed https site|The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{{id}}"|العنوان لازم يبدأ بموقع https ثابت|المتصفح ما يفتح إلا المواقع المكتوبة في البرنامج: embed "https://www.youtube-nocookie.com/embed/{{id}}"
 P057|on {ev} works only inside {tag}|Write it under the element, two spaces in: canvas 600 300, then on draw pen ->|on {ev} تشتغل داخل {tag} بس|اكتبها تحت العنصر بمسافتين: canvas 600 300، وتحته on draw pen ->
 P058|{tag} is not in its place|It goes straight inside a table: thead before the rows, tfoot after them.|{tag} مو في مكانه|مكانه داخل table مباشرة: thead قبل الصفوف، وtfoot بعدها.
+P061|{name} belongs on {tags}|Nothing else has a use for it. Move it there, or remove it.|{name} مكانها {tags}|ما لها شغل على غيرها. انقلها له، أو احذفها.
 P060|dash takes numbers, not "{got}"|The length of each piece, then the space after it: dash "4 2"|dash تاخذ أرقام، مو «{got}»|طول القطعة ثم الفراغ بعدها: dash "4 2"
 P059|{tag} takes its text before its styles|Write the text first: h1 "Hello" size 3rem. If its words are in elements under it, give it an empty text: h1 "" size 3rem|{tag} ياخذ نصه قبل التنسيقات|اكتب النص أول: h1 "أهلًا" size 3rem. ولو كلامه في عناصر تحته، عطه نص فاضي: h1 "" size 3rem
 N024|No font called "{name}" in theme|Add it: theme, then {name} "Font name" from "/fonts/file.woff2"|ما فيه خط باسم «{name}» في theme|أضفه: theme، وتحته {name} "اسم الخط" from "/fonts/file.woff2"

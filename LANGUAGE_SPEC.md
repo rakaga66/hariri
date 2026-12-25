@@ -638,7 +638,7 @@ page /
 
 `sign`, `hash` and `same` use secrets without revealing them, and `http` may send one to the service it belongs to.
 
-The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. It does not follow a fact about it: a comparison, a length, or which way an `if` went may be shown. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
+The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. A page cannot read a secret field at all, not even in an `if`, a style, `where` or `by`: a search box over `where pin == q` would let a visitor guess it. Ask in a function, which then runs on the server. What the compiler does not follow is a fact that such a function sends back: a comparison, a length, or which way an `if` went. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
 
 An `api GET` only reads: browsers, search engines and link previews open such addresses on their own, so a change in one is an error (S023). Use `api POST`. A row in the parameters is looked up by its `id`, under the store's read rule, and an unknown one answers 404.
 

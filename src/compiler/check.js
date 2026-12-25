@@ -479,6 +479,7 @@ export class Checker {
   src(n) { return this.mod.src.slice(n.s, n.e) }
   assignS(b) {
     let t = this.lval(b.target); if (b.op !== '=' && r(t).k === 'opt') t = this.narrow.get(this.key(b.target)) || t; if (r(t).k === 'list' && b.op === '+=') { this.fit(b.x, t, 'value'); return }
+    if (b.op !== '=' && this.ctx.side === 'client' && b.target.lv === 'row' && holds(t)) this.err(b.target, 'S005', { name: b.target.name })
     if (b.op !== '=') { const vt = this.x(b.x), o = this.arith(b.op[0], t, vt, b, b.target, b.x); if (r(o).k !== 'err' && !assign(t, o)) this.err(b.x, 'T006', { want: show(t), got: show(o) }); b.at = t; return }
     this.fit(b.x, t, 'value'); const g = b.target, k = this.key(g); this.forget(k, g.lv === 'row' ? g.name : null)
     if (k && r(t).k === 'opt' && !['opt', 'none', 'err', 'var', 'json'].includes(r(b.x.ty).k)) this.narrow.set(k, r(t).of) // خذت قيمة، فهي موجودة من هنا لين آخر الكتلة
@@ -518,7 +519,7 @@ export class Checker {
   // ─── العناصر ───
   el(b) {
     const d = TAGS[b.tag], c = this.ctx; this.uses.add(b.tag); const A = b.args; if (d.film) return this.filmEl(b, d)
-    if (c.film && (d.input || b.act || d.meta || ['dialog', 'form', 'native', 'video', 'audio', 'embed', 'canvas', 'menu'].includes(b.tag))) { this.err({ s: b.ts, e: b.te }, 'F002', { what: b.act ? '->' : b.tag }); return }
+    if (c.film && (d.input || b.act || d.meta || ['dialog', 'form', 'native', 'video', 'audio', 'embed', 'canvas', 'menu'].includes(b.tag))) { this.err({ s: b.ts, e: b.te }, 'F002', { what: b.act ? '->' : b.tag }); return } if (['embed', 'canvas', 'menu'].includes(b.tag)) this.webby(b.tag)
     if (A.length < d.need) { this.err(b, 'P031', { tag: b.tag }); return }
     if (d.need === 1 && !d.input && A[0].k === 'Id') A[0].alone = b.tag
     if (d.input || b.tag === 'dialog') {
@@ -556,6 +557,8 @@ export class Checker {
   hasText(b) { return b.some(x => x.k === 'Use$' || x.k === 'Slot' || (x.k === 'El' && (x.props.some(p => p.name === 'alt') || (x.args.length && !['icon', 'image', 'canvas', 'embed', 'meter'].includes(x.tag)) || this.hasText(x.body))) || (x.then && (this.hasText(x.then) || this.hasText(x.els || []))) || (x.k === 'For' && this.hasText(x.body)) || (x.k === 'MatchS' && x.arms.some(a => this.hasText(a.body)))) }
   // شي ما يشتغل إلا داخل فيلم: في قطعة view نأجل الحكم لين نعرف وين تنستخدم
   filmy(n, name) { const v = this.ctx.view || this.ctx.look; if (this.ctx.film) return true; if (v) { v.filmy ||= name; return true } this.err(n, 'F001', { tag: name }); return false }
+  // وعكسها: ما ينرسم في فيلم أبدًا. لو في قطعة، نقوله عند استخدامها داخل الفيلم
+  webby(name) { const v = this.ctx.view || this.ctx.look; if (v) v.webby ||= name }
   useView(b) {
     (this.vuses ||= []).push({ b, by: this.ctx.film ? null : this.ctx.view || this.ctx.look || 'page', diag: this.diag })
     const s = this.look(b.name)
@@ -578,14 +581,14 @@ export class Checker {
     call.argv = out
   }
   prop(p, tag, el) {
-    if (this.ctx.film && !p.look && (p.group ? !['behind', 'front'].includes(p.name) : ['reveal', 'smooth', 'follow', 'sticky', 'move', 'scrub', 'story', 'tip', 'snap', 'shared'].includes(p.name))) this.err(p, 'F002', { what: p.name })
+    if (this.ctx.film && !p.look && (p.group ? !['behind', 'front'].includes(p.name) : ['reveal', 'smooth', 'follow', 'sticky', 'move', 'scrub', 'story', 'tip', 'snap', 'shared'].includes(p.name))) this.err(p, 'F002', { what: p.name }); else if (!p.look && ['scrub', 'story', 'tip', 'snap', 'shared'].includes(p.name)) this.webby(p.name)
     if (this.ctx.film && !p.look && ['enter', 'exit', 'play', 'loop', 'after', 'until'].includes(p.name)) { if (p.cond) this.err(p, 'F013', { name: p.name }); if (this.ctx.later) this.err(p, 'F014', { what: p.name }) } else if (p.name === 'until' && !p.look && !this.filmy(p, p.name)) return
     if (p.cond) this.cond(p.cond)
     if (p.group) { this.state(p, tag, el, []); return }
     if (p.look) { const s = this.look(p.name); if (s?.kind === 'look') { p.sym = s; this.ref(s, p); (this.vuses ||= []).push({ b: { ns: p.s, ne: p.e, name: p.name, view: s.d }, by: this.ctx.film ? null : this.ctx.view || this.ctx.look || 'page', diag: this.diag }) } else this.err(p, 'N010', { name: p.name, near: near(p.name, [...this.lookNames(), ...PNAMES]) }); return }
     const def = propOf(p.name, tag?.svg); if (def[2] === 'film') { this.err(p, 'F001', { tag: p.name }); return }
     if (p.name === 'ease' && p.args[0]?.v === 'curve' && (p.args.slice(1).some(a => !a) || [1, 3].some(i => { const v = constant(p.args[i]); return v !== undefined && !(v >= 0 && v <= 1) }))) { this.err(p, 'P040', {}); return } if (p.name === 'ease' && p.args[0]?.v !== 'curve' && p.args[1]) { this.err(p.args[1], 'P040', {}); return }
-    if (def[2] === 'fit' && !this.filmy(p, 'fit')) return
+    if (def[2] === 'fit' && !this.filmy(p, 'fit')) return; if (el && Object.hasOwn(ONLY, p.name) && !ONLY[p.name].includes(el.tag)) { this.err(p, 'P061', { name: p.name, tags: ONLY[p.name] }); return }
     if (def[2] === 'paint' || (p.name === 'backdrop' && ['shift', 'split'].includes(p.args[0]?.v))) { this.paint(p); return }
     if (p.name === 'backdrop' && p.args[1]) { const a = p.args[1], q = r(this.x(a)).k, size = p.args[0].v === 'blur'; if (!['err', 'var'].includes(q) && !(size ? ['size', 'num', 'int'] : ['num', 'int']).includes(q)) this.err(a, 'T006', { want: size ? 'size' : 'num', got: show(a.ty) }); return }
     if (p.name === 'say' && !this.part) { this.err(p, 'P050', {}); return } if (['scrub', 'reveal', 'group', 'story', 'bywords', 'tip'].includes(p.name)) this.uses.add('.' + p.name)
@@ -788,6 +791,8 @@ export class Checker {
     if (this.ctx.side !== 'server') q.o.f.add(name)
     if (name === 'id') return T.text
     if (!st.rec && (r(f.ty.k === 'opt' ? f.ty.of : f.ty).k === 'row' || st.rules.some(z => z.verbs.includes('read') && z.only.includes(name)))) this.eff('open', n) // حقل مقيّد أو صف ثاني: الخادم يسأل عن صاحب الطلب قبل ما يعطيه
+    // حقل سري ما يوصل المتصفح أبدًا، فالصفحة ما تسأل عنه ولا بشرط: where pin == q يخلي الزائر يخمّن السر حرف حرف
+    if (holds(f.ty)) { if (this.ctx.side === 'client') this.err(n.k === 'Mem' ? { s: n.ns, e: n.ne } : n, 'S005', { name }); else this.eff('srv', n) }
     const t = this.fieldTy(q, name); return nar || t
   }
   // كل حقول الصف اللي يحق للشخص يقراها، لما ينفرد الصف داخل سجل: {...row}
@@ -970,7 +975,8 @@ export class Checker {
 
   // ─── مكان كل دالة ───
   filmViews() {
-    const V = this.vuses || []; for (let go = 1; go;) { go = 0; for (const { b, by } of V) if (b.view?.filmy && typeof by === 'object' && by && !by.filmy) { by.filmy = b.view.filmy; go = 1 } }
+    const V = this.vuses || []; for (let go = 1; go;) { go = 0; for (const { b, by } of V) if (b.view?.filmy && typeof by === 'object' && by && !by.filmy) { by.filmy = b.view.filmy; go = 1 } else if (b.view?.webby && by && typeof by === 'object' && !by.webby) { by.webby = b.view.webby; go = 1 } }
+    for (const { b, by, diag } of V) if (by === null && b.view?.webby) diag.err([b.ns, b.ne], 'F002', { what: `${b.name} (${b.view.webby})` })
     for (const { b, by, diag } of V) if (by === 'page' && b.view?.filmy) diag.err([b.ns, b.ne], 'F001', { tag: `${b.name} (${b.view.filmy})` })
   }
   place() {
@@ -1026,5 +1032,6 @@ export class Checker {
 const POINT = rec({ x: T.num, y: T.num, dx: T.num, dy: T.num, along: T.num, down: T.num, width: T.num, height: T.num })
 const GAVE = { point: POINT, turned: rec({ dx: T.num, dy: T.num }), scrolled: rec({ x: T.num, y: T.num, along: T.num, down: T.num }), sized: rec({ width: T.num, height: T.num }), pen: T.pen }
 const NAMED = /^[\p{L}_][\p{L}\p{M}\p{N}_-]*$/u
+const ONLY = { __proto__: null, dateonly: ['field'], suggest: ['field'], across: ['td', 'th'], down: ['td', 'th'] }
 const FIXED = new Map([['cut', [/^\s*(-?[\d.]+(px|rem|%)?\s+-?[\d.]+(px|rem|%)?\s*,\s*){2,}-?[\d.]+(px|rem|%)?\s+-?[\d.]+(px|rem|%)?\s*$/, '"0 0, 100 0, 50 100"']], ['zones', [/^\s*([\p{L}_][\p{L}\p{M}\p{N}_-]*|\.)(\s+([\p{L}_][\p{L}\p{M}\p{N}_-]*|\.))*\s*$/u, '"side main"']], ['zone', [NAMED, '"main"']], ['features', [/^\s*[a-z0-9]{4}(\s+[a-z0-9]{4})*\s*$/i, '"ss01 tnum"']], ['axis', [/^[a-zA-Z]{4}$/, '"wdth"']]])
 const PNAMES = ['gap', 'pad', 'bold', 'center', 'primary', 'quiet', 'danger', 'width', 'size', 'color', 'bg', 'radius', 'border', 'shadow', 'middle', 'between', 'grow', 'muted', 'align', 'round', 'sticky', 'cover']
