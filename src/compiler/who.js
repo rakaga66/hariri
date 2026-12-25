@@ -18,3 +18,5 @@ const never = q => isMe(q) || (q.k === 'Flag' && q.v === false) || none(q, '!=')
 const always = q => (q.k === 'Flag' && q.v === true) || none(q, '==') || (q.k === 'Not' && never(q.x)) || two(q, always, 'or', 'and') || inside(q, always)
 // ما يمر منه إلا مسجّل دخوله، ونقدر نثبتها. اللي ما نقدر نثبتها تنحسب مفتوحة
 export const signed = q => alts(q).every(z => never(z) || needsMe(z) || (z.k === 'Bin' && z.op === 'and' && (signed(z.a) || signed(z.b))))
+// المعاملات اللي يسأل عنها الشرط، ومعها اللي تنحسب منها
+export function asked(needs, params) { const o = new Set(), says = (q, p) => (q.k === 'Id' && q.sym === p.sym) || kids(q).some(z => says(z, p)), add = q => { for (const p of params) if (!o.has(p) && says(q, p)) { o.add(p); if (p.init) add(p.init) } }; if (needs) add(needs); return o }

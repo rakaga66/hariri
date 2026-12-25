@@ -1,9 +1,9 @@
 // مولّد الكود: يقسم البرنامج بين العميل والخادم حسب ما استنتجه check.js
 import { boxOf } from './check.js'
-import { r, usage, METHODS, rowLabel, subst, fieldsOf, show, holds } from './types.js'
+import { r, usage, METHODS, rowLabel, subst, fieldsOf, show, holds, flat, funs, takes } from './types.js'
 import { TAGS, EVENTS, GIVES } from './vocab.js'
 import { kids } from './tree.js'
-import { isMe, needsMe, fnMe, alts, signed } from './who.js'
+import { isMe, needsMe, fnMe, alts, asked, signed } from './who.js'
 import { constant } from './eval.js'
 import { Styles, colorVar } from './css.js'
 import { mark, finish } from './emit.js'
@@ -152,7 +152,10 @@ export class Gen {
   tail(n) { // يحط أقواس لو التعبير مركب
     const s = this.x(n); return /^[\w$.\u0002\u0003:]+$/.test(s) || /^"[^"\\]*"$/.test(s) || ['Call', 'Mem', 'Idx', 'Id', 'List', 'Str'].includes(n.k) && !/^(await|\u0002[\d:]+\u0003await)/.test(s) && !/[?&|]/.test(s.replace(/\?\./g, '').replace(/"[^"]*"|\([^()]*\)/g, '')) ? s : `(${s})`
   }
-  x(n) {
+  x(n) { const s = this.x1(n); return n.hush && this.side === 'server' ? `$hush(${s},${J(n.hush)})` : s }
+  // اللي يرجع من JavaScript: الدوال اللي فيه ما تستلم صف كامل
+  js(d, s) { return flat(d.rt) ? s : `$js(${this.C},${s},${funs(d.rt) ? 1 : 0})` }
+  x1(n) {
     if (n.as) return n.as
     if (this.side === 'server' && this.pmap?.has(n)) return `$p[${this.pmap.get(n)}]`
     if (!n.cvd && !this.opts.late && ['Bin', 'Neg', 'Call', 'Cond', 'Str', 'Num', 'Mem', 'Not'].includes(n.k) && !n.remote) { n.cvd = 1; const v = constant(n); if (v === null || ['number', 'string', 'boolean'].includes(typeof v)) n.cv = { v } }
@@ -199,7 +202,7 @@ export class Gen {
       case 'Cond': return `(${this.cond(n.c)}?${this.x(n.a)}:${this.x(n.b)})`
       case 'Match': { const v = '$m' + ++this.hoist; this.lam++; const s = `((${v})=>{${n.arms.map(a => this.armx(a, v, () => `return ${this.x(a.body)}`)).join('')}return null})(`; this.lam--; return s + `${this.x(n.x)})` }
       case 'Is': { const v = '$m' + ++this.hoist; return `(${n.neg ? '!' : ''}((${v})=>${this.pat(n.pat, v).c})(${this.x(n.a)}))` }
-      case 'Or$': return `(${this.x(n.a)}??${this.x(n.b)})`
+      case 'Or$': return n.b.k === 'Lam' ? `(${this.x(n.a)}??(${this.x(n.b)}))` : `(${this.x(n.a)}??${this.x(n.b)})`
       case 'Try$': { const s = this.x(n.x); if (S && !this.waits(n.x) && !this.top) return `$db.try(${this.C},()=>${s[0] === '{' ? `(${s})` : s})`; return this.waits(n.x) || /await /.test(s) ? `(await (async()=>{try{return ${s}}catch{return null}})())` : `$try(()=>${s})` }
       case 'Lam': return this.lamb(n)
       case 'Cut': { const f = v => S ? `$spread(${this.C},${v},${J(n.fs)})` : `$of(${v},${J(n.fs)})`; return n.o ? `($v=>$v==null?null:${f('$v')})(${this.x(n.x)})` : f(this.x(n.x)) }
@@ -216,7 +219,7 @@ export class Gen {
   // صف ينفرد داخل سجل: حقوله المعروفة بس، بدون كلمة السر وبدون اللي ما يحق للشخص يقراه
   spread(i) { const x = this.x(i.spread); return !i.pick ? x : this.side === 'server' && this.un(i.spread.ty).k === 'row' ? `$spread(${this.C},${x},${J(i.pick)})` : `$of(${x},${J(i.pick)})` }
   // قيمة تطلع كاملة كنص
-  text(n) { const x = this.x(n); return this.side === 'server' && n.whole ? `$plain(${this.C},${x})` : x }
+  text(n, js) { const x = this.x(n); return this.side === 'server' && n.whole ? `$plain(${this.C},${x}${js ? takes(js) || takes(n.ty) ? ',3' : ',2' : ''})` : x }
   lamb(n) {
     if (n.given && !n.given.sym?.drawn && !n.given.sym?.sync) return this.with({ mode: 'act', lam: 0, pre: [], async: false }, () => `async(${n.params.map(p => p.sym?.js || p.name).join(',')})=>(${this.x(n.x)})`)
     this.lam++; const o = this.lamSyms; this.lamSyms = new Set([...(o || []), ...n.params.map(p => p.sym)]); const s = `(${n.params.map(p => p.sym?.js || p.name).join(',')})=>${n.truthy ? this.cond(n.x) : this.x(n.x).replace(/^\{/, '({')}`; this.lamSyms = o; this.lam--; return s }
@@ -232,7 +235,9 @@ export class Gen {
       case 'fn': { // دالة كقيمة. اللي تنتظر الخادم تنفع بس لو انعطت لعرض يناديها من حدث
         const d = s.d; if (this.away(n, d)) return 'null'; this.useFn(d); if (S ? d.asyncS : d.place === 'server' || d.asyncC) { if (S || !n.given || n.given.sym?.drawn || n.given.sym?.sync) { this.err(n, 'Q002', { name: d.name }); return 'null' } if (d.place === 'server') return `((...a)=>$call(${J(s.js)},a))` } }
         return this.needC(s.d) && S ? `((...a)=>${s.js}(${this.C},...a))` : s.js
-      case 'extern': this.used.ext.add(s.d); return s.js; case 'secret': return `${this.C}.secret(${J(s.d.name)})`
+      // دالة JavaScript كقيمة: اللي يدخلها ينقص مثل ما ينقص لو ناديناها مباشرة
+      case 'extern': { this.used.ext.add(s.d); if (!S) return s.js; const a = s.d.params.map((_, i) => 'a' + i); return `((${a.join(',')})=>${this.js(s.d, `${s.js}(${a.map((x, i) => flat(s.d.pt[i]) ? x : `$plain(${this.C},${x},${takes(s.d.pt[i]) ? 3 : 2})`).join(',')})`)})` }
+      case 'secret': return `${this.C}.secret(${J(s.d.name)})`
     }
     if (s.top) { this.used.tops.add(s.d); return k + s.js + (s.reactive && !S ? '()' : '') }
     return k + s.js + (s.reactive && !S ? '()' : '')
@@ -289,20 +294,22 @@ export class Gen {
     if (p.bind) return { c: `${v}!=null`, b: [[p.bind.js, v]] }
     return { c: 'false', b: [] }
   }
-  args(n, params) { return params.map((p, i) => { const a = n.argv?.[i]; return a ? this.x(a) : p.init ? this.x(p.init) : 'null' }) }
+  args(n, params, d) { const L = d ? this.lazy(d) : []; return params.map((p, i) => { const a = n.argv?.[i]; return a ? this.x(a) : L.includes(p) ? 'undefined' : p.init ? this.x(p.init) : 'null' }) }
+  // دالة خادم لها needs، وقيمتها الافتراضية تسوي شي: تنحسب جوّاها بعد الشرط، مو عند اللي ينادي قبله
+  lazy(d) { return this.side === 'server' && d.needs ? d.params.filter(p => p.init && (p.calls?.size || p.fx?.size)) : [] }
   call(n) {
     const S = this.side === 'server', k = this.m(n), A = () => n.args.map(a => this.x(a))
     if (n.get) return `$db.find(${this.C},${this.plan({ st: n.get, get: n.args[0] })})`
     if (n.shape) return `({${n.shape.fields.map((q, i) => `${J(q.name)}:${n.argv[i] ? this.x(n.argv[i]) : q.init ? this.x(q.init) : 'null'}`).join(',')}})`
     if (n.ccase) return `({$:${J(n.ccase.c.name)}${n.ccase.c.fields.map((f, i) => `,${f.name}:${n.argv[i] ? this.x(n.argv[i]) : 'null'}`).join('')}})`
     if (n.fnc) {
-      const d = n.fnc; if (this.away(n, d)) return 'null'; const a = this.args(n, d.params); this.useFn(d)
+      const d = n.fnc; if (this.away(n, d)) return 'null'; const a = this.args(n, d.params, d); this.useFn(d)
       if (!S && d.place === 'server') return this.remote(n, `$call(${J(d.sym.js)},[${a.join(',')}])`)
       if (!S && d.asyncC) return this.remote(n, `${d.sym.js}(${a.join(',')})`)
       if (S && this.inA && d.writes && !d.asyncS) return `$db.all(${d.sym.js},[${[this.C, ...a].join(',')}])`
       const s = `${k}${d.sym.js}(${(S && this.needC(d) ? [this.C, ...a] : a).join(',')})`; if (S && d.asyncS) { if (this.lam) this.err(n, 'Q002', { name: d.name }); return `(await ${s})` } return s
     }
-    if (n.ext) { this.used.ext.add(n.ext); const s = `${k}${n.ext.sym.js}(${n.ext.params.map((p, i) => { const a = n.argv?.[i]; return a ? this.text(a) : p.init ? this.x(p.init) : 'null' }).join(',')})`; return S || this.mode === 'act' ? (this.async = !S || this.async, this.lam ? `$sync(${s},${J(n.ext.sym.name)})` : `(await ${s})`) : s }
+    if (n.ext) { this.used.ext.add(n.ext); let s = `${k}${n.ext.sym.js}(${n.ext.params.map((p, i) => { const a = n.argv?.[i]; return a ? this.text(a, n.ext.pt[i]) : p.init ? this.text(p.init, n.ext.pt[i]) : 'null' }).join(',')})`; if (S) s = this.js(n.ext, s); return S || this.mode === 'act' ? (this.async = !S || this.async, this.lam ? `$sync(${s},${J(n.ext.sym.name)})` : `(await ${s})`) : s }
     if (n.http) { if (this.lam) this.err(n, 'Q002', { name: 'http' }); return `(await ${this.C}.http(${J(n.http)},${A().join(',')}))` }
     if (!S && ['signup', 'login', 'logout'].includes(n.std)) (this.auths ||= new Set()).add(n.std)
     if (S && this.lam && ['signup', 'login', 'logout', 'wait'].includes(n.std)) { this.err(n, 'Q002', { name: n.std }); return 'null' }
@@ -582,9 +589,14 @@ export class Gen {
   fnCode(d) {
     return this.with({ mod: d.mod, mode: 'act', lam: 0, pre: null, async: false, trusted: d.trusted, inA: this.side === 'server' && d.asyncS, top: false, usedC: false }, () => {
       const S = this.side === 'server', ps = d.params.map(p => p.sym.js), body = d.expr ? `return ${this.x(d.expr)};` : this.act(d.body), as = S ? d.asyncS : d.asyncC || this.async
-      const needs = S && d.needs ? `if(!(${this.needs(d.needs)}))$c.deny();` : ''; if (S && this.usedC && !this.needC(d)) throw Error(`${d.name} uses the request without receiving it`)
-      return `${mark(d.mod, d)}${as ? 'async ' : ''}function ${d.sym.js}(${(S && this.needC(d) ? ['$c', ...ps] : ps).join(',')}){${S && d.trusted ? '$c=$c.trust();' : ''}${needs}${body}}`
+      const L = this.lazy(d), needs = S && d.needs ? (L.length && d.trusted ? 'const $u=$c,$t=$c.trust();$c=$t;' : '') + this.gate(d, L) : ''; if (S && this.usedC && !this.needC(d)) throw Error(`${d.name} uses the request without receiving it`)
+      return `${mark(d.mod, d)}${as ? 'async ' : ''}function ${d.sym.js}(${(S && this.needC(d) ? ['$c', ...ps] : ps).join(',')}){${S && d.trusted && !L.length ? '$c=$c.trust();' : ''}${needs}${body}}`
     })
+  }
+  // الشرط قبل القيم الافتراضية، لأن القيمة ممكن تكون نداء دالة. واللي يسأل عنها الشرط تنحسب قبله، والفاحص تأكد إنها ما تلمس شي (S035)
+  gate(d, inits = d.params.filter(p => p.init)) {
+    const first = asked(d.needs, inits), put = l => { const t = this.with({ trusted: false }, () => l.map(p => `if(${p.sym.js}===undefined)${p.sym.js}=${this.x(p.init)};`).join('')); return t && d.trusted ? `$c=$u;${t}$c=$t;` : t } // القيمة الافتراضية بصلاحية اللي ينادي، حتى لو الدالة trusted
+    return put(inits.filter(p => first.has(p))) + (d.needs ? `if(!(${this.needs(d.needs)}))$c.deny();` : '') + put(inits.filter(p => !first.has(p)))
   }
   kindCode(has = () => true) { return [...this.kindsUsed].filter(has).map(d => { const p = this.with({ mod: d.mod || this.mods[0], mode: 'act' }, () => d.cases.map(c => `${J(c.name)}:${c.label ? '()=>' + this.x(c.label) : J(std.$text_capital((c.raw || c.name).replace(/_/g, ' ')))}`).join(',')); return `const K$${d.sym.js}={${p}};` }).join('\n') }
   flush(emit) { // يولّد كل دالة مستخدمة، ومعها اللي تستخدمه
@@ -639,7 +651,7 @@ export class Gen {
       return `${st.name}:{f:{${st.fields.map(f => `${f.name}:{d:${D$(this.desc(f.ty))}${f.init ? `,init:($c)=>${this.x(f.init)}` : ''}${f.mods.unique ? ',u:1' : ''}${f.mods.index ? ',ix:1' : ''}${holds(f.ty) ? ',sec:1' : ''}}`).join(',')}},r:{${['read', 'create', 'change', 'delete'].map(by).join(',')}},fr:{${Object.entries(fr).map(([v, m]) => `${v}:{${Object.entries(m).map(([f, l]) => `${f}:[${l.join(',')}]`).join(',')}}`).join(',')}}${st.login ? `,login:${J(st.login.field)},pw:${J(st.fields.find(f => r(f.ty).of?.fmt === 'password')?.name)}` : ''}${st.built ? ',built:1' : ''}}`
     }))
     const wired = ck.fns.filter(d => d.wire && d.place === 'server'); wired.forEach(d => this.useFn(d))
-    const apis = ck.apis.map(d => S(d, () => { const ps = d.path.filter(p => typeof p === 'object'); this.trusted = false; return `{method:${J(d.method)},path:${J(d.path.map(p => typeof p === 'object' ? '{' + p.name + '}' : p).join(''))},re:${where(d.path)},ps:[${ps.map(p => D$(this.desc(p.ty))).join(',')}],bs:[${d.params.map(p => `[${J(p.name)},${D$(this.desc(p.ty))},${p.init ? 1 : 0}]`).join(',')}],out:${D$(d.ctx.ret ? this.with({ full: true }, () => this.desc(d.ctx.ret, true)) : ['json'])},${d.waits ? 'async ' : ''}run($c${[...ps, ...d.params].map(p => ',' + p.sym.js).join('')}){${d.params.filter(p => p.init).map(p => `if(${p.sym.js}===undefined)${p.sym.js}=${this.x(p.init)};`).join('')}${d.needs ? `if(!(${this.needs(d.needs)}))$c.deny();` : ''}${this.act(d.body)}}}` }))
+    const apis = ck.apis.map(d => S(d, () => { const ps = d.path.filter(p => typeof p === 'object'); this.trusted = false; return `{method:${J(d.method)},path:${J(d.path.map(p => typeof p === 'object' ? '{' + p.name + '}' : p).join(''))},re:${where(d.path)},ps:[${ps.map(p => D$(this.desc(p.ty))).join(',')}],bs:[${d.params.map(p => `[${J(p.name)},${D$(this.desc(p.ty))},${p.init ? 1 : 0}]`).join(',')}],out:${D$(d.ctx.ret ? this.with({ full: true }, () => this.desc(d.ctx.ret, true)) : ['json'])},${d.waits ? 'async ' : ''}run($c${[...ps, ...d.params].map(p => ',' + p.sym.js).join('')}){${this.gate(d)}${this.act(d.body)}}}` }))
     const jobs = ck.jobs.map(d => S(d, () => `{every:${this.x(d.dur)},${d.waits ? 'async ' : ''}run($c){${this.act(d.body)}}}`))
     // تعبئة أول تشغيل: لو ما فيها انتظار تصير دالة عادية وتدخل في معاملة وحدة
     const seed = ck.seed ? S(ck.seed, () => { const b = this.act(ck.seed.body); return `${ck.seed.waits ? 'async ' : ''}($c)=>{${b}}` }) : ''

@@ -158,6 +158,7 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `T036` | "…" calls itself, so its result type must be written | Example: fn …(…) int |
 | `T039` | A small function always gets every value, so "…" cannot have a default | Take the default out, or write a full fn. |
 | `T040` | "unique" compares one value with another, and … has no fixed order | Keep the part that must not repeat in a field of its own, and make that one unique. |
+| `T041` | "..." cannot copy … here: its fields are not known while compiling, so all of them would be lost | Give it a shape first: j.as(Shape), or write the fields one by one: title: … |
 | `T038` | … contains itself with a bigger type every time, so it never ends | Inside …, use it with the same types it was given. |
 | `T037` | "…" is …, it cannot be called | Remove the parentheses. |
 
@@ -196,6 +197,10 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `S030` | "…" is listed under strict, and the program has no use for it | Delete it. The list says exactly what is open, no more and no less. |
 | `S031` | This address is put together while the app runs, so strict needs to know where it may go | Write the sites under strict, and the server refuses all others: http "https://api.example.com" |
 | `S032` | … holds a file, and under strict json does not turn into a file | Nobody checked whose file it is. Take the file by itself, with its own type: fn keep(photo image) |
+| `S033` | "…" works in the browser only, and a page is first drawn on the server | Call it from an event and keep the result in a var, for example: on start, or button "Show" -> … |
+| `S034` | signup names every field, so that a visitor cannot send one more, such as a role | Write them one by one: signup({email: email, password: password}) |
+| `S035` | needs asks about …, and the value … takes when it is left out reaches outside the function | Nobody has been let in yet at that point. Give … a type with ? and no value, and work it out in the body: let v = … ?? … |
+| `S036` | What is inside this … is not known here, and under strict it could be a file | Write its type where the json is read, for example: let p …<int>? = j.as(…) |
 | `S024` | A film shows the same thing every time, and this can change | "…" cannot read stores, the visitor, the network, the time or a random number. Give it the value as an input: film …(price num = 5) |
 
 ## Reach and reading

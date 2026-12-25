@@ -3,12 +3,12 @@ import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { reader } from './sqlite.js'
-import { verify, accept as take } from './audit.js'
+import { verify, accept as take, say as tell } from './audit.js'
 
 const mac = (t, k) => crypto.createHmac('sha256', k).update(t).digest('hex'), oops = m => { throw Object.assign(Error(m), { hariri: 1 }) }
 const open = (file, f, write) => { if (!fs.existsSync(file)) oops(`There is no database at ${file}`); const d = new DatabaseSync(file, { readOnly: !write }); d.exec('PRAGMA busy_timeout=5000'); try { d.exec(write ? 'BEGIN IMMEDIATE' : 'BEGIN'); const r = f(d); d.exec('COMMIT'); return r } finally { d.close() } }
 const need = key => key || oops('Set HARIRI_AUDIT_KEY to the key the log was written with. Without it nobody can tell whether an entry is real.')
-export const check = (file, { key, seal, lang } = {}) => { need(key); return open(file, d => verify({ log: reader(d), mac, key, seal, lang })) }
+export const check = (file, { key, seal, lang } = {}) => { need(key); try { return open(file, d => verify({ log: reader(d), mac, key, seal, lang })) } catch (e) { if (!/malformed|not a database/.test(e.message)) throw e; return { ok: false, notes: [], bad: [{ code: 'broken', text: tell(lang, 'broken', { what: e.message }) }] } } } // قاعدة خربها أحد لين ما تنفتح
 export const accept = (file, { key, why }) => { need(key); if (!why?.trim()) oops('Say why, for example: --why "wrong import, ticket 88". The reason stays in the log.'); return open(file, d => { const F = ['id', 'n', 'at', 'who', 'person', 'ip', 'via', 'verb', 'store', 'row', 'changes', 'seal'], q = d.prepare(`INSERT INTO "Audit"(${F.map(f => `"${f}"`)}) VALUES(${F.map(() => '?')})`); return take({ db: { audit: reader(d), insert: (_, r) => { q.run(...F.map(f => f === 'changes' ? JSON.stringify(r[f]) : r[f])) } }, mac, key, now: Date.now, why: why.trim(), c: { root: { via: 'accept' } } }) }, true) }
 
 const T = {

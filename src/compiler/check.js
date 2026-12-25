@@ -1,10 +1,10 @@
 // المحلل الدلالي: الأسماء، الأنواع، null-safety، تدفق الأسرار، الأصول، ومكان كل دالة
 import { HTMLISH } from './parser.js'
 import { kids } from './tree.js'
-import { signed } from './who.js'
+import { asked, signed } from './who.js'
 import { strict, fnFrom } from './open.js'
 import { parse } from './parser.js'
-import { T, r, list, opt, map, secret, rec, fnT, tvar, row, Origin, flow, show, isNum, okBound, subst, assign, fieldsOf, join, sig, METHODS, MUTS, FNS, HTTP, eachRow, rowLabel, holds, seal, veil, occurs, rowHides, meet, files } from './types.js'
+import { T, r, list, opt, map, secret, rec, fnT, tvar, row, Origin, flow, show, isNum, okBound, subst, assign, fieldsOf, join, sig, METHODS, MUTS, FNS, HTTP, eachRow, rowLabel, holds, seal, veil, occurs, rowHides, meet, files, vague, flat, funs, quiet } from './types.js'
 import { TAGS, propOf, VARIANTS, WHEN, GIVES, COLORS, MOTION_NAMES } from './vocab.js'
 import { near } from './diag.js'
 import { contrast, THEME } from './color.js'
@@ -203,13 +203,15 @@ export class Checker {
   top_(d) { d.ctx = this.ctx = { side: 'any', fx: new Map(), calls: new Map(), top: true }; const t = d.type ? this.ty(d.type) : null; const x = t ? (this.fit(d.x, t, 'value'), t) : this.x(d.x); d.sym.type = this.settle(x); this.leak(d.x, d.sym.type, 'page'); d.sym.reactive = d.k === 'Var' || !!d.x.rx; d.fx = this.ctx.fx; d.done = true }
   settle(t) { t = r(t); if (t.k === 'none') return opt(tvar()); if (t.lo !== undefined || t.fmt) return t.k === 'text' && !t.fmt ? T.text : t; return t }
 
+  // القيمة الافتراضية: اللي تناديه وتلمسه ينحفظ لحاله معها، وينحسب على الدالة بعد
+  deft(p, t, js) { const c = this.ctx, { fx, calls } = c; p.fx = c.fx = new Map(); p.calls = c.calls = new Map(); this.fit(p.init, t, 'default'); if (js) this.whole(p.init); c.fx = fx; c.calls = calls; for (const k of ['fx', 'calls']) for (const [a, b] of p[k]) if (!c[k].has(a)) c[k].set(a, b) }
   fn(d) {
     if (d.done) return; if (d.busy) return; d.busy = true
     const sv = this.save(); this.enter(d.mod)
     const tps = [...d.tps]; tps.map = new Map(d.tps.map(n => { const v = tvar(); v.name = n; v.rigid = true; return [n, v] }))
     this.scope = { up: d.mod.scope, v: new Map() }
     d.ctx = this.ctx = { side: d.trusted || d.server || d.needs ? 'server' : 'any', fx: new Map(), calls: new Map(), fn: d, trusted: d.trusted, ret: d.ret ? this.ty(d.ret, tps) : null }
-    d.pt = d.params.map(p => { const t = p.type ? this.ty(p.type, tps) : tvar(); if (p.init) this.fit(p.init, t, 'default'); return t }); d.params.forEach((p, i) => this.def(p, 'param', d.pt[i])) // القيمة الافتراضية تنحسب عند اللي ينادي، فما تشوف باقي المعاملات
+    d.pt = d.params.map(p => { const t = p.type ? this.ty(p.type, tps) : tvar(); if (p.init) this.deft(p, t); return t }); d.params.forEach((p, i) => this.def(p, 'param', d.pt[i])) // القيمة الافتراضية تنحسب عند اللي ينادي، فما تشوف باقي المعاملات
     if (d.needs) this.cond(d.needs)
     const nf = d.needs ? this.facts(d.needs).yes : []
     this.withFacts(nf, () => {
@@ -256,7 +258,7 @@ export class Checker {
       case 'Api': {
         this.ctx = d.ctx = { side: 'server', fx: new Map(), calls: new Map(), api: d, trusted: false, ret: null }; this.scope = { up: d.mod.scope, v: new Map() }
         for (const p of d.path) if (typeof p === 'object') { p.ty = p.type ? this.ty(p.type) : T.text; this.def(p, 'param', p.ty) }
-        for (const p of d.params) { p.ty = p.type ? this.ty(p.type) : T.json; if (p.init) this.fit(p.init, p.ty, 'default'); this.def(p, 'param', p.ty) }
+        for (const p of d.params) { p.ty = p.type ? this.ty(p.type) : T.json; if (p.init) this.deft(p, p.ty); this.def(p, 'param', p.ty) }
         if (d.needs) this.cond(d.needs)
         this.withFacts(d.needs ? this.facts(d.needs).yes : [], () => this.stmts(d.body, 'act'))
         eachRow(d.ctx.ret || T.unit, t => { t.o.all = true }); break
@@ -475,9 +477,11 @@ export class Checker {
     throw Error('stmt ' + b.k)
   }
   // قيمة تطلع كاملة (json أو print): الصفوف اللي فيها تنشال منها الأسرار واللي ما يحق للشخص يقراه، فلازم نعرف مين يسأل
-  whole(n) { let who = false, open = false; const w = t => { t = r(t); if (t.k === 'row') { t.o.all = true; who = true } else if (t.k === 'var' || t.k === 'json') open = true; else if (t.of) w(t.of); else if (t.k === 'rec') Object.values(t.f).forEach(w); else t.args?.forEach(w); if (t.k === 'shape' || t.k === 'kind') open = true }; w(n.ty || T.err); if (who || open) { n.whole = true; this.eff(who ? 'who' : 'open', n) } }
+  whole(n) { let who = false, open = false; const w = t => { t = r(t); if (t.k === 'row') { t.o.all = true; who = true } else if (['var', 'json', 'tp'].includes(t.k)) open = true; else if (t.k === 'fn') { w(t.ret); if (t.params.some(p => funs(p))) open = true } else if (t.of) w(t.of); else if (t.k === 'rec') Object.values(t.f).forEach(w); else t.args?.forEach(w); if (t.k === 'shape' || t.k === 'kind') open = true }; w(n.ty || T.err); if (who || open) { n.whole = true; this.eff(who ? 'who' : 'open', n) } }
   handler(body, at) { const o = this.ctx.inAct; this.ctx.inAct = true; const rx = this.rx; at.live = true; this.withFacts([], () => this.stmts(body, 'act'), 'later'); this.rx = rx; this.ctx.inAct = o }
-  link(d, n) { const m = this.ctx.calls, o = m?.get(d); if (m && (!o || o.bg)) m.set(d, { n, diag: this.diag, bg: !!this.bg }); const p = this.ctx.giving; if (p) (p.gives ||= []).push({ c: d, n, diag: this.diag }); else if (this.ctx.side === 'client' && !this.ctx.inAct && !this.ctx.fn) (this.ctx.shown ||= new Map()).has(d) || this.ctx.shown.set(d, { n, diag: this.diag }) }
+  link(d, n) { const m = this.ctx.calls, o = m?.get(d), bg = !!this.bg, stored = !!this.ctx.stored; if (m && (!o || (o.bg && !bg) || (o.stored && !stored))) m.set(d, { n, diag: this.diag, bg: bg && (!o || o.bg), stored: stored && (!o || o.stored) }); const p = this.ctx.giving; if (p) (p.gives ||= []).push({ c: d, n, diag: this.diag, stored }); else if (this.ctx.side === 'client' && !this.ctx.inAct && !this.ctx.fn) { const h = this.ctx.shown ||= new Map(), w = h.get(d); if (!w || (w.stored && !stored)) h.set(d, { n, diag: this.diag, stored }) } }
+  // شي ما يشتغل إلا في المتصفح، والصفحة أول رسمة لها في الخادم
+  screen(n, name) { if (n === this.boxed || this.ctx.stored) return; this.eff('screen', n); if (this.ctx.side !== 'client' || this.ctx.inAct || this.ctx.fn) return; const p = this.ctx.giving; if (p) (p.gives ||= []).push({ c: { k: 'Fn', screen: true, name }, n, diag: this.diag }); else this.err(n, 'S033', { name }) }
   // slow = اللي حوله ينتظره. اللي داخل background ما ينتظره أحد
   eff(e, n) { const c = this.ctx; if (SLOW.has(e) && !this.bg && c.fx && !c.fx.has('slow')) c.fx.set('slow', { n, diag: this.diag }); if ((e === 'ui' || e === 'here') && c.side === 'server' && !c.test) this.err(n, 'S002', {}); if (c.fx && !c.fx.has(e)) c.fx.set(e, { n, diag: this.diag }) }
   op(n, st, verb, fields = []) {
@@ -551,7 +555,7 @@ export class Checker {
       if ((b.tag === 'choice' || (b.tag === 'pick' && b0.k !== 'file')) && !b.props.some(p => p.name === 'from') && b0.k !== 'kind') this.err(b, 'T017', {})
       if (A[1]) this.leak(A[1], this.x(A[1]), 'page'); else if (b.tag !== 'dialog' && !b.props.some(p => p.name === 'spoken')) this.err({ s: b.ts, e: b.te }, 'A001', { tag: b.tag })
       if (b.tag === 'dialog' && !A[1] && !b.props.some(p => p.name === 'spoken')) this.err({ s: b.ts, e: b.te }, 'A001', { tag: b.tag })
-    } else if (b.tag === 'native') { if (A[0].k !== 'Call') this.err(A[0], 'T018', {}); else { this.nativeOk = true; this.x(A[0]); this.nativeOk = false } b.live = true } else A.forEach((a, i) => {
+    } else if (b.tag === 'native') { if (A[0].k !== 'Call') this.err(A[0], 'T018', {}); else { this.nativeOk = true; this.boxed = A[0]; this.x(A[0]); this.nativeOk = false } b.live = true } else A.forEach((a, i) => {
       if (a.k === 'Id' && !this.look(a.name) && this.isLook(a.name)) { }
       if (a.k === 'Id') { const s = this.look(a.name); if (s?.kind === 'look') { b.props.unshift({ k: 'Prop', s: a.s, e: a.e, name: a.name, look: true, args: [] }); A.splice(i, 1); return } }
       const t = this.leak(a, this.x(a), 'page'); if (r(t).k === 'unit') this.err(a, 'T007', {})
@@ -599,6 +603,8 @@ export class Checker {
       if (viewArgs && params[k].var) { const t = this.lval(a); if (a.lv) this.mark(a); if (!assign(types[k], t)) this.err(a, 'T006', { want: show(types[k]), got: show(t) }) } else { const c = this.ctx, o = c.giving; if ((viewArgs || this.nativeOk) && !c.inAct && (a.k === 'Id' || a.k === 'Lam')) c.giving = a.given = viewArgs ? params[k] : {}; this.fit(a, types[k], 'argument', params[k].name); this.goesTo(a, params[k]); c.giving = o }
     }
     params.forEach((p, k) => { if (!out[k] && !p.init && r(types[k]).k !== 'opt') this.err({ s: call.ns ?? call.s, e: call.ne ?? call.e }, 'T020', { name, param: p.name, type: show(types[k]) }) })
+    // القيمة الناقصة يحسبها اللي ينادي: فاللي تناديه وتلمسه ينحسب عليه هو
+    params.forEach((p, k) => { if (out[k] || !p.calls) return; for (const [f] of p.calls) this.link(f, call); if (this.ctx.side === 'client' && (p.fx.has('srv') || p.fx.has('net'))) this.err(call, 'S008', { name: `${name}: ${p.name}` }); else if (this.ctx.fx) for (const [e, at] of p.fx) if (!this.ctx.fx.has(e)) this.ctx.fx.set(e, at) })
     call.argv = out
   }
   prop(p, tag, el) {
@@ -712,7 +718,7 @@ export class Checker {
     let v; if (n.k === 'Num' && isNum(w)) v = n.v; else if (n.k === 'Str' && w.k === 'text' && n.parts.every(p => p.text !== undefined)) v = [...n.parts.map(p => p.text).join('')].length; else return
     if ((w.lo !== undefined && v < w.lo) || (w.hi !== undefined && v > w.hi)) this.ctx.failing || this.err(n, 'T023', { v, lo: w.lo ?? '', hi: w.hi ?? '', unit: w.k === 'text' ? 'characters' : '' })
   }
-  x(n, want) { const o = this.rx; this.rx = false; const t = this.x_(n, want) || T.err; n.ty = t; n.rx = this.rx; this.rx = o || this.rx; return t }
+  x(n, want) { const o = this.rx; this.rx = false; let t = this.x_(n, want) || T.err; const q = want && quiet(want, t); n.hush = q && q.d; if (q) t = q.t; n.ty = t; n.rx = this.rx; this.rx = o || this.rx; return t }
   secretOf(...ts) { return ts.some(t => r(t).k === 'secret') }
   un(t) { t = r(t); return t.k === 'secret' ? r(t.of) : t }
   x_(n, want) {
@@ -730,16 +736,16 @@ export class Checker {
       case 'List': { let w = want && r(want).k === 'list' ? r(want).of : null; if (w && r(w).k === 'var') w = null; let t = w || null; for (const i of n.items) { if (i.spread) { const s = r(this.x(i.spread)); if (s.k !== 'list' && s.k !== 'err') { this.err(i.spread, 'T006', { want: 'list', got: show(s) }); continue } if (s.k === 'list') { const j = t ? join(t, s.of) : s.of; if (!j) this.err(i.spread, 'T024', { a: show(t), b: show(s.of) }); t = j || t } continue } if (w) this.fit(i, w, 'item'); else { const q = this.x(i); if (!t) t = q; else { const j = join(t, q); if (!j) this.err(i, 'T024', { a: show(t), b: show(q) }); else t = j } } } return list(t ? this.settle(t) : tvar()) }
       case 'Rec': {
         const w = want ? r(r(want).k === 'opt' ? r(want).of : want) : null, wf = w && ['rec', 'shape'].includes(w.k) ? fieldsOf(w) : w?.k === 'map' ? new Proxy({}, { has: () => true, get: () => w.of }) : {}
-        const f = {}; for (const i of n.items) { if ((w?.k !== 'map' || i.name === '__proto__') && !this.field(i)) { this.x(i.x); continue } if (i.spread) { const s = r(this.x(i.spread)); if (s.k === 'row') { Object.assign(f, this.rowFields(i, s)) } else { if (s.k === 'opt') this.err(i.spread, 'T022', { want: 'a record', got: show(s), src: this.src(i.spread) }); Object.assign(f, fieldsOf(s)) } continue } f[i.name] = i.name in wf ? (this.fit(i.x, wf[i.name], 'field'), r(wf[i.name]).k === 'var' || r(wf[i.name]).k === 'tp' ? i.x.ty : wf[i.name]) : this.settle(this.x(i.x)) }
+        let loose = null; const f = {}; for (const i of n.items) { if ((w?.k !== 'map' || i.name === '__proto__') && !this.field(i)) { this.x(i.x); continue } if (i.spread) { const s = r(this.x(i.spread)); if (s.k === 'row') { Object.assign(f, this.rowFields(i, s)) } else { if (s.k === 'opt') this.err(i.spread, 'T022', { want: 'a record', got: show(s), src: this.src(i.spread) }); if (!['rec', 'shape', 'opt', 'err'].includes(s.k)) loose = s; else loose ||= s.loose; Object.assign(f, fieldsOf(s)) } continue } f[i.name] = i.name in wf ? (this.fit(i.x, wf[i.name], 'field'), r(wf[i.name]).k === 'var' || r(wf[i.name]).k === 'tp' ? i.x.ty : wf[i.name]) : this.settle(this.x(i.x)) }
         // قيمة من shape معروف: الحقول الناقصة تاخذ قيمتها الافتراضية، والاسم الغلط خطأ
         if (w?.k === 'shape') {
           n.fill = []; for (const i of n.items) if (i.name && !(i.name in wf)) this.err(i, 'N004', { name: i.name, on: show(w), near: near(i.name, Object.keys(wf)) })
           for (const q of w.d.fields) if (!(q.name in f)) { if (!q.init && r(wf[q.name]).k !== 'opt') this.err(n, 'T020', { name: w.d.name, param: q.name, type: show(wf[q.name]) }); n.fill.push(q) }
-          for (const i of n.items) if (i.spread) i.pick = (i.pick || Object.keys(fieldsOf(r(i.spread.ty)))).filter(k => k in wf)
+          for (const i of n.items) if (i.spread) this.known(i, r(i.spread.ty)); for (const i of n.items) if (i.spread) i.pick = (i.pick || Object.keys(fieldsOf(r(i.spread.ty)))).filter(k => k in wf)
           for (const k in f) if (!(k in wf)) delete f[k]; else if (!n.items.some(i => i.name === k) && !assign(wf[k], f[k])) this.err(n, 'T006', { want: show(wf[k]), got: show(f[k]) })
           return w
         }
-        return rec(f)
+        const t = rec(f); if (loose) t.loose = loose; return t // فيه حقول ما نعرفها، فما ينتشر في مخزن ولا shape
       }
       case 'Id': return this.id(n, want)
       case 'Cut': this.x(n.x); return n.ty
@@ -776,7 +782,7 @@ export class Checker {
       switch (s.kind) {
         case 'store': this.reads(n, s.d); return list(row(s.d))
         case 'fn': { this.fn(s.d); this.link(s.d, n); this.spoil(this.reach(this.own(s.d))); if (!s.d.done && !s.d.ret) { this.err(n, 'T036', { name: n.name }); return T.err } return this.inst(s.d).t }
-        case 'extern': { this.extSig(s.d); if (s.d.side === 'server') this.eff('srv', n); if (s.d.side === 'client') this.eff('ui', n); return fnT(s.d.pt, s.d.rt) }
+        case 'extern': { this.extSig(s.d); if (s.d.side === 'server') this.eff('srv', n); if (s.d.side === 'client') this.eff('ui', n); else { this.eff('js', n); this.whole({ ty: { k: 'rec', f: { ...s.d.pt } } }); if (![...s.d.pt, s.d.rt].every(flat)) this.eff('open', n) } return fnT(s.d.pt, s.d.rt) }
         case 'case': { const m = this.which(s, want) || n.pick || s; if (s.more) n.pick = m; if (m !== s) this.ref(m, n); if (m.c.fields.length) { this.err(n, 'T014', { name: m.c.name, want: m.c.fields.length, got: 0 }); return T.err } return { k: 'kind', d: m.d, args: m.d.tps.map(() => tvar()) } }
         case 'kind': case 'shape': case 'view': case 'look': case 'motion': case 'film': this.err(n, 'N013', { name: n.name, kind: s.kind }); return T.err
         case 'secret': this.eff('srv', n); if (this.ctx.side === 'client') this.err(n, 'S005', { name: n.name }); return secret(T.text)
@@ -800,7 +806,7 @@ export class Checker {
   }
   visible() { const o = [...(this.user ? ['me'] : []), 'now', 'today', 'lang', 'dark', ...Object.keys(FNS)]; for (let s = this.scope; s; s = s.up) { o.push(...s.v.keys()); if (s.fields) o.push(...Object.keys(s.fields.st.fmap)) } return o }
   reads(n, st) { this.eff('db', n); this.rx = true; if (!this.ctx.trusted && !this.ctx.rule && !this.rulesFor(st, 'read').some(x => x.all !== false)) this.err(n, 'S003', { verb: 'read', store: st.name, rule: this.aRule(st) }) }
-  extSig(d) { if (d.pt) return; const sv = this.save(); this.enter(d.from.mod); d.pt = d.params.map(p => p.type ? this.ty(p.type) : T.json); d.rt = d.ret ? this.ty(d.ret) : T.unit; this.restore(sv) }
+  extSig(d) { if (d.pt) return; const sv = this.save(); this.enter(d.from.mod); this.ctx = { side: 'any', fx: new Map(), calls: new Map(), fn: d }; d.pt = d.params.map(p => { const t = p.type ? this.ty(p.type) : T.json; if (p.init) this.deft(p, t, d.side !== 'client'); return t }); d.rt = d.ret ? this.ty(d.ret) : T.unit; this.restore(sv) }
   inst(d) { // نسخة جديدة من توقيع الدالة العامة
     if (!d.done) return { p: d.pt || d.params.map(() => T.err), t: fnT(d.pt || [], d.ctx?.ret || T.err) }
     if (!d.gen) { d.gen = []; const w = t => { t = r(t); if (t.k === 'var') { if (!d.gen.includes(t)) d.gen.push(t) } else if (t.of) w(t.of); else if (t.k === 'rec') Object.values(t.f).forEach(w); else if (t.k === 'fn') { t.params.forEach(w); w(t.ret) } else t.args?.forEach(w) }; d.pt.forEach(w); w(d.rt) }
@@ -855,13 +861,13 @@ export class Checker {
   }
   zeroArg(n, g, q) { if (['sum', 'min', 'max', 'avg'].includes(n.name) && g.vars.b) { const ok = isNum(q.of) || ['var', 'err'].includes(r(q.of).k) || (n.name !== 'sum' && n.name !== 'avg' && ['text', 'time'].includes(r(q.of).k)); if (!ok) { this.err({ s: n.ns, e: n.ne }, 'T029', { name: n.name, type: show(q.of) }); return T.err } assign(g.vars.b, q.of) } return this.carry(n.name, g, g.ret) }
   lam(n, want) {
-    const w = want && r(want).k === 'fn' ? r(want) : null, c = this.ctx, il = c.inLam, nr = this.narrow; if (!n.given) c.inLam = true; if (!n.given && !n.now) this.narrow = this.lasting(); else this.spoil(this.here(n.x)) // تنعاد لكل عنصر
+    const w = want && r(want).k === 'fn' ? r(want) : null, c = this.ctx, il = c.inLam, st = c.stored, nr = this.narrow; if (!n.given) c.inLam = true; if (!n.given && !n.now) c.stored = true; if (!n.given && !n.now) this.narrow = this.lasting(); else this.spoil(this.here(n.x)) // تنعاد لكل عنصر
     try { return this.push(() => {
       for (const p of n.params) if (p.init) this.err(p.init, 'T039', { name: p.name })
       const ps = n.params.map((p, i) => { const t = p.type ? this.ty(p.type) : w?.params[i] || tvar(); this.def(p, n.params.length === 1 && p.name === 'it' ? 'it' : 'param', t); return t })
       if (w && n.params.length > w.params.length) this.err(n, 'T014', { name: 'this function', want: w.params.length, got: n.params.length })
       const t = this.x(n.x, w && r(w.ret).k !== 'var' ? w.ret : undefined); if (w && this.cut(n.x, r(w.ret), r(t))) return fnT(ps, w.ret); if (w && r(w.ret).k === 'flag' && r(t).k === 'opt') { n.truthy = true; return fnT(ps, T.flag) } return fnT(ps, t)
-    }) } finally { c.inLam = il; this.narrow = nr }
+    }) } finally { c.inLam = il; c.stored = st; this.narrow = nr }
   }
   arith(op, a, b, n, na, nb) { const t = this.arith_(op, this.un(a), this.un(b), n, na, nb); return this.secretOf(a, b) && t.k !== 'err' && !holds(t) ? veil(t) : t }
   arith_(op, a, b, n, na, nb) {
@@ -909,11 +915,13 @@ export class Checker {
     return list(keep)
   }
   recFields(q, f) { const fs = fieldsOf(q); return this.fieldScope({ k: 'row', st: { name: 'item', fmap: Object.fromEntries(Object.entries(fs).map(([k, t]) => [k, { name: k, ty: t }])), rules: [], fields: [], rec: true }, o: new Origin() }, f) }
+  // «...» في مكان له حقول معروفة: json ما نعرف وش فيه، فكان يضيع كله بدون كلمة
+  known(i, s) { if (s.loose || !['row', 'rec', 'shape', 'opt', 'err'].includes(s.k)) this.err(i.spread, 'T041', { got: show(s.loose || s) }) }
   add(n) {
     const s = this.look(n.store); if (!s || s.kind !== 'store') { this.err({ s: n.ss, e: n.se }, 'N018', { name: n.store, near: near(n.store, this.stores.map(x => x.name)) }); this.x(n.rec); return T.err } if (s.d.built) { this.err(n, 'S026', {}); return T.err }
     this.ref(s, n); const st = s.d; n.st = st; const have = new Set()
     for (const i of n.rec.items) {
-      if (i.spread) { const s = r(this.x(i.spread)), f = s.k === 'row' ? this.rowFields(i, s) : fieldsOf(s); for (const k in f) if (st.fmap[k]) { have.add(k); if (!assign(st.fmap[k].ty, f[k])) this.err(i.spread, 'T006', { want: `${k} ${show(st.fmap[k].ty)}`, got: show(f[k]) }) } i.pick = Object.keys(f).filter(k => st.fmap[k]); n.spreadF = [...(n.spreadF || []), ...i.pick]; continue }
+      if (i.spread) { const s = r(this.x(i.spread)), f = s.k === 'row' ? this.rowFields(i, s) : fieldsOf(s); if (s.k === 'opt') this.err(i.spread, 'T022', { want: 'a record', got: show(s), src: this.src(i.spread) }); this.known(i, s); for (const k in f) if (st.fmap[k]) { have.add(k); if (!assign(st.fmap[k].ty, f[k])) this.err(i.spread, 'T006', { want: `${k} ${show(st.fmap[k].ty)}`, got: show(f[k]) }) } i.pick = Object.keys(f).filter(k => st.fmap[k]); n.spreadF = [...(n.spreadF || []), ...i.pick]; continue }
       const f = st.fmap[i.name]; if (!f) { this.err(i, 'N004', { name: i.name, on: st.name, near: near(i.name, Object.keys(st.fmap)) }); this.x(i.x); continue } have.add(i.name); this.fit(i.x, f.ty, 'field')
     }
     // seed وevery ما وراهم شخص، فالقيمة الافتراضية me ما تنفع فيهم
@@ -935,12 +943,12 @@ export class Checker {
         f.sym = s; this.ref(s, f); this.fn(s.d); this.link(s.d, n); const g = this.inst(s.d); this.args({ ...f, s: f.s, e: f.e }, s.d.params, g.p, A, f.name); const o = { ...f }; this.argvOf(n, s.d, A); n.fnc = s.d; this.spoil(this.reach(this.own(s.d)))
         if (!s.d.done && !s.d.ret) { this.err(f, 'T036', { name: f.name }); return T.err } if (s.d.hasFx === undefined) n.maybeRemote = true; this.rx = this.rx || this.ctx.side === 'client'; return g.t.ret
       }
-      if (s?.kind === 'extern') { f.sym = s; this.ref(s, f); this.extSig(s.d); this.eff('ext', n); if (s.d.side === 'server') { this.eff('srv', n); if (this.ctx.side === 'client') this.err(n, 'S008', { name: f.name }) } if (s.d.side === 'client') this.eff('ui', n); this.args(f, s.d.params, s.d.pt, A, f.name); if (this.ctx.side !== 'client') A.forEach(a => this.whole(a)); n.argv = this.reorder(s.d.params, A); n.ext = s.d; return s.d.rt }
+      if (s?.kind === 'extern') { f.sym = s; this.ref(s, f); this.extSig(s.d); this.eff('ext', n); if (s.d.side === 'server') { this.eff('srv', n); if (this.ctx.side === 'client') this.err(n, 'S008', { name: f.name }) } if (s.d.side === 'client') { this.eff('ui', n); this.screen(n, f.name) } this.args(f, s.d.params, s.d.pt, A, f.name); if (this.ctx.side !== 'client') A.forEach(a => this.whole(a)); if (this.ctx.side !== 'client' && !flat(s.d.rt)) this.eff('open', n); n.argv = this.reorder(s.d.params, A); n.ext = s.d; return s.d.rt }
       if (!s && f.name === 'signup') return this.signup(n)
       if (!s && f.name === 'include') return this.include(n, A)
       if (!s && Object.hasOwn(FNS, f.name)) {
         const g = sig(FNS[f.name].sig), fx = FNS[f.name].fx; n.std = f.name; if (f.name === 'tween') { if (this.tweens !== n) this.err(n, 'P055', {}); this.rx = true } if (fx === 'auth') { if (!this.user) this.err(f, 'S007', {}); this.eff('auth', n) } else if (fx === 'srv') { this.eff('srv', n); if (this.ctx.side === 'client') this.err(n, 'S008', { name: f.name }) } else if (fx) this.eff(fx, n); if (f.name === 'uid' || f.name === 'random') this.eff('luck', n)
-        if (f.name === 'here') { this.rx = true; if (this.ctx.side !== 'client') this.eff('ui', n) } this.sigArgs(n, g, A, f.name); if (f.name === 'said' || f.name === 'moment') this.heardAt(n, A); else if (f.name === 'ending') { const t = A[0] && constant(A[0]), l = this.ctx.scene?.ms; if (l === undefined || !this.ctx.film) this.err(n, 'F027', {}); else if (t === undefined || !(t >= 0 && t <= l)) this.err(A[0] || n, 'F019', { name: 'ending', want: `a time that fits in the scene, from 0s to ${+(l / 1000).toFixed(2)}s` }); else n.heard = Math.round(l - t) } if (fx === 'auth' && this.user) { this.signed(f.name); if (f.name === 'login' && A[1]) { this.goesTo(A[0], this.un(this.user.fmap[this.user.login?.field]?.ty || T.text).fmt); this.goesTo(A[1], 'password') } } if (f.name === 'json' && A[0]) { this.leak(A[0], A[0].ty, 'json'); this.whole(A[0]) } return this.carry(f.name, g, g.ret)
+        if (fx === 'ui' && f.name !== 'here') this.screen(n, f.name); if (f.name === 'here') { this.rx = true; if (this.ctx.side !== 'client') this.eff('ui', n) } this.sigArgs(n, g, A, f.name); if (f.name === 'said' || f.name === 'moment') this.heardAt(n, A); else if (f.name === 'ending') { const t = A[0] && constant(A[0]), l = this.ctx.scene?.ms; if (l === undefined || !this.ctx.film) this.err(n, 'F027', {}); else if (t === undefined || !(t >= 0 && t <= l)) this.err(A[0] || n, 'F019', { name: 'ending', want: `a time that fits in the scene, from 0s to ${+(l / 1000).toFixed(2)}s` }); else n.heard = Math.round(l - t) } if (fx === 'auth' && this.user) { this.signed(f.name); if (f.name === 'login' && A[1]) { this.goesTo(A[0], this.un(this.user.fmap[this.user.login?.field]?.ty || T.text).fmt); this.goesTo(A[1], 'password') } } if (f.name === 'json' && A[0]) { this.leak(A[0], A[0].ty, 'json'); this.whole(A[0]) } return this.carry(f.name, g, g.ret)
       }
     }
     if (f.k === 'Mem') {
@@ -951,7 +959,7 @@ export class Checker {
       // دوال التعديل: cart.add(x)
       const mut = MUTS.list[f.name] !== undefined || MUTS.map[f.name] !== undefined
       if (mut) { const ot = r(this.x(f.o)); if (ot.k === 'list' || ot.k === 'map') { const M = MUTS[ot.k]; if (M[f.name] !== undefined) { const t = this.lval(f.o); this.mark(f.o); n.mut = f.name; n.mk = ot.k; const g = sig(M[f.name]); if (g.vars.a) assign(g.vars.a, r(t).k === ot.k ? r(t).of : ot.of); this.sigArgs(n, g, A, f.name); return T.unit } } }
-      if (f.name === 'as' && A.length === 1 && A[0].k === 'Id') { const t = r(this.x(f.o)), s = this.look(A[0].name); if (t.k === 'json' || (t.k === 'opt' && r(t.of).k === 'json')) { if (s?.kind === 'shape') { this.eff('open', n); n.cast = { k: 'shape', d: s.d, args: [] }; if (this.strict) this.casts.push({ n, t: n.cast, name: s.d.name, diag: this.diag }); s.uses.push(A[0]); return opt(n.cast) } this.err(A[0], 'T002', { name: A[0].name }); return T.err } }
+      if (f.name === 'as' && A.length === 1 && A[0].k === 'Id') { const t = r(this.x(f.o)), s = this.look(A[0].name); if (t.k === 'json' || (t.k === 'opt' && r(t.of).k === 'json')) { if (s?.kind === 'shape') { this.eff('open', n); n.cast = { k: 'shape', d: s.d, args: s.d.tps.map(() => tvar()) }; if (this.strict) this.casts.push({ n, t: n.cast, name: s.d.name, diag: this.diag }); s.uses.push(A[0]); return opt(n.cast) } this.err(A[0], 'T002', { name: A[0].name }); return T.err } }
       if (f.o.k === 'Visit' || (f.o.k === 'Id' && this.look(f.o.name)?.type && r(this.look(f.o.name).type).k === 'page')) { this.x(f.o); return this.pageCall(n, f.name, A) }
       f.called = true; const t = this.x(f)
       const q = r(t.k === 'opt' ? t.of : t)
@@ -981,7 +989,7 @@ export class Checker {
   signed(w) { this.spoil({ f: new Set(), v: new Set(), me: w === 'logout' ? 2 : 1 }); if (w !== 'logout') this.narrow.set('me', row(this.user, this.meO)) }
   signup_(n) {
     this.eff('auth', n); if (!this.user) { this.err(n, 'S007', {}); return T.err } n.std = 'signup'; const a = n.args[0]
-    if (!a || a.k !== 'Rec' || n.args.length !== 1) { this.err(n, 'P019', { store: 'signup' }); return T.err }
+    if (!a || a.k !== 'Rec' || n.args.length !== 1) { this.err(n, 'P019', { store: 'signup' }); return T.err } const all = a.items.find(i => i.spread); if (all) { this.x(all.spread); this.err(all.spread, 'S034', {}); return T.err }
     const q = { k: 'Add', s: n.s, e: n.e, store: this.user.name, ss: n.f.s, se: n.f.e, rec: a }; const sc = this.scope; const tr = this.ctx.trusted; this.ctx.trusted = true; const o = this.look(this.user.name); if (!o) this.scope = this.user.mod.scope; this.addAuth(q, sc); this.scope = sc; this.ctx.trusted = tr; n.st = this.user; n.signF = a.items.map(i => i.name)
     // حقول عليها قاعدة change خاصة ما تنرسل من نموذج التسجيل
     const self = q => q.k === 'Bin' && q.op === 'or' ? self(q.a) || self(q.b) : q.k === 'Bin' && q.op === 'and' ? self(q.a) && self(q.b) : q.k === 'Bin' && q.op === '==' && [q.a, q.b].some(z => z.k === 'Id' && z.name === 'it') && [q.a, q.b].some(z => z.k === 'Id' && z.name === 'me'), may = x => x.all === true || (x.cond && self(x.cond))
@@ -1004,7 +1012,7 @@ export class Checker {
     this.filmViews()
     const all = [...this.fns, ...this.views, ...this.tops]
     const calls = d => d.ctx?.calls ? [...d.ctx.calls] : []
-    const has = (d, e, seen = new Set()) => { if (seen.has(d)) return null; seen.add(d); const own = (d.ctx?.fx || d.fx)?.get(e); if (own) return { ...own, via: [] }; for (const [c, at] of calls(d)) { if (e === 'slow' && at.bg) continue; const q = has(c, e, seen); if (q) return { n: at.n || at, diag: at.diag || d.mod.diag, via: [c.name, ...q.via] } } return null }
+    const has = (d, e, seen = new Set()) => { if (seen.has(d)) return null; seen.add(d); const own = (d.ctx?.fx || d.fx)?.get(e); if (own) return { ...own, via: [] }; for (const [c, at] of calls(d)) { if ((e === 'slow' && at.bg) || (e === 'screen' && at.stored)) continue; const q = has(c, e, seen); if (q) return { n: at.n || at, diag: at.diag || d.mod.diag, via: [c.name, ...q.via] } } return null }
     const page = d => has(d, 'ui') || has(d, 'state') || has(d, 'here')
     for (const d of this.fns) {
       const srv = d.trusted || d.server || d.needs ? { n: d, via: [] } : has(d, 'db') || has(d, 'srv') || has(d, 'net'), ui = page(d)
@@ -1014,7 +1022,7 @@ export class Checker {
       d.waitOn = !!(has(d, 'wait') || has(d, 'net') || has(d, 'ext'))
     }
     const wraps = (d, seen = new Set()) => { if (seen.has(d)) return false; seen.add(d); return d.place === 'server' || calls(d).some(([c]) => c.k === 'Fn' && wraps(c, seen)) }
-    for (const d of this.fns) { d.asyncS = d.place !== 'client' && !!has(d, 'slow'); d.writes = !!has(d, 'write') || d.auth; d.asyncC = d.place === 'server' || d.waitOn || d.auth || wraps(d) }
+    for (const d of this.fns) { d.asyncS = d.place !== 'client' && !!has(d, 'slow'); d.writes = !!has(d, 'write') || d.auth; d.screen = !!has(d, 'screen'); d.asyncC = d.place === 'server' || d.waitOn || d.auth || wraps(d) }
     // قيمة أعلى الملف تنحسب مرة وحدة لكل الناس، وقبل ما يطلب أحد شي. وقيمة حقل الـ shape تنكتب في الخادم والمتصفح
     const OUT = ['db', 'srv', 'who', 'me', 'auth', 'net', 'wait', 'ext', 'ui'], server = (d, seen = new Set()) => { for (const [c, at] of calls(d)) if (c.k === 'Fn' && !seen.has(c)) { seen.add(c); if (c.place === 'server' || server(c, seen)) return { n: at.n || at, diag: at.diag || d.mod.diag } } }, first = (d, es) => { for (const e of es) { const q = has(d, e); if (q) return q } return server(d) } // server fn ما تلمس بيانات تبقى دالة خادم
     for (const d of this.tests) { const q = page(d); if (q) q.diag.err([q.n.s, q.n.e], 'S002', {}) } for (const d of [...this.apis, ...this.jobs, ...(this.seed ? [this.seed] : [])]) { const q = page(d); if (q?.via.length) q.diag.err([q.n.s, q.n.e], 'S002', {}) } // الاختبار يشتغل في الخادم. اللي في المتصفح ينجرب بـ visit
@@ -1029,16 +1037,18 @@ export class Checker {
     // المهام والـ API والبيانات الأولية: تنتظر شي؟ اللي ما تنتظر تشتغل كلها كخطوة وحدة في القاعدة
     for (const d of [...this.apis, ...this.jobs, ...(this.seed ? [this.seed] : [])]) d.waits = !!has(d, 'slow')
     for (const d of this.apis) if (d.method === 'GET') { const q = has(d, 'write') || has(d, 'auth'); if (q) q.diag.err([q.n.s, q.n.e], 'S023', {}) } // رابط في موقع ثاني يكفي يفتحها باسم الزائر
+    // معامل يسأل عنه needs ينحسب قبل ما نعرف مين يسأل، فقيمته الافتراضية ما تلمس شي برا الدالة
+    for (const d of [...this.fns, ...this.apis]) if (d.needs) for (const p of asked(d.needs, d.params.filter(q => q.init))) if (['db', 'srv', 'net', 'ext', 'js', 'auth', 'wait', 'write', 'who'].some(e => has({ ctx: p, mod: d.mod }, e))) d.mod.diag.err([p.init.s, p.init.e], 'S035', { name: p.name })
     // دالة تنادى من الواجهة وتعمل على الخادم = أمر
     const wire = (d, diag) => { for (const [c, at] of calls(d)) if (c.k === 'Fn' && c.place === 'server' && !c.wire) { c.wire = true; const a = at.n || at; if (c.trusted && !c.needs) (at.diag || c.mod.diag).err([c.ns, c.ne], 'S012', { name: c.name }); if (!seal(c.rt)) (at.diag || c.mod.diag).err([a.s, a.e], 'S001', { what: 'page' }) } else if (c.k === 'Fn' && c.place !== 'server' && !c.seenC) { c.seenC = true; wire(c) } }
-    for (const d of [...this.views, ...this.pages, ...(this.layout ? [this.layout] : [])]) { wire(d); for (const [c, at] of d.ctx?.shown || []) if (c.k === 'Fn' && c.writes) at.diag.err([at.n.s, at.n.e], 'S016', { name: c.name }) }
+    for (const d of [...this.views, ...this.pages, ...(this.layout ? [this.layout] : [])]) { wire(d); for (const [c, at] of d.ctx?.shown || []) if (c.k === 'Fn' && (c.writes || (c.screen && !at.stored))) at.diag.err([at.n.s, at.n.e], c.writes ? 'S016' : 'S033', { name: c.name }) }
     // دالة تنعطى لعرض: ما تشتغل إلا لو العرض ناداها وقت الرسم، أو عطاها عرض ثاني يناديها
     const ps = this.views.flatMap(v => v.params); for (let go = true; go;) { go = false; for (const p of ps) if (p.sym?.drawn) for (const s of p.from || []) if (!s.drawn) s.drawn = go = true; for (const p of ps) if (p.sym?.sync) for (const s of p.from || []) if (!s.sync) s.sync = go = true }
-    for (const p of ps) if (p.sym?.drawn) for (const g of p.gives || []) if (g.c.k === 'Fn' && g.c.writes) g.diag.err([g.n.s, g.n.e], 'S016', { name: g.c.name })
+    for (const p of ps) if (p.sym?.drawn) for (const g of p.gives || []) if (g.c.k === 'Fn' && (g.c.writes || (g.c.screen && !g.stored))) g.diag.err([g.n.s, g.n.e], g.c.writes ? 'S016' : 'S033', { name: g.c.name })
   }
   // السجل ما يقراه زائر
   shut() {
-    if (this.strict) { const m = this.app.mod; this.enter(m); for (const i of this.strict.items) { const s = i.from !== undefined ? fnFrom(this, i)?.sym : this.look(i.store || i.fn), n = i.store ? { s: i.ss, e: i.se } : i; if (s && s.kind === (i.store ? 'store' : 'fn')) this.ref(s, n) } strict(this); for (const q of this.casts) if (files(q.t)) q.diag.err([q.n.s, q.n.e], 'S032', { name: q.name }) }
+    if (this.strict) { const m = this.app.mod; this.enter(m); for (const i of this.strict.items) { const s = i.from !== undefined ? fnFrom(this, i)?.sym : this.look(i.store || i.fn), n = i.store ? { s: i.ss, e: i.se } : i; if (s && s.kind === (i.store ? 'store' : 'fn')) this.ref(s, n) } strict(this); for (const q of this.casts) if (files(q.t)) q.diag.err([q.n.s, q.n.e], 'S032', { name: q.name }); else if (vague(q.t)) q.diag.err([q.n.s, q.n.e], 'S036', { name: q.name }) }
     if (this.audit) for (const ru of this.audit.rules) if (ru.all === true || (ru.cond && !signed(ru.cond))) this.audit.mod.diag.err([ru.s, ru.e], 'S026', {})
   }
   linkcheck() {

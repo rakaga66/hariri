@@ -7,7 +7,17 @@ import { Raw } from './audit.js'
 const core = d => d[0] === 'opt' ? d[1] : d, plainKind = d => Object.values(d[1]).every(x => !x)
 const sqlType = d => ({ int: 'INTEGER', money: 'INTEGER', flag: 'INTEGER', num: 'REAL', time: 'REAL', dur: 'REAL' })[core(d)[0]] || 'TEXT'
 const isJson = d => ['list', 'map', 'rec', 'file', 'json'].includes(d[0]) || (d[0] === 'kind' && !plainKind(d)), Q = s => '"' + s + '"', lit = s => "'" + String(s).replace(/'/g, "''") + "'"
+// السجل ينزاد فيه بس، حتى من أمر SQL انكتب بالغلط. اللي يقصد التلاعب يقدر يشيلها، والختم هو اللي يكشفه
+const NO = "BEGIN SELECT RAISE(ABORT,'The audit log can only be added to'); END", GUARDS = { Audit_no_change: `BEFORE UPDATE ON "Audit" ${NO}`, Audit_no_delete: `BEFORE DELETE ON "Audit" ${NO}`, Audit_only_next: `BEFORE INSERT ON "Audit" WHEN NEW.n <> (SELECT coalesce(max(n),0)+1 FROM "Audit") ${NO}` }
+// القيمة لازم تكون من صنف العمود. الجدول ممكن ينعمل من جديد بدون أصناف، والتطبيق يقرا النص "yes" غير ما يقرا 1، فما ينحسبون نفس الشي
+const NUMS = new Set(['num', 'money', 'flag', 'time']), kept = (k, v, raw) => (NUMS.has(k) ? typeof v === 'number' || typeof v === 'bigint' : typeof v === 'string') ? raw(v) : new Raw(`(${v instanceof Uint8Array ? 'bytes' : typeof v === 'string' ? 'text' : 'number'}) ${v}`)
 // القراءة الخام للسجل وللجداول: يستخدمها التطبيق وهو شغال، والفحص من برا الملف. الأسماء هنا ممكن تكون من ملف تلاعب فيه أحد
+const SAYS = { __proto__: null, table: /^CREATE (VIRTUAL )?TABLE /, index: /^CREATE (UNIQUE )?INDEX /, view: /^CREATE VIEW / }
+// الجدول مكتوب بشكل ddl تحت: بدون COLLATE ولا DEFAULT ولا عمود محسوب، و"id" ما يتكرر. الشروط وحدها ما تهم، لأن القيم نفسها تنقارن
+const COL = /,("[^"]+") (?:INTEGER|REAL|TEXT)(?: NOT NULL)?(?: CHECK\((?:\1 IN \((?:'[^']*'|\d+)(?:,(?:'[^']*'|\d+))*\)|(?:length\(\1\)|\1)[<>]=[-+.\de]+(?: AND (?:length\(\1\)|\1)<=[-+.\de]+)?)\))?/y
+// عمود زاده أحد بـ ALTER TABLE، والتطبيق ما يقراه. SQLite تكتبه في الآخر مثل ما كتبه صاحبه، وبعده ممكن أعمدة التطبيق الجديدة
+const MORE = /, *(?:"[^"]+"|[A-Za-z]\w*) +(?:INT|INTEGER|REAL|TEXT|BLOB|ANY)(?: +NOT +NULL)?(?: +DEFAULT +(?:NULL|-?\d+(?:\.\d+)?|'(?:[^']|'')*'))?(?= *[,)])/iy
+const built = (st, sql) => { const head = `CREATE TABLE "${st}"(_n INTEGER PRIMARY KEY AUTOINCREMENT,"id" TEXT NOT NULL UNIQUE`; if (!sql.startsWith(head)) return false; let i = head.length; for (;;) { const q = [COL, MORE].find(q => { q.lastIndex = i; return q.test(sql) && /[,)]/.test(sql[q.lastIndex]) }); if (!q) break; i = q.lastIndex } return sql.slice(i) === ') STRICT' }
 export function reader(d) {
   const cache = new Map(), p = s => { let q = cache.get(s); if (!q) { q = d.prepare(s); q.setReadBigInts(true); cache.set(s, q) } return q }, N = s => '"' + String(s).replace(/"/g, '""') + '"', num = v => typeof v === 'bigint' && v >= -9007199254740991n && v <= 9007199254740991n ? Number(v) : v
   const cols = st => new Set(d.prepare('SELECT name FROM pragma_table_info(?)').all(st).map(r => r.name)), ent = r => r && { id: r.id, n: Number(r.n), at: Number(r.at), who: r.who, person: r.person, ip: r.ip, via: r.via, verb: r.verb, store: r.store, row: r.row, changes: r.changes, seal: r.seal }
@@ -16,7 +26,14 @@ export function reader(d) {
     has: () => { const c = cols('Audit'); return ['id', 'n', 'at', 'who', 'person', 'ip', 'via', 'verb', 'store', 'row', 'changes', 'seal'].every(f => c.has(f)) }, last: () => { const [a, b] = p('SELECT * FROM "Audit" ORDER BY n DESC LIMIT 2').all(); return a ? { ...ent(a), prev: b?.seal || '' } : null },
     seq: () => { try { return Number(d.prepare("SELECT seq FROM sqlite_sequence WHERE name='Audit'").get()?.seq ?? 0) } catch { return 0 } }, // كم سطر انكتب من البداية. القاعدة تعدّهم لحالها
     all: () => each('SELECT * FROM "Audit" ORDER BY n, _n'), marks: () => [...each(`SELECT * FROM "Audit" WHERE verb IN ('begin','end') ORDER BY n`)], of: (st, n) => each('SELECT * FROM "Audit" WHERE store=? AND n>? ORDER BY n DESC', st, n), tail: n => [...each('SELECT * FROM "Audit" ORDER BY n DESC LIMIT ?', n)],
-    rows(st, shape) { const c = cols(st); if (!c.has('id') || shape.some(([f]) => !c.has(f))) return null; const q = d.prepare(`SELECT id${shape.map(([f], i) => `,${N(f)} c${i}`).join('')} FROM ${N(st)}`); q.setReadBigInts(true); return (function* () { for (const r of q.iterate()) yield [r.id, Object.fromEntries(shape.map(([f, k], i) => { const v = num(r['c' + i]); return [f, v === null ? null : k === 'json' ? new Raw(String(v)) : k === 'kind' ? new Raw(kind(String(v))) : v] }))] })() }
+    rows(st, shape) { const c = cols(st); if (!c.has('id') || shape.some(([f]) => !c.has(f))) return null; const q = d.prepare(`SELECT id${shape.map(([f], i) => `,${N(f)} c${i}`).join('')} FROM ${N(st)}`); q.setReadBigInts(true); return (function* () { for (const r of q.iterate()) yield [r.id, Object.fromEntries(shape.map(([f, k], i) => { const v = num(r['c' + i]); return [f, v === null ? null : kept(k, v, v => k === 'json' ? new Raw(v) : k === 'kind' ? new Raw(kind(v)) : v)] }))] })() },
+    // هل القاعدة نفسها مثل ما بناها التطبيق؟ جدول انعمل بشكل ثاني، أو view بداله، أو فهرس يودّي لصف ثاني: كلها تخلي التطبيق يقرا غير اللي نفحصه
+    odd(stores) {
+      const o = [], all = d.prepare('SELECT type, name, tbl_name, sql FROM sqlite_master').all(), low = s => String(s).toLowerCase()
+      for (const q of all) if (q.type === 'trigger' ? !(Object.hasOwn(GUARDS, q.name) && q.sql === `CREATE TRIGGER "${q.name}" ${GUARDS[q.name]}`) : q.sql !== null && !SAYS[q.type]?.test(q.sql)) o.push({ code: 'trigger', name: q.name, on: q.tbl_name })
+      for (const st of ['Audit', ...stores]) { const l = all.filter(q => low(q.name) === low(st)); if (l.length && !(l.length === 1 && l[0].type === 'table' && built(st, l[0].sql))) o.push({ code: 'form', store: st }) }
+      const w = d.prepare('PRAGMA integrity_check(3)').all().map(r => Object.values(r)[0]); if (w[0] !== 'ok') o.push({ code: 'broken', what: w.join('. ') }); return o
+    }
   }
 }
 export function sqlite(file) {
@@ -57,8 +74,7 @@ export function sqlite(file) {
         }
         d.prepare('INSERT INTO _hariri VALUES(?,?) ON CONFLICT(name) DO UPDATE SET ddl=excluded.ddl').run(st, want)
         for (const [f, x] of Object.entries(s.f)) { const ix = `"ix_${st}_${f}"`; if (x.u) d.exec(`CREATE UNIQUE INDEX IF NOT EXISTS ${ix} ON ${Q(st)}(${Q(f)})`); else if (x.ix || core(x.d)[0] === 'row') d.exec(`CREATE INDEX IF NOT EXISTS ${ix} ON ${Q(st)}(${Q(f)})`) }
-        // السجل ينزاد فيه بس، حتى من أمر SQL انكتب بالغلط. اللي يقصد التلاعب يقدر يشيلها، والختم هو اللي يكشفه
-        if (s.built) { const no = "SELECT RAISE(ABORT,'The audit log can only be added to')"; d.exec(`CREATE INDEX IF NOT EXISTS "ix_Audit_marks" ON "Audit"(n) WHERE verb IN ('begin','end');CREATE TRIGGER IF NOT EXISTS "Audit_no_change" BEFORE UPDATE ON "Audit" BEGIN ${no}; END;CREATE TRIGGER IF NOT EXISTS "Audit_no_delete" BEFORE DELETE ON "Audit" BEGIN ${no}; END;CREATE TRIGGER IF NOT EXISTS "Audit_only_next" BEFORE INSERT ON "Audit" WHEN NEW.n <> (SELECT coalesce(max(n),0)+1 FROM "Audit") BEGIN ${no}; END`) }
+        if (s.built) d.exec(`CREATE INDEX IF NOT EXISTS "ix_Audit_marks" ON "Audit"(n) WHERE verb IN ('begin','end');` + Object.entries(GUARDS).map(([n, t]) => `CREATE TRIGGER IF NOT EXISTS "${n}" ${t}`).join(';'))
       }
       after(); d.exec('COMMIT') } catch (e) { d.exec('ROLLBACK'); if (copy) try { fs.rmSync(copy, { force: true }) } catch {} throw e } // ما تغيّر شي، فالنسخة ما لها داعي
       if (copy) log(`Database shape changed. A copy of the old data is in ${copy}`); said.forEach(t => log(t))

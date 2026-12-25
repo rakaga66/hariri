@@ -16,7 +16,7 @@ export const shapeOf = (st, s, { skip = [], show = [] }) => Object.entries(s.f).
 const at = (e, f) => { try { return (typeof e.changes === 'string' ? JSON.parse(e.changes) : e.changes).find(c => c.field === f)?.after ?? null } catch { return null } }
 const cells = (mac, key, st, shape, id, row) => shape.map(([f, k, h]) => { const t = cellText(k, row[f]); return h && t !== null ? '#' + mac('cell\n' + JSON.stringify([st, id, f, t]), key).slice(0, 32) : t })
 const digest = (mac, key, rows) => { let h = ''; for (const id of [...rows.keys()].sort()) h = mac('rows\n' + h + JSON.stringify([id, rows.get(id)]), key); return h }
-const table = (log, mac, key, st, shape) => { const it = log.rows(st, shape); if (!it) return null; const o = new Map(); for (const [id, v] of it) o.set(id, cells(mac, key, st, shape, id, v)); return o }
+const table = (log, mac, key, st, shape) => { const it = log.rows(st, shape); if (!it) return null; const o = new Map(); o.twice = new Set(); for (const [id, v] of it) { if (o.has(id)) o.twice.add(id); o.set(id, cells(mac, key, st, shape, id, v)) } return o }
 // آخر علامة لكل مخزن: من وين يبدأ سجله، أو وين انتهى
 const marksOf = log => { const o = new Map(); if (log.has()) for (const e of log.marks()) o.set(e.store, e); return o }
 
@@ -29,15 +29,18 @@ const M = {
   short: ['The log ends at entry {b}, but entry {n} was sealed before. The end was cut off, or an older copy was put back.', 'السجل ينتهي عند السطر {b}، والسطر {n} كان مختوم من قبل. يعني انقص آخره، أو رجعت نسخة أقدم.'], other: ['Entry {n} is not the one that was sealed before. The log was written again.', 'السطر {n} مو نفسه اللي كان مختوم من قبل. يعني السجل انكتب من جديد.'],
   table: ['{store}: the table is gone, or a column of it is.', '{store}: الجدول انحذف، أو انحذف عمود منه.'], cell: ['{store} {row}: "{field}" is {now}, and the log says {was} (entry {n}).', '{store} {row}: «{field}» قيمته {now}، والسجل يقول {was} (السطر {n}).'],
   gone: ['{store} {row}: the row is gone, and the log has no delete for it (last entry {n}).', '{store} {row}: الصف انحذف، والسجل ما فيه حذف له (آخر سطر {n}).'], back: ['{store} {row}: the row is there, and the log says it was deleted (entry {n}).', '{store} {row}: الصف موجود، والسجل يقول إنه انحذف (السطر {n}).'],
+  trigger: ['The database does something of its own whenever {on} changes: a trigger called {name}. This app did not put it there.', 'القاعدة تسوي شي من نفسها كل ما تغيّر {on}: trigger اسمه {name}. التطبيق ما حطه.'],
+  form: ['{store}: the table was built again in another way, so the app may read something else than what is checked here.', '{store}: الجدول انعمل من جديد بشكل ثاني، فالتطبيق ممكن يقرا غير اللي ينفحص هنا.'],
+  twice: ['{store} {row}: two rows have this id, and the app reads one of them only.', '{store} {row}: فيه صفين بنفس الرقم، والتطبيق يقرا واحد منهم بس.'], broken: ['SQLite says that the file is not whole: {what}', 'SQLite نفسها تقول إن الملف مو سليم: {what}'],
   extra: ['{store} {row}: the row is there, and the log never saw it created.', '{store} {row}: الصف موجود، والسجل ما شاف أحد أضافه.'], old: ['{store}: rows from before entry {n} are not as they were then ({was} rows then, {now} now).', '{store}: الصفوف اللي قبل السطر {n} مو مثل ما كانت وقتها (كانت {was} صف، والحين {now}).'],
   moved: ['{store}: at entry {n} the store took a new shape, and its rows did not match the log then.', '{store}: عند السطر {n} تغيّر شكل المخزن، وصفوفه وقتها ما كانت تطابق السجل.'], accept: ['{store}: at entry {n} the rows were accepted as they were. Reason given: {why}', '{store}: عند السطر {n} انقبلت الصفوف مثل ما هي. السبب المكتوب: {why}']
 }
-const say = (lang, code, x) => M[code][lang === 'ar' ? 1 : 0].replace(/\{(\w+)\}/g, (_, k) => k in x ? x[k] === null ? lang === 'ar' ? 'فاضي' : 'empty' : ['now', 'was'].includes(k) && typeof x[k] === 'string' ? JSON.stringify(x[k].length > 80 ? x[k].slice(0, 80) + '…' : x[k]) : x[k] : '')
+export const say = (lang, code, x) => M[code][lang === 'ar' ? 1 : 0].replace(/\{(\w+)\}/g, (_, k) => k in x ? x[k] === null ? lang === 'ar' ? 'فاضي' : 'empty' : ['now', 'was'].includes(k) && typeof x[k] === 'string' ? JSON.stringify(x[k].length > 80 ? x[k].slice(0, 80) + '…' : x[k]) : x[k] : '')
 
 // نرجع بالجدول من حاله الآن إلى حاله يوم بدأ السجل، سطر سطر. أي شي انسوى من ورا التطبيق ما يطابق
 function walk(log, mac, key, st, mark) {
   const bad = [], add = (code, x) => bad.push({ code, store: st, ...x }); let shape; try { shape = JSON.parse(at(mark, 'shape')) } catch {} if (!Array.isArray(shape)) return { bad, rows: 0 } // العلامة نفسها ما تنقرا: فحص السلسلة يقولها
-  const now = table(log, mac, key, st, shape); if (!now) { add('table'); return { bad, rows: 0 } } const rows = now.size, pos = new Map(shape.map(([f], i) => [f, i])), blank = () => shape.map(() => null), lost = new Set(), cell = (row, cur, c, n) => { const i = pos.get(c.field); if (i === undefined) return; if (cur[i] !== c.after) add('cell', { row, field: c.field, now: cur[i], was: c.after, n }); cur[i] = c.before }
+  const now = table(log, mac, key, st, shape); if (!now) { add('table'); return { bad, rows: 0 } } for (const row of now.twice) add('twice', { row }); const rows = now.size, pos = new Map(shape.map(([f], i) => [f, i])), blank = () => shape.map(() => null), lost = new Set(), cell = (row, cur, c, n) => { const i = pos.get(c.field); if (i === undefined) return; if (cur[i] !== c.after) add('cell', { row, field: c.field, now: cur[i], was: c.after, n }); cur[i] = c.before }
   for (const e of log.of(st, mark.n)) {
     if (!['create', 'change', 'delete'].includes(e.verb)) continue; let ch; try { ch = JSON.parse(e.changes) } catch { continue } const id = e.row, cur = now.get(id)
     if (e.verb === 'delete') { if (cur) add('back', { row: id, n: e.n }); lost.delete(id); const v = blank(); for (const c of ch) if (pos.has(c.field)) v[pos.get(c.field)] = c.before; now.set(id, v); continue }
@@ -58,6 +61,7 @@ export function verify({ log, mac, key, seal, lang }) {
     if (want?.n === e.n) kept = e.seal; prev = e.seal; n = e.n; last = { n: e.n, seal: e.seal, at: e.at }
   }
   const seq = log.seq?.() || 0; if (!last) { bad.push(seq ? { code: 'gone0', n: seq } : { code: 'empty' }); return end(null) } if (off && off >= n - bad.length) { bad.length = 0; bad.push({ code: 'key' }); return end(last) } bad.push(...at0); if (seq > n) bad.push({ code: 'cut', n: seq, b: n })
+  const own = [...marksOf(log)].filter(([, m]) => m.verb === 'begin').map(([st]) => st); bad.push(...log.odd?.(own) || [])
   if (want) { if (want.n > n) bad.push({ code: 'short', n: want.n, b: n }); else if (kept !== want.seal) bad.push({ code: 'other', n: want.n }) }
   const taken = new Map(); for (const e of log.marks()) { if (e.verb !== 'begin') continue; if (at(e, 'matched') === 'new' && at(e, 'rows') !== '0') notes.push(say(lang, 'late', { store: e.store, n: e.n, was: at(e, 'rows') })); if (e.via === 'accept') { taken.set(e.store, e.n); notes.push(say(lang, 'accept', { store: e.store, n: e.n, why: at(e, 'why') ?? '' })) } }
   for (const e of log.marks()) if (e.verb === 'begin' && e.via !== 'accept' && at(e, 'matched') === 'no' && !(taken.get(e.store) > e.n)) bad.push({ code: 'moved', store: e.store, n: e.n })

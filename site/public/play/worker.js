@@ -462,6 +462,7 @@ T035|add {store} is missing: {miss}|These fields have no default and are not opt
 T036|"{name}" calls itself, so its result type must be written|Example: fn {name}(…) int|الدالة «{name}» تنادي نفسها، فلازم تكتب نوع ناتجها|مثال: fn {name}(…) int
 T039|A small function always gets every value, so "{name}" cannot have a default|Take the default out, or write a full fn.|الدالة الصغيرة توصلها كل القيم دايمًا، فما يصير لـ «{name}» قيمة افتراضية|شيل القيمة الافتراضية، أو اكتب fn كاملة.
 T040|"unique" compares one value with another, and {type} has no fixed order|Keep the part that must not repeat in a field of its own, and make that one unique.|«unique» تقارن قيمة بقيمة، و{type} ما له ترتيب ثابت|حط الجزء اللي ما يتكرر في حقل لحاله، وخلّه هو unique.
+T041|"..." cannot copy {got} here: its fields are not known while compiling, so all of them would be lost|Give it a shape first: j.as(Shape), or write the fields one by one: title: …|«...» ما تنسخ {got} هنا: حقوله ما تنعرف وقت الترجمة، فكانت بتضيع كلها|عطه shape أول: j.as(Shape)، أو اكتب الحقول وحدة وحدة: title: …
 T038|{name} contains itself with a bigger type every time, so it never ends|Inside {name}, use it with the same types it was given.|{name} يحتوي نفسه بنوع أكبر كل مرة، فما له نهاية|داخل {name} استخدمه بنفس الأنواع اللي انعطت له.
 T037|"{src}" is {type}, it cannot be called|Remove the parentheses.|«{src}» نوعه {type}، وما ينادى|احذف الأقواس.
 S001|A secret would reach {what}|Secrets stay on the server. Send a result instead of the secret itself, for example hash(…) or same(…).|سر بيوصل إلى {what}|الأسرار تبقى على الخادم. أرسل نتيجة بدل السر نفسه، مثل hash(…) أو same(…).
@@ -495,6 +496,10 @@ S029|Under strict a password is 12 letters or more|Write password alone, or a lo
 S030|"{what}" is listed under strict, and the program has no use for it|Delete it. The list says exactly what is open, no more and no less.|«{what}» مكتوبة تحت strict والبرنامج ما يحتاجها|احذفها. القائمة تقول المفتوح بالضبط، بدون زيادة ولا نقص.
 S031|This address is put together while the app runs, so strict needs to know where it may go|Write the sites under strict, and the server refuses all others: http "https://api.example.com"|هذا العنوان يتركب والتطبيق شغّال، فلازم strict يعرف وين مسموح له يروح|اكتب المواقع تحت strict، والخادم يرفض غيرها: http "https://api.example.com"
 S032|{name} holds a file, and under strict json does not turn into a file|Nobody checked whose file it is. Take the file by itself, with its own type: fn keep(photo image)|{name} فيه ملف، ومع strict ما يصير json ملف|ما أحد تأكد الملف لمين. خذ الملف لحاله وبنوعه: fn keep(photo image)
+S033|"{name}" works in the browser only, and a page is first drawn on the server|Call it from an event and keep the result in a var, for example: on start, or button "Show" -> …|«{name}» يشتغل في المتصفح بس، والصفحة أول رسمة لها في الخادم|نادها من حدث واحفظ الناتج في var، مثل: on start أو button "اعرض" -> …
+S034|signup names every field, so that a visitor cannot send one more, such as a role|Write them one by one: signup({email: email, password: password})|signup تسمي كل حقل، عشان ما يرسل الزائر حقل زيادة، مثل الدور|اكتبها وحدة وحدة: signup({email: email, password: password})
+S035|needs asks about {name}, and the value {name} takes when it is left out reaches outside the function|Nobody has been let in yet at that point. Give {name} a type with ? and no value, and work it out in the body: let v = {name} ?? …|needs يسأل عن {name}، وقيمة {name} الافتراضية تلمس شي برا الدالة|وقتها ما نعرف مين اللي يسأل. خل نوع {name} فيه ? وبدون قيمة، واحسبها داخل الدالة: let v = {name} ?? …
+S036|What is inside this {name} is not known here, and under strict it could be a file|Write its type where the json is read, for example: let p {name}<int>? = j.as({name})|اللي داخل {name} ما ينعرف نوعه هنا، ومع strict ممكن يكون ملف|اكتب نوعه في المكان اللي ينقرا فيه json، مثل: let p {name}<int>? = j.as({name})
 S024|A film shows the same thing every time, and this can change|"{name}" cannot read stores, the visitor, the network, the time or a random number. Give it the value as an input: film {name}(price num = 5)|الفيلم يطلع نفسه كل مرة، وهذا ممكن يتغير|«{name}» ما يقرأ المخازن ولا الزائر ولا الشبكة ولا الوقت ولا رقم عشوائي. عطه القيمة كمدخل: film {name}(price num = 5)
 F001|"{tag}" only works inside a film|Start one with: film name|«{tag}» ما تشتغل إلا داخل فيلم|ابدأ واحد بـ: film name
 F002|"{what}" does nothing in a film|A film has no visitor to click or scroll, and its time is exact. Move things with enter, exit, play, after, until and clock.|«{what}» ما لها شغل في الفيلم|الفيلم ما فيه زائر يضغط أو يمرر، ووقته محسوب. حرّك الأشياء بـ enter وexit وplay وafter وuntil وclock.
@@ -740,10 +745,11 @@ this.end()})
 return this.n('Audit',s,o)}
 tparams(){const tps=[];if(this.is('<')){this.next();do tps.push(this.ident().v);while(this.eat(','));this.want('>')}return tps}
 d_shape(){const s=this.next(),id=this.ident(),tps=this.tparams();return this.n('Shape',s,{name:id.v,ns:id.s,ne:id.e,tps,fields:this.fields()})}
+plainText(){const v=this.primary(),still=q=>q.langs?Object.values(q.langs).every(still):q.k==='Str'&&!q.parts.some(p=>p.x!==undefined);if(!still(v))this.fail('P001',{want:'text in quotes',got:'a value that has to be worked out'},[v.s,v.e]);return v}
 cases(){const cases=[]
 do{const c=this.ident('case name'),fields=[]
 if(this.is('(')&&!this.k.sb){this.next();while(!this.is(')')){const f=this.ident();fields.push({name:f.v,type:this.type(),s:f.s,e:f.e});if(!this.eat(','))break}this.want(')')}
-cases.push({name:c.v,raw:c.raw,s:c.s,e:c.e,fields,label:this.isT('str')?this.primary():null})}while(this.eat('|'))
+cases.push({name:c.v,raw:c.raw,s:c.s,e:c.e,fields,label:this.isT('str')?this.plainText():null})}while(this.eat('|'))
 return cases}
 d_kind(){const s=this.next(),id=this.ident(),tps=this.tparams();let cases
 if(this.eat('=')){cases=this.cases();this.end()}
@@ -1059,7 +1065,8 @@ const inside=(q,f)=>{const d=q.fnc||(q.k==='Id'&&q.sym?.kind==='fn'&&q.sym.d);if
 const never=q=>isMe(q)||(q.k==='Flag'&&q.v===false)||none(q,'!=')||(q.k==='Not'&&always(q.x))||two(q,never,'and','or')||inside(q,never)
 const always=q=>(q.k==='Flag'&&q.v===true)||none(q,'==')||(q.k==='Not'&&never(q.x))||two(q,always,'or','and')||inside(q,always)
 const signed=q=>alts(q).every(z=>never(z)||needsMe(z)||(z.k==='Bin'&&z.op==='and'&&(signed(z.a)||signed(z.b))))
-return{isMe,needsMe,fnMe,alts,signed}})();$m[16]=(()=>{const{bare}=$m[5]
+function asked(needs,params){const o=new Set(),says=(q,p)=>(q.k==='Id'&&q.sym===p.sym)||kids(q).some(z=>says(z,p)),add=q=>{for(const p of params)if(!o.has(p)&&says(q,p)){o.add(p);if(p.init)add(p.init)}};if(needs)add(needs);return o}
+return{isMe,needsMe,fnMe,alts,signed,asked}})();$m[16]=(()=>{const{bare}=$m[5]
 const{Parser}=$m[4]
 const{lex}=$m[6]
 const P=k=>({k})
@@ -1074,6 +1081,18 @@ return(t.k==='shape'?Object.values(t.d.ftypes()):t.d.cases.flatMap(c=>c.fields.m
 function holds(t,seen=new Set()){t=r(t)
 switch(t.k){case'secret':return true;case'rec':return Object.values(t.f).some(x=>holds(x,seen));case'shape':case'kind':return(t.args||[]).some(x=>holds(x,seen))||inside(t,seen);case'fn':return holds(t.ret,seen)}
 return!!t.of&&holds(t.of,seen)}
+const flat=t=>{t=r(t);return t.k==='opt'||t.k==='secret'?flat(t.of):['text','int','num','flag','money','time','dur','size','color','unit'].includes(t.k)}
+function funs(t,seen=new Set()){t=r(t);if(['fn','var','tp'].includes(t.k))return true;if(t.k==='rec')return Object.values(t.f).some(x=>funs(x,seen))
+if(t.k==='shape'||t.k==='kind'){if((t.args||[]).some(x=>funs(x,seen)))return true;if(seen.has(t.d))return false;seen.add(t.d);return(t.k==='shape'?Object.values(t.d.ftypes()):t.d.cases.flatMap(c=>c.fields.map(f=>f.ty))).some(x=>x&&r(x).k!=='tp'&&funs(x,seen))}
+return!!t.of&&funs(t.of,seen)}
+function takes(t,seen=new Set()){t=r(t);if(['var','tp','json'].includes(t.k))return true;if(t.k==='fn')return t.params.some(p=>funs(p))||takes(t.ret,seen);if(t.k==='rec')return Object.values(t.f).some(x=>takes(x,seen))
+return t.k==='shape'||t.k==='kind'?funs(t):!!t.of&&takes(t.of,seen)}
+function quiet(want,t){want=r(want);t=r(t);if(want.k==='opt')want=r(want.of);if(t.k==='opt'){const q=quiet(want,t.of);return q&&{t:opt(q.t),d:q.d}}
+if(want.k==='fn'&&t.k==='fn')return r(want.ret).k==='unit'&&!['unit','err'].includes(r(t.ret).k)?{t:fnT(t.params,T.unit),d:1}:null
+if((want.k==='list'||want.k==='map')&&t.k===want.k){const q=quiet(want.of,t.of);return q&&{t:{...t,of:q.t},d:[q.d]}}
+if(t.k!=='rec'||!['rec','shape','map'].includes(want.k))return null
+const w=want.k==='map'?null:fieldsOf(want),f={},d={};for(const k in t.f){const x=w?w[k]:want.of,q=x&&quiet(x,t.f[k]);if(q){f[k]=q.t;d[k]=q.d}}return Object.keys(d).length?{t:{...t,f:bare({...t.f,...f})},d}:null}
+function vague(t){t=r(t);return t.k==='var'||t.k==='tp'||(t.of?vague(t.of):false)||(t.args||[]).some(vague)||(t.k==='rec'&&Object.values(t.f).some(vague))}
 function files(t,seen=new Set()){t=r(t);if(t.k==='file')return true;if(t.k==='row')return false;if(t.k==='rec')return Object.values(t.f).some(x=>files(x,seen))
 if(t.k==='shape'||t.k==='kind'){if(seen.has(t.d))return false;seen.add(t.d);return(t.args||[]).some(x=>files(x,seen))||(t.k==='shape'?Object.values(fieldsOf(t)):t.d.cases.flatMap(c=>c.fields.map(f=>f.ty))).some(x=>files(x,seen))}
 return!!t.of&&files(t.of,seen)}
@@ -1148,7 +1167,7 @@ if(to.k!==from.k)return false
 switch(to.k){case'list':case'map':return assign(to.of,from.of)
 case'row':if(to.st!==from.st)return false;flow(from.o,to.o);return true
 case'kind':return to.d===from.d&&to.args.every((a,i)=>assign(a,from.args[i]))
-case'fn':return to.params.length>=from.params.length&&from.params.every((p,i)=>assign(p,to.params[i]))&&(r(to.ret).k==='unit'||assign(to.ret,from.ret))}
+case'fn':return to.params.length>=from.params.length&&from.params.every((p,i)=>assign(p,to.params[i]))&&assign(to.ret,from.ret)}
 return true}
 const fieldsOf=t=>{t=r(t);if(t.k==='rec')return t.f;if(t.k==='shape'){const m=new Map(t.d.tps.map((n,i)=>[n,t.args[i]]));return bare(Object.fromEntries(Object.entries(t.d.ftypes()).map(([n,x])=>[n,subst(x,m)])))}return bare({})}
 function join(a,b){a=r(a);b=r(b)
@@ -1158,8 +1177,9 @@ if(a.k==='secret'||b.k==='secret'){const j=join(a.k==='secret'?a.of:a,b.k==='sec
 if(a.k==='opt'||b.k==='opt'){const j=join(a.k==='opt'?a.of:a,b.k==='opt'?b.of:b);return j&&opt(j)}
 if(a.k==='row'&&b.k==='row'&&a.st===b.st){const t=row(a.st);flow(a.o,t.o);flow(b.o,t.o);return t}
 if(a.k==='list'&&b.k==='list'){const j=join(a.of,b.of);return j&&list(j)}
-if(assign(a,b))return a.lo!==undefined||a.hi!==undefined||a.fmt?{k:a.k}:a
-if(assign(b,a))return b
+const mix=(t,o)=>o.loose&&!t.loose&&(t.k==='rec'||t.k==='shape')?{...t,loose:o.loose}:t
+if(assign(a,b))return a.lo!==undefined||a.hi!==undefined||a.fmt?{k:a.k}:mix(a,b)
+if(assign(b,a))return mix(b,a)
 return null}
 const cache=new Map()
 function sig(s){if(!cache.has(s)){const p=new Parser(lex(s,null,0,s.length,true),{err(sp,c){throw Error('sig '+s+' '+c)}},s)
@@ -1174,7 +1194,7 @@ const MUTS={list:{add:'(a)',remove:'(a)',removeat:'(int)',clear:'',insert:'(int,
 const FNS={uid:{sig:'() text'},include:{sig:'(text) text'},here:{sig:'(text) text'},random:{sig:'(int, int) int'},noise:{sig:'(num, num=) num'},said:{sig:'(text=) list {text text, at duration, until duration}'},moment:{sig:'(text) duration'},ending:{sig:'(duration=) duration'},min:{sig:'(a, a) a'},max:{sig:'(a, a) a'},percent:{sig:'(num) size'},rem:{sig:'(num) size'},px:{sig:'(num) size'},mix:{sig:'(color, color, num) color'},fade:{sig:'(color, num) color'},json:{sig:'(a) text'},parse:{sig:'(text) json?'},money:{sig:'(num) money'},map:{sig:'() map a'},rgb:{sig:'(int, int, int) color'},wait:{sig:'(duration)',fx:'wait'},hash:{sig:'(secret text) text',fx:'srv'},sign:{sig:'(text, secret text) text',fx:'srv'},same:{sig:'(secret text, secret text) flag',fx:'srv'},copy:{sig:'(text)',fx:'ui'},download:{sig:'(text, text)',fx:'ui'},scrollto:{sig:'(text)',fx:'ui'},focus:{sig:'(text)',fx:'ui'},confirm:{sig:'(text) flag',fx:'ui'},reload:{sig:'()',fx:'ui'},sin:{sig:'(num) num'},cos:{sig:'(num) num'},atan:{sig:'(num, num) num'},lerp:{sig:'(num, num, num) num'},tween:{sig:'(num, duration=) num'},playback:{sig:'(text, flag)',fx:'ui'},seek:{sig:'(text, duration)',fx:'ui'},fullscreen:{sig:'(text)',fx:'ui'},share:{sig:'(text, text)',fx:'ui'},login:{sig:'(text, text)',fx:'auth'},logout:{sig:'()',fx:'auth'},time:{sig:'(int, int, int) time'}}
 const HTTP={get:'(text, {headers map secret text}=) {status int, ok flag, text text, json json}',post:'(text, secret json, {headers map secret text}=) {status int, ok flag, text text, json json}'}
 bare(METHODS,MUTS,FNS,HTTP,...Object.values(METHODS),...Object.values(MUTS))
-return{P,T,list,opt,map,secret,rec,holds,files,seal,veil,fnT,tvar,resetIds,r,Origin,flow,usage,rowLabel,row,eachRow,show,isNum,meet,okBound,subst,occurs,rowHides,assign,fieldsOf,join,sig,METHODS,MUTS,FNS,HTTP}})();$m[17]=(()=>{const{r}=$m[16]
+return{P,T,list,opt,map,secret,rec,holds,flat,funs,takes,quiet,vague,files,seal,veil,fnT,tvar,resetIds,r,Origin,flow,usage,rowLabel,row,eachRow,show,isNum,meet,okBound,subst,occurs,rowHides,assign,fieldsOf,join,sig,METHODS,MUTS,FNS,HTTP}})();$m[17]=(()=>{const{r}=$m[16]
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 const vlq=v=>{let o='';v=v<0?(-v<<1)|1:v<<1;do{let d=v&31;v>>>=5;if(v)d|=32;o+=B64[d]}while(v);return o}
 const mark=(m,n)=>`\u0002${m.idx}:${n.s}\u0003`
@@ -1331,10 +1351,10 @@ const onColor=h=>{const w=contrast('#ffffff',h),k=contrast('#111111',h);return w
 bare(THEME)
 return{THEME,rgb,lum,contrast,onColor}})();$m[11]=(()=>{const{HTMLISH}=$m[4]
 const{kids}=$m[12]
-const{signed}=$m[13]
+const{asked,signed}=$m[13]
 const{strict,fnFrom}=$m[14]
 const{parse}=$m[4]
-const{T,r,list,opt,map,secret,rec,fnT,tvar,row,Origin,flow,show,isNum,okBound,subst,assign,fieldsOf,join,sig,METHODS,MUTS,FNS,HTTP,eachRow,rowLabel,holds,seal,veil,occurs,rowHides,meet,files}=$m[16]
+const{T,r,list,opt,map,secret,rec,fnT,tvar,row,Origin,flow,show,isNum,okBound,subst,assign,fieldsOf,join,sig,METHODS,MUTS,FNS,HTTP,eachRow,rowLabel,holds,seal,veil,occurs,rowHides,meet,files,vague,flat,funs,quiet}=$m[16]
 const{TAGS,propOf,VARIANTS,WHEN,GIVES,COLORS,MOTION_NAMES}=$m[8]
 const{near}=$m[9]
 const{contrast,THEME}=$m[18]
@@ -1467,12 +1487,13 @@ open(st,verb){return this.rulesFor(st,verb).some(x=>x.all===true)}
 top(d){this.at=d;this.top_(d)}
 top_(d){d.ctx=this.ctx={side:'any',fx:new Map(),calls:new Map(),top:true};const t=d.type?this.ty(d.type):null;const x=t?(this.fit(d.x,t,'value'),t):this.x(d.x);d.sym.type=this.settle(x);this.leak(d.x,d.sym.type,'page');d.sym.reactive=d.k==='Var'||!!d.x.rx;d.fx=this.ctx.fx;d.done=true}
 settle(t){t=r(t);if(t.k==='none')return opt(tvar());if(t.lo!==undefined||t.fmt)return t.k==='text'&&!t.fmt?T.text:t;return t}
+deft(p,t,js){const c=this.ctx,{fx,calls}=c;p.fx=c.fx=new Map();p.calls=c.calls=new Map();this.fit(p.init,t,'default');if(js)this.whole(p.init);c.fx=fx;c.calls=calls;for(const k of['fx','calls'])for(const[a,b]of p[k])if(!c[k].has(a))c[k].set(a,b)}
 fn(d){if(d.done)return;if(d.busy)return;d.busy=true
 const sv=this.save();this.enter(d.mod)
 const tps=[...d.tps];tps.map=new Map(d.tps.map(n=>{const v=tvar();v.name=n;v.rigid=true;return[n,v]}))
 this.scope={up:d.mod.scope,v:new Map()}
 d.ctx=this.ctx={side:d.trusted||d.server||d.needs?'server':'any',fx:new Map(),calls:new Map(),fn:d,trusted:d.trusted,ret:d.ret?this.ty(d.ret,tps):null}
-d.pt=d.params.map(p=>{const t=p.type?this.ty(p.type,tps):tvar();if(p.init)this.fit(p.init,t,'default');return t});d.params.forEach((p,i)=>this.def(p,'param',d.pt[i]))
+d.pt=d.params.map(p=>{const t=p.type?this.ty(p.type,tps):tvar();if(p.init)this.deft(p,t);return t});d.params.forEach((p,i)=>this.def(p,'param',d.pt[i]))
 if(d.needs)this.cond(d.needs)
 const nf=d.needs?this.facts(d.needs).yes:[]
 this.withFacts(nf,()=>{if(d.expr){if(d.ctx.ret)this.fit(d.expr,d.ctx.ret,'result');else d.ctx.ret=this.x(d.expr)}
@@ -1507,7 +1528,7 @@ case'Seed':this.ctx=d.ctx={side:'server',fx:new Map(),calls:new Map(),trusted:tr
 case'Every':this.ctx=d.ctx={side:'server',fx:new Map(),calls:new Map(),trusted:true,noone:true};this.fit(d.dur,T.dur,'interval');this.scope={up:d.mod.scope,v:new Map()};this.stmts(d.body,'act');break
 case'Api':{this.ctx=d.ctx={side:'server',fx:new Map(),calls:new Map(),api:d,trusted:false,ret:null};this.scope={up:d.mod.scope,v:new Map()}
 for(const p of d.path)if(typeof p==='object'){p.ty=p.type?this.ty(p.type):T.text;this.def(p,'param',p.ty)}
-for(const p of d.params){p.ty=p.type?this.ty(p.type):T.json;if(p.init)this.fit(p.init,p.ty,'default');this.def(p,'param',p.ty)}
+for(const p of d.params){p.ty=p.type?this.ty(p.type):T.json;if(p.init)this.deft(p,p.ty);this.def(p,'param',p.ty)}
 if(d.needs)this.cond(d.needs)
 this.withFacts(d.needs?this.facts(d.needs).yes:[],()=>this.stmts(d.body,'act'))
 eachRow(d.ctx.ret||T.unit,t=>{t.o.all=true});break}}}
@@ -1653,9 +1674,10 @@ case'Frame':this.push(()=>{if(b.name)this.def(b.name,'let',T.dur);this.handler(b
 case'Watch':this.x(b.x);this.handler(b.body,b);return false
 case'Tick':this.fit(b.dur,T.dur,'interval');this.handler(b.body,b);return false}
 throw Error('stmt '+b.k)}
-whole(n){let who=false,open=false;const w=t=>{t=r(t);if(t.k==='row'){t.o.all=true;who=true}else if(t.k==='var'||t.k==='json')open=true;else if(t.of)w(t.of);else if(t.k==='rec')Object.values(t.f).forEach(w);else t.args?.forEach(w);if(t.k==='shape'||t.k==='kind')open=true};w(n.ty||T.err);if(who||open){n.whole=true;this.eff(who?'who':'open',n)}}
+whole(n){let who=false,open=false;const w=t=>{t=r(t);if(t.k==='row'){t.o.all=true;who=true}else if(['var','json','tp'].includes(t.k))open=true;else if(t.k==='fn'){w(t.ret);if(t.params.some(p=>funs(p)))open=true}else if(t.of)w(t.of);else if(t.k==='rec')Object.values(t.f).forEach(w);else t.args?.forEach(w);if(t.k==='shape'||t.k==='kind')open=true};w(n.ty||T.err);if(who||open){n.whole=true;this.eff(who?'who':'open',n)}}
 handler(body,at){const o=this.ctx.inAct;this.ctx.inAct=true;const rx=this.rx;at.live=true;this.withFacts([],()=>this.stmts(body,'act'),'later');this.rx=rx;this.ctx.inAct=o}
-link(d,n){const m=this.ctx.calls,o=m?.get(d);if(m&&(!o||o.bg))m.set(d,{n,diag:this.diag,bg:!!this.bg});const p=this.ctx.giving;if(p)(p.gives||=[]).push({c:d,n,diag:this.diag});else if(this.ctx.side==='client'&&!this.ctx.inAct&&!this.ctx.fn)(this.ctx.shown||=new Map()).has(d)||this.ctx.shown.set(d,{n,diag:this.diag})}
+link(d,n){const m=this.ctx.calls,o=m?.get(d),bg=!!this.bg,stored=!!this.ctx.stored;if(m&&(!o||(o.bg&&!bg)||(o.stored&&!stored)))m.set(d,{n,diag:this.diag,bg:bg&&(!o||o.bg),stored:stored&&(!o||o.stored)});const p=this.ctx.giving;if(p)(p.gives||=[]).push({c:d,n,diag:this.diag,stored});else if(this.ctx.side==='client'&&!this.ctx.inAct&&!this.ctx.fn){const h=this.ctx.shown||=new Map(),w=h.get(d);if(!w||(w.stored&&!stored))h.set(d,{n,diag:this.diag,stored})}}
+screen(n,name){if(n===this.boxed||this.ctx.stored)return;this.eff('screen',n);if(this.ctx.side!=='client'||this.ctx.inAct||this.ctx.fn)return;const p=this.ctx.giving;if(p)(p.gives||=[]).push({c:{k:'Fn',screen:true,name},n,diag:this.diag});else this.err(n,'S033',{name})}
 eff(e,n){const c=this.ctx;if(SLOW.has(e)&&!this.bg&&c.fx&&!c.fx.has('slow'))c.fx.set('slow',{n,diag:this.diag});if((e==='ui'||e==='here')&&c.side==='server'&&!c.test)this.err(n,'S002',{});if(c.fx&&!c.fx.has(e))c.fx.set(e,{n,diag:this.diag})}
 op(n,st,verb,fields=[]){if(st.built)return this.err(n,'S026',{})
 this.eff('db',n);this.eff('write',n);if(verb==='create'&&this.ctx.side==='client'&&!this.ctx.inAct&&!this.ctx.fn){const p=this.ctx.giving;if(p)(p.gives||=[]).push({c:{k:'Fn',writes:true,name:'add'},n,diag:this.diag});else this.err(n,'S016',{name:'add'})}if(this.ctx.trusted)return
@@ -1703,7 +1725,7 @@ const okk={check:['flag'],toggle:['flag'],dialog:['flag'],slider:['num','int'],a
 if(!okk.includes(b0.k)&&b0.k!=='err'&&b0.k!=='var')this.err(A[0],'T016',{tag:b.tag,want:okk,got:show(t)})
 if((b.tag==='choice'||(b.tag==='pick'&&b0.k!=='file'))&&!b.props.some(p=>p.name==='from')&&b0.k!=='kind')this.err(b,'T017',{})
 if(A[1])this.leak(A[1],this.x(A[1]),'page');else if(b.tag!=='dialog'&&!b.props.some(p=>p.name==='spoken'))this.err({s:b.ts,e:b.te},'A001',{tag:b.tag})
-if(b.tag==='dialog'&&!A[1]&&!b.props.some(p=>p.name==='spoken'))this.err({s:b.ts,e:b.te},'A001',{tag:b.tag})}else if(b.tag==='native'){if(A[0].k!=='Call')this.err(A[0],'T018',{});else{this.nativeOk=true;this.x(A[0]);this.nativeOk=false}b.live=true}else A.forEach((a,i)=>{if(a.k==='Id'&&!this.look(a.name)&&this.isLook(a.name)){}
+if(b.tag==='dialog'&&!A[1]&&!b.props.some(p=>p.name==='spoken'))this.err({s:b.ts,e:b.te},'A001',{tag:b.tag})}else if(b.tag==='native'){if(A[0].k!=='Call')this.err(A[0],'T018',{});else{this.nativeOk=true;this.boxed=A[0];this.x(A[0]);this.nativeOk=false}b.live=true}else A.forEach((a,i)=>{if(a.k==='Id'&&!this.look(a.name)&&this.isLook(a.name)){}
 if(a.k==='Id'){const s=this.look(a.name);if(s?.kind==='look'){b.props.unshift({k:'Prop',s:a.s,e:a.e,name:a.name,look:true,args:[]});A.splice(i,1);return}}
 const t=this.leak(a,this.x(a),'page');if(r(t).k==='unit')this.err(a,'T007',{})
 if(['list','rec','map','fn','row','shape'].includes(r(t).k)&&!['image','video','audio'].includes(b.tag))this.err(a,'T019',{type:show(t)})
@@ -1740,6 +1762,7 @@ if(k>=params.length){this.err(a,'T014',{name,want:params.length,got:args.length}
 out[k]=a
 if(viewArgs&&params[k].var){const t=this.lval(a);if(a.lv)this.mark(a);if(!assign(types[k],t))this.err(a,'T006',{want:show(types[k]),got:show(t)})}else{const c=this.ctx,o=c.giving;if((viewArgs||this.nativeOk)&&!c.inAct&&(a.k==='Id'||a.k==='Lam'))c.giving=a.given=viewArgs?params[k]:{};this.fit(a,types[k],'argument',params[k].name);this.goesTo(a,params[k]);c.giving=o}}
 params.forEach((p,k)=>{if(!out[k]&&!p.init&&r(types[k]).k!=='opt')this.err({s:call.ns??call.s,e:call.ne??call.e},'T020',{name,param:p.name,type:show(types[k])})})
+params.forEach((p,k)=>{if(out[k]||!p.calls)return;for(const[f]of p.calls)this.link(f,call);if(this.ctx.side==='client'&&(p.fx.has('srv')||p.fx.has('net')))this.err(call,'S008',{name:`${name}: ${p.name}`});else if(this.ctx.fx)for(const[e,at]of p.fx)if(!this.ctx.fx.has(e))this.ctx.fx.set(e,at)})
 call.argv=out}
 prop(p,tag,el){if(this.ctx.film&&!p.look&&(p.group?!['behind','front'].includes(p.name):['reveal','smooth','follow','sticky','move','scrub','story','tip','snap','shared'].includes(p.name)))this.err(p,'F002',{what:p.name});else if(!p.look&&['scrub','story','tip','snap','shared'].includes(p.name))this.webby(p.name)
 if(this.ctx.film&&!p.look&&['enter','exit','play','loop','after','until'].includes(p.name)){if(p.cond)this.err(p,'F013',{name:p.name});if(this.ctx.later)this.err(p,'F014',{what:p.name})}else if(p.name==='until'&&!p.look&&!this.filmy(p,p.name))return
@@ -1815,7 +1838,7 @@ const x={...n};for(const k of Object.keys(n))delete n[k];Object.assign(n,{k:'Cut
 range(n,w){if(w.k==='opt')w=r(w.of);if(w.k==='secret')w=r(w.of);if(w.lo===undefined&&w.hi===undefined)return
 let v;if(n.k==='Num'&&isNum(w))v=n.v;else if(n.k==='Str'&&w.k==='text'&&n.parts.every(p=>p.text!==undefined))v=[...n.parts.map(p=>p.text).join('')].length;else return
 if((w.lo!==undefined&&v<w.lo)||(w.hi!==undefined&&v>w.hi))this.ctx.failing||this.err(n,'T023',{v,lo:w.lo??'',hi:w.hi??'',unit:w.k==='text'?'characters':''})}
-x(n,want){const o=this.rx;this.rx=false;const t=this.x_(n,want)||T.err;n.ty=t;n.rx=this.rx;this.rx=o||this.rx;return t}
+x(n,want){const o=this.rx;this.rx=false;let t=this.x_(n,want)||T.err;const q=want&&quiet(want,t);n.hush=q&&q.d;if(q)t=q.t;n.ty=t;n.rx=this.rx;this.rx=o||this.rx;return t}
 secretOf(...ts){return ts.some(t=>r(t).k==='secret')}
 un(t){t=r(t);return t.k==='secret'?r(t.of):t}
 x_(n,want){switch(n.k){case'Num':if(n.u==='f'){const fps=(this.ctx.film||this.film)?.set.fps?.v||30;if(this.ctx.page||this.ctx.layout)this.err(n,'F018',{n:n.v});else this.filmy(n,`${n.v}f`);n.v=n.v*1000/fps;n.u='ms'}else if(n.u==='db'){n.v=10**(n.v/20);n.u=undefined;return T.num}if(['ms','s','m','h','d','w'].includes(n.u))return T.dur;if(n.u)return T.size;return Number.isInteger(n.v)&&!(n.dec&&!want)?T.int:T.num
@@ -1828,13 +1851,13 @@ case'Str':case'Path':{let sec=false;for(const p of n.parts)if(p.x){const t=r(thi
 case'Lang':{this.rx=true;const L=this.langs||[];let sec=false;for(const l of Object.values(n.langs))if(r(this.x(l)).k==='secret')sec=true;const miss=L.filter(l=>!n.langs[l]);if(!L.length)this.err(n,'I001',{langs:Object.keys(n.langs).join(' ')});else if(miss.length)this.err(n,'I002',{miss:miss.join(', ')});for(const l of Object.keys(n.langs))if(L.length&&!L.includes(l))this.err(n.langs[l],'I003',{lang:l,langs:L.join(' ')});return sec?secret(T.text):T.text}
 case'List':{let w=want&&r(want).k==='list'?r(want).of:null;if(w&&r(w).k==='var')w=null;let t=w||null;for(const i of n.items){if(i.spread){const s=r(this.x(i.spread));if(s.k!=='list'&&s.k!=='err'){this.err(i.spread,'T006',{want:'list',got:show(s)});continue}if(s.k==='list'){const j=t?join(t,s.of):s.of;if(!j)this.err(i.spread,'T024',{a:show(t),b:show(s.of)});t=j||t}continue}if(w)this.fit(i,w,'item');else{const q=this.x(i);if(!t)t=q;else{const j=join(t,q);if(!j)this.err(i,'T024',{a:show(t),b:show(q)});else t=j}}}return list(t?this.settle(t):tvar())}
 case'Rec':{const w=want?r(r(want).k==='opt'?r(want).of:want):null,wf=w&&['rec','shape'].includes(w.k)?fieldsOf(w):w?.k==='map'?new Proxy({},{has:()=>true,get:()=>w.of}):{}
-const f={};for(const i of n.items){if((w?.k!=='map'||i.name==='__proto__')&&!this.field(i)){this.x(i.x);continue}if(i.spread){const s=r(this.x(i.spread));if(s.k==='row'){Object.assign(f,this.rowFields(i,s))}else{if(s.k==='opt')this.err(i.spread,'T022',{want:'a record',got:show(s),src:this.src(i.spread)});Object.assign(f,fieldsOf(s))}continue}f[i.name]=i.name in wf?(this.fit(i.x,wf[i.name],'field'),r(wf[i.name]).k==='var'||r(wf[i.name]).k==='tp'?i.x.ty:wf[i.name]):this.settle(this.x(i.x))}
+let loose=null;const f={};for(const i of n.items){if((w?.k!=='map'||i.name==='__proto__')&&!this.field(i)){this.x(i.x);continue}if(i.spread){const s=r(this.x(i.spread));if(s.k==='row'){Object.assign(f,this.rowFields(i,s))}else{if(s.k==='opt')this.err(i.spread,'T022',{want:'a record',got:show(s),src:this.src(i.spread)});if(!['rec','shape','opt','err'].includes(s.k))loose=s;else loose||=s.loose;Object.assign(f,fieldsOf(s))}continue}f[i.name]=i.name in wf?(this.fit(i.x,wf[i.name],'field'),r(wf[i.name]).k==='var'||r(wf[i.name]).k==='tp'?i.x.ty:wf[i.name]):this.settle(this.x(i.x))}
 if(w?.k==='shape'){n.fill=[];for(const i of n.items)if(i.name&&!(i.name in wf))this.err(i,'N004',{name:i.name,on:show(w),near:near(i.name,Object.keys(wf))})
 for(const q of w.d.fields)if(!(q.name in f)){if(!q.init&&r(wf[q.name]).k!=='opt')this.err(n,'T020',{name:w.d.name,param:q.name,type:show(wf[q.name])});n.fill.push(q)}
-for(const i of n.items)if(i.spread)i.pick=(i.pick||Object.keys(fieldsOf(r(i.spread.ty)))).filter(k=>k in wf)
+for(const i of n.items)if(i.spread)this.known(i,r(i.spread.ty));for(const i of n.items)if(i.spread)i.pick=(i.pick||Object.keys(fieldsOf(r(i.spread.ty)))).filter(k=>k in wf)
 for(const k in f)if(!(k in wf))delete f[k];else if(!n.items.some(i=>i.name===k)&&!assign(wf[k],f[k]))this.err(n,'T006',{want:show(wf[k]),got:show(f[k])})
 return w}
-return rec(f)}
+const t=rec(f);if(loose)t.loose=loose;return t}
 case'Id':return this.id(n,want)
 case'Cut':this.x(n.x);return n.ty
 case'Mem':return this.mem(n)
@@ -1862,7 +1885,7 @@ const it=s.field.up.v.get('it');n.field=true;n.itsym=it;return this.fieldOf(n,it
 if(s){n.sym=s;this.ref(s,n)
 switch(s.kind){case'store':this.reads(n,s.d);return list(row(s.d))
 case'fn':{this.fn(s.d);this.link(s.d,n);this.spoil(this.reach(this.own(s.d)));if(!s.d.done&&!s.d.ret){this.err(n,'T036',{name:n.name});return T.err}return this.inst(s.d).t}
-case'extern':{this.extSig(s.d);if(s.d.side==='server')this.eff('srv',n);if(s.d.side==='client')this.eff('ui',n);return fnT(s.d.pt,s.d.rt)}
+case'extern':{this.extSig(s.d);if(s.d.side==='server')this.eff('srv',n);if(s.d.side==='client')this.eff('ui',n);else{this.eff('js',n);this.whole({ty:{k:'rec',f:{...s.d.pt}}});if(![...s.d.pt,s.d.rt].every(flat))this.eff('open',n)}return fnT(s.d.pt,s.d.rt)}
 case'case':{const m=this.which(s,want)||n.pick||s;if(s.more)n.pick=m;if(m!==s)this.ref(m,n);if(m.c.fields.length){this.err(n,'T014',{name:m.c.name,want:m.c.fields.length,got:0});return T.err}return{k:'kind',d:m.d,args:m.d.tps.map(()=>tvar())}}
 case'kind':case'shape':case'view':case'look':case'motion':case'film':this.err(n,'N013',{name:n.name,kind:s.kind});return T.err
 case'secret':this.eff('srv',n);if(this.ctx.side==='client')this.err(n,'S005',{name:n.name});return secret(T.text)}
@@ -1881,7 +1904,7 @@ if(n.name in FNS||n.name==='http'||n.name==='signup'){this.err(n,'N015',{name:n.
 if(n.alone&&propOf(n.name,false))this.err(n,'P059',{tag:n.alone});else if(Object.hasOwn(ALIEN,n.name))this.err(n,'P021',{word:n.name,use:ALIEN[n.name]});else this.err(n,'N016',{name:n.name,near:near(n.name,this.visible()),quote:this.colorCtx});return T.err}
 visible(){const o=[...(this.user?['me']:[]),'now','today','lang','dark',...Object.keys(FNS)];for(let s=this.scope;s;s=s.up){o.push(...s.v.keys());if(s.fields)o.push(...Object.keys(s.fields.st.fmap))}return o}
 reads(n,st){this.eff('db',n);this.rx=true;if(!this.ctx.trusted&&!this.ctx.rule&&!this.rulesFor(st,'read').some(x=>x.all!==false))this.err(n,'S003',{verb:'read',store:st.name,rule:this.aRule(st)})}
-extSig(d){if(d.pt)return;const sv=this.save();this.enter(d.from.mod);d.pt=d.params.map(p=>p.type?this.ty(p.type):T.json);d.rt=d.ret?this.ty(d.ret):T.unit;this.restore(sv)}
+extSig(d){if(d.pt)return;const sv=this.save();this.enter(d.from.mod);this.ctx={side:'any',fx:new Map(),calls:new Map(),fn:d};d.pt=d.params.map(p=>{const t=p.type?this.ty(p.type):T.json;if(p.init)this.deft(p,t,d.side!=='client');return t});d.rt=d.ret?this.ty(d.ret):T.unit;this.restore(sv)}
 inst(d){if(!d.done)return{p:d.pt||d.params.map(()=>T.err),t:fnT(d.pt||[],d.ctx?.ret||T.err)}
 if(!d.gen){d.gen=[];const w=t=>{t=r(t);if(t.k==='var'){if(!d.gen.includes(t))d.gen.push(t)}else if(t.of)w(t.of);else if(t.k==='rec')Object.values(t.f).forEach(w);else if(t.k==='fn'){t.params.forEach(w);w(t.ret)}else t.args?.forEach(w)};d.pt.forEach(w);w(d.rt)}
 if(!d.gen.length)return{p:d.pt,t:fnT(d.pt,d.rt)}
@@ -1920,11 +1943,11 @@ include(n,A){const a=A[0],ps=a?.k==='Str'?a.parts:null,host=this.opts.host,per=p
 const get=l=>{const f=ps.map(p=>p.x?l:p.text).join(''),to=/^\.\.?\//.test(f)?host?.resolve(f,this.mod.file,true):null;if(!to){this.err(a,'M001',{path:f});return''}if(/(^|\/)\.(?!\.?(\/|$))|\.(env|pem|key|p12|pfx|ppk|jks|keystore|kdbx|db|sqlite3?)$|(^|\/)(id_(rsa|dsa|ecdsa|ed25519)|(credentials?|secrets?)(\.(json|ya?ml|toml|ini|txt))?)$/i.test(f)){this.err(a,'S015',{path:f});return''}if(host.outside?.(to,this.mod.file)){this.err(a,'M003',{path:f});return''}return host.read(to).replace(/^\uFEFF/,'').replace(/\r\n/g,'\n')},str=t=>({k:'Str',s:n.s,e:n.e,parts:[{text:t}],ty:T.text}),L=this.langs||[]
 const o=per&&L.length?{k:'Lang',langs:Object.fromEntries(L.map(l=>[l,str(get(l))]))}:{k:'Str',parts:[{text:get(L[0]||this.app?.props?.lang||'en')}]};delete n.f;delete n.args;Object.assign(n,o);return this.x(n)}
 zeroArg(n,g,q){if(['sum','min','max','avg'].includes(n.name)&&g.vars.b){const ok=isNum(q.of)||['var','err'].includes(r(q.of).k)||(n.name!=='sum'&&n.name!=='avg'&&['text','time'].includes(r(q.of).k));if(!ok){this.err({s:n.ns,e:n.ne},'T029',{name:n.name,type:show(q.of)});return T.err}assign(g.vars.b,q.of)}return this.carry(n.name,g,g.ret)}
-lam(n,want){const w=want&&r(want).k==='fn'?r(want):null,c=this.ctx,il=c.inLam,nr=this.narrow;if(!n.given)c.inLam=true;if(!n.given&&!n.now)this.narrow=this.lasting();else this.spoil(this.here(n.x))
+lam(n,want){const w=want&&r(want).k==='fn'?r(want):null,c=this.ctx,il=c.inLam,st=c.stored,nr=this.narrow;if(!n.given)c.inLam=true;if(!n.given&&!n.now)c.stored=true;if(!n.given&&!n.now)this.narrow=this.lasting();else this.spoil(this.here(n.x))
 try{return this.push(()=>{for(const p of n.params)if(p.init)this.err(p.init,'T039',{name:p.name})
 const ps=n.params.map((p,i)=>{const t=p.type?this.ty(p.type):w?.params[i]||tvar();this.def(p,n.params.length===1&&p.name==='it'?'it':'param',t);return t})
 if(w&&n.params.length>w.params.length)this.err(n,'T014',{name:'this function',want:w.params.length,got:n.params.length})
-const t=this.x(n.x,w&&r(w.ret).k!=='var'?w.ret:undefined);if(w&&this.cut(n.x,r(w.ret),r(t)))return fnT(ps,w.ret);if(w&&r(w.ret).k==='flag'&&r(t).k==='opt'){n.truthy=true;return fnT(ps,T.flag)}return fnT(ps,t)})}finally{c.inLam=il;this.narrow=nr}}
+const t=this.x(n.x,w&&r(w.ret).k!=='var'?w.ret:undefined);if(w&&this.cut(n.x,r(w.ret),r(t)))return fnT(ps,w.ret);if(w&&r(w.ret).k==='flag'&&r(t).k==='opt'){n.truthy=true;return fnT(ps,T.flag)}return fnT(ps,t)})}finally{c.inLam=il;c.stored=st;this.narrow=nr}}
 arith(op,a,b,n,na,nb){const t=this.arith_(op,this.un(a),this.un(b),n,na,nb);return this.secretOf(a,b)&&t.k!=='err'&&!holds(t)?veil(t):t}
 arith_(op,a,b,n,na,nb){if(a.k==='err'||b.k==='err')return T.err
 if(a.k==='opt'||b.k==='opt'){const[q,z]=a.k==='opt'?[a,na]:[b,nb];this.err(z,'T022',{want:show(q.of),got:show(q),what:'operand',src:this.src(z),k:'opt'});return T.err}
@@ -1963,9 +1986,10 @@ run(()=>{if(n.where){const o=this.qn;this.qn=this.narrow;this.cond(n.where);this
 if(n.limit)this.fit(n.limit,T.int,'limit');if(n.skip)this.fit(n.skip,T.int,'skip')
 return list(keep)}
 recFields(q,f){const fs=fieldsOf(q);return this.fieldScope({k:'row',st:{name:'item',fmap:Object.fromEntries(Object.entries(fs).map(([k,t])=>[k,{name:k,ty:t}])),rules:[],fields:[],rec:true},o:new Origin()},f)}
+known(i,s){if(s.loose||!['row','rec','shape','opt','err'].includes(s.k))this.err(i.spread,'T041',{got:show(s.loose||s)})}
 add(n){const s=this.look(n.store);if(!s||s.kind!=='store'){this.err({s:n.ss,e:n.se},'N018',{name:n.store,near:near(n.store,this.stores.map(x=>x.name))});this.x(n.rec);return T.err}if(s.d.built){this.err(n,'S026',{});return T.err}
 this.ref(s,n);const st=s.d;n.st=st;const have=new Set()
-for(const i of n.rec.items){if(i.spread){const s=r(this.x(i.spread)),f=s.k==='row'?this.rowFields(i,s):fieldsOf(s);for(const k in f)if(st.fmap[k]){have.add(k);if(!assign(st.fmap[k].ty,f[k]))this.err(i.spread,'T006',{want:`${k} ${show(st.fmap[k].ty)}`,got:show(f[k])})}i.pick=Object.keys(f).filter(k=>st.fmap[k]);n.spreadF=[...(n.spreadF||[]),...i.pick];continue}
+for(const i of n.rec.items){if(i.spread){const s=r(this.x(i.spread)),f=s.k==='row'?this.rowFields(i,s):fieldsOf(s);if(s.k==='opt')this.err(i.spread,'T022',{want:'a record',got:show(s),src:this.src(i.spread)});this.known(i,s);for(const k in f)if(st.fmap[k]){have.add(k);if(!assign(st.fmap[k].ty,f[k]))this.err(i.spread,'T006',{want:`${k} ${show(st.fmap[k].ty)}`,got:show(f[k])})}i.pick=Object.keys(f).filter(k=>st.fmap[k]);n.spreadF=[...(n.spreadF||[]),...i.pick];continue}
 const f=st.fmap[i.name];if(!f){this.err(i,'N004',{name:i.name,on:st.name,near:near(i.name,Object.keys(st.fmap))});this.x(i.x);continue}have.add(i.name);this.fit(i.x,f.ty,'field')}
 const byMe=f=>{let y=false;const w=q=>{if(!y&&q&&typeof q==='object'){if(q.k==='Id'&&q.name==='me')y=true;else for(const k of['a','b','c','x','o','f','args','items'])if(q[k]&&typeof q[k]==='object')Array.isArray(q[k])?q[k].forEach(w):w(q[k])}};w(f.init);return y}
 const miss=st.fields.filter(f=>!have.has(f.name)&&r(f.ty).k!=='opt'&&(!f.init||(this.ctx.noone&&byMe(f))));if(miss.length)this.err({s:n.s,e:n.se},'T035',{store:st.name,miss:miss.map(f=>f.name)})
@@ -1979,16 +2003,16 @@ if(s?.kind==='case'){const m=this.which(s,want)||f.pick||s;f.sym=m;this.ref(s,f)
 if(s?.kind==='shape'){const d=s.d,mp=new Map(d.tps.map(p=>[p,tvar()])),ft=d.ftypes(),q={ns:f.s,ne:f.e};f.sym=s;this.ref(s,f);this.args(q,d.fields,d.fields.map(x=>subst(ft[x.name],mp)),A,f.name);n.shape=d;n.argv=q.argv;return{k:'shape',d,args:d.tps.map(p=>mp.get(p))}}
 if(s?.kind==='fn'){f.sym=s;this.ref(s,f);this.fn(s.d);this.link(s.d,n);const g=this.inst(s.d);this.args({...f,s:f.s,e:f.e},s.d.params,g.p,A,f.name);const o={...f};this.argvOf(n,s.d,A);n.fnc=s.d;this.spoil(this.reach(this.own(s.d)))
 if(!s.d.done&&!s.d.ret){this.err(f,'T036',{name:f.name});return T.err}if(s.d.hasFx===undefined)n.maybeRemote=true;this.rx=this.rx||this.ctx.side==='client';return g.t.ret}
-if(s?.kind==='extern'){f.sym=s;this.ref(s,f);this.extSig(s.d);this.eff('ext',n);if(s.d.side==='server'){this.eff('srv',n);if(this.ctx.side==='client')this.err(n,'S008',{name:f.name})}if(s.d.side==='client')this.eff('ui',n);this.args(f,s.d.params,s.d.pt,A,f.name);if(this.ctx.side!=='client')A.forEach(a=>this.whole(a));n.argv=this.reorder(s.d.params,A);n.ext=s.d;return s.d.rt}
+if(s?.kind==='extern'){f.sym=s;this.ref(s,f);this.extSig(s.d);this.eff('ext',n);if(s.d.side==='server'){this.eff('srv',n);if(this.ctx.side==='client')this.err(n,'S008',{name:f.name})}if(s.d.side==='client'){this.eff('ui',n);this.screen(n,f.name)}this.args(f,s.d.params,s.d.pt,A,f.name);if(this.ctx.side!=='client')A.forEach(a=>this.whole(a));if(this.ctx.side!=='client'&&!flat(s.d.rt))this.eff('open',n);n.argv=this.reorder(s.d.params,A);n.ext=s.d;return s.d.rt}
 if(!s&&f.name==='signup')return this.signup(n)
 if(!s&&f.name==='include')return this.include(n,A)
 if(!s&&Object.hasOwn(FNS,f.name)){const g=sig(FNS[f.name].sig),fx=FNS[f.name].fx;n.std=f.name;if(f.name==='tween'){if(this.tweens!==n)this.err(n,'P055',{});this.rx=true}if(fx==='auth'){if(!this.user)this.err(f,'S007',{});this.eff('auth',n)}else if(fx==='srv'){this.eff('srv',n);if(this.ctx.side==='client')this.err(n,'S008',{name:f.name})}else if(fx)this.eff(fx,n);if(f.name==='uid'||f.name==='random')this.eff('luck',n)
-if(f.name==='here'){this.rx=true;if(this.ctx.side!=='client')this.eff('ui',n)}this.sigArgs(n,g,A,f.name);if(f.name==='said'||f.name==='moment')this.heardAt(n,A);else if(f.name==='ending'){const t=A[0]&&constant(A[0]),l=this.ctx.scene?.ms;if(l===undefined||!this.ctx.film)this.err(n,'F027',{});else if(t===undefined||!(t>=0&&t<=l))this.err(A[0]||n,'F019',{name:'ending',want:`a time that fits in the scene, from 0s to ${+(l/1000).toFixed(2)}s`});else n.heard=Math.round(l-t)}if(fx==='auth'&&this.user){this.signed(f.name);if(f.name==='login'&&A[1]){this.goesTo(A[0],this.un(this.user.fmap[this.user.login?.field]?.ty||T.text).fmt);this.goesTo(A[1],'password')}}if(f.name==='json'&&A[0]){this.leak(A[0],A[0].ty,'json');this.whole(A[0])}return this.carry(f.name,g,g.ret)}}
+if(fx==='ui'&&f.name!=='here')this.screen(n,f.name);if(f.name==='here'){this.rx=true;if(this.ctx.side!=='client')this.eff('ui',n)}this.sigArgs(n,g,A,f.name);if(f.name==='said'||f.name==='moment')this.heardAt(n,A);else if(f.name==='ending'){const t=A[0]&&constant(A[0]),l=this.ctx.scene?.ms;if(l===undefined||!this.ctx.film)this.err(n,'F027',{});else if(t===undefined||!(t>=0&&t<=l))this.err(A[0]||n,'F019',{name:'ending',want:`a time that fits in the scene, from 0s to ${+(l/1000).toFixed(2)}s`});else n.heard=Math.round(l-t)}if(fx==='auth'&&this.user){this.signed(f.name);if(f.name==='login'&&A[1]){this.goesTo(A[0],this.un(this.user.fmap[this.user.login?.field]?.ty||T.text).fmt);this.goesTo(A[1],'password')}}if(f.name==='json'&&A[0]){this.leak(A[0],A[0].ty,'json');this.whole(A[0])}return this.carry(f.name,g,g.ret)}}
 if(f.k==='Mem'){if(f.o.k==='Id'&&f.o.name==='http'&&!this.look('http')){const h=HTTP[f.name];if(!h){this.err({s:f.ns,e:f.ne},'N017',{name:f.name,type:'http',near:near(f.name,Object.keys(HTTP))});return T.err}
 this.eff('net',n);n.http=f.name;if(this.ctx.side==='client')this.err(n,'S009',{});const g=sig(h);for(const a of A)delete a.argName;if(A.length===(f.name==='get'?2:3)&&A.at(-1).k!=='Rec'){}this.sigArgs(n,g,A,'http.'+f.name);return g.ret}
 const mut=MUTS.list[f.name]!==undefined||MUTS.map[f.name]!==undefined
 if(mut){const ot=r(this.x(f.o));if(ot.k==='list'||ot.k==='map'){const M=MUTS[ot.k];if(M[f.name]!==undefined){const t=this.lval(f.o);this.mark(f.o);n.mut=f.name;n.mk=ot.k;const g=sig(M[f.name]);if(g.vars.a)assign(g.vars.a,r(t).k===ot.k?r(t).of:ot.of);this.sigArgs(n,g,A,f.name);return T.unit}}}
-if(f.name==='as'&&A.length===1&&A[0].k==='Id'){const t=r(this.x(f.o)),s=this.look(A[0].name);if(t.k==='json'||(t.k==='opt'&&r(t.of).k==='json')){if(s?.kind==='shape'){this.eff('open',n);n.cast={k:'shape',d:s.d,args:[]};if(this.strict)this.casts.push({n,t:n.cast,name:s.d.name,diag:this.diag});s.uses.push(A[0]);return opt(n.cast)}this.err(A[0],'T002',{name:A[0].name});return T.err}}
+if(f.name==='as'&&A.length===1&&A[0].k==='Id'){const t=r(this.x(f.o)),s=this.look(A[0].name);if(t.k==='json'||(t.k==='opt'&&r(t.of).k==='json')){if(s?.kind==='shape'){this.eff('open',n);n.cast={k:'shape',d:s.d,args:s.d.tps.map(()=>tvar())};if(this.strict)this.casts.push({n,t:n.cast,name:s.d.name,diag:this.diag});s.uses.push(A[0]);return opt(n.cast)}this.err(A[0],'T002',{name:A[0].name});return T.err}}
 if(f.o.k==='Visit'||(f.o.k==='Id'&&this.look(f.o.name)?.type&&r(this.look(f.o.name).type).k==='page')){this.x(f.o);return this.pageCall(n,f.name,A)}
 f.called=true;const t=this.x(f)
 const q=r(t.k==='opt'?t.of:t)
@@ -2008,7 +2032,7 @@ A.forEach((a,i)=>{if(a.k==='Lam'&&g.params[i]?.t.k==='fn')a.now=true;g.params[i]
 signup(n){const u=this.signup_(n);if(this.user)this.signed('signup');return u}
 signed(w){this.spoil({f:new Set(),v:new Set(),me:w==='logout'?2:1});if(w!=='logout')this.narrow.set('me',row(this.user,this.meO))}
 signup_(n){this.eff('auth',n);if(!this.user){this.err(n,'S007',{});return T.err}n.std='signup';const a=n.args[0]
-if(!a||a.k!=='Rec'||n.args.length!==1){this.err(n,'P019',{store:'signup'});return T.err}
+if(!a||a.k!=='Rec'||n.args.length!==1){this.err(n,'P019',{store:'signup'});return T.err}const all=a.items.find(i=>i.spread);if(all){this.x(all.spread);this.err(all.spread,'S034',{});return T.err}
 const q={k:'Add',s:n.s,e:n.e,store:this.user.name,ss:n.f.s,se:n.f.e,rec:a};const sc=this.scope;const tr=this.ctx.trusted;this.ctx.trusted=true;const o=this.look(this.user.name);if(!o)this.scope=this.user.mod.scope;this.addAuth(q,sc);this.scope=sc;this.ctx.trusted=tr;n.st=this.user;n.signF=a.items.map(i=>i.name)
 const self=q=>q.k==='Bin'&&q.op==='or'?self(q.a)||self(q.b):q.k==='Bin'&&q.op==='and'?self(q.a)&&self(q.b):q.k==='Bin'&&q.op==='=='&&[q.a,q.b].some(z=>z.k==='Id'&&z.name==='it')&&[q.a,q.b].some(z=>z.k==='Id'&&z.name==='me'),may=x=>x.all===true||(x.cond&&self(x.cond))
 if(!this.ctx.trusted)for(const i of a.items){const f=this.user.fmap[i.name],own=this.user.rules.filter(x=>x.verbs.includes('change')&&x.only.includes(i.name)),gen=this.user.rules.filter(x=>x.verbs.includes('change')&&!x.only.length);if(own.length?!own.some(may):f?.init&&!gen.some(may))this.err(i,'S010',{field:i.name,store:this.user.name})}
@@ -2022,14 +2046,14 @@ for(const{b,by,diag}of V)if(by==='page'&&b.view?.filmy)diag.err([b.ns,b.ne],'F00
 place(){this.filmViews()
 const all=[...this.fns,...this.views,...this.tops]
 const calls=d=>d.ctx?.calls?[...d.ctx.calls]:[]
-const has=(d,e,seen=new Set())=>{if(seen.has(d))return null;seen.add(d);const own=(d.ctx?.fx||d.fx)?.get(e);if(own)return{...own,via:[]};for(const[c,at]of calls(d)){if(e==='slow'&&at.bg)continue;const q=has(c,e,seen);if(q)return{n:at.n||at,diag:at.diag||d.mod.diag,via:[c.name,...q.via]}}return null}
+const has=(d,e,seen=new Set())=>{if(seen.has(d))return null;seen.add(d);const own=(d.ctx?.fx||d.fx)?.get(e);if(own)return{...own,via:[]};for(const[c,at]of calls(d)){if((e==='slow'&&at.bg)||(e==='screen'&&at.stored))continue;const q=has(c,e,seen);if(q)return{n:at.n||at,diag:at.diag||d.mod.diag,via:[c.name,...q.via]}}return null}
 const page=d=>has(d,'ui')||has(d,'state')||has(d,'here')
 for(const d of this.fns){const srv=d.trusted||d.server||d.needs?{n:d,via:[]}:has(d,'db')||has(d,'srv')||has(d,'net'),ui=page(d)
 if(srv&&ui&&!d.trusted&&!d.server&&!d.needs){ui.diag.err([ui.n.s,ui.n.e],'S011',{fn:d.name,server:srv.via.concat('').join(' → '),})}
 else if(srv&&ui)ui.diag.err([ui.n.s,ui.n.e],'S002',{})
 d.place=srv?'server':ui?'client':'any';d.auth=!!has(d,'auth');d.asksMe=!!has(d,'me');d.usesMe=d.asksMe||!!has(d,'who');d.opens=!!has(d,'open');d.waitOn=!!(has(d,'wait')||has(d,'net')||has(d,'ext'))}
 const wraps=(d,seen=new Set())=>{if(seen.has(d))return false;seen.add(d);return d.place==='server'||calls(d).some(([c])=>c.k==='Fn'&&wraps(c,seen))}
-for(const d of this.fns){d.asyncS=d.place!=='client'&&!!has(d,'slow');d.writes=!!has(d,'write')||d.auth;d.asyncC=d.place==='server'||d.waitOn||d.auth||wraps(d)}
+for(const d of this.fns){d.asyncS=d.place!=='client'&&!!has(d,'slow');d.writes=!!has(d,'write')||d.auth;d.screen=!!has(d,'screen');d.asyncC=d.place==='server'||d.waitOn||d.auth||wraps(d)}
 const OUT=['db','srv','who','me','auth','net','wait','ext','ui'],server=(d,seen=new Set())=>{for(const[c,at]of calls(d))if(c.k==='Fn'&&!seen.has(c)){seen.add(c);if(c.place==='server'||server(c,seen))return{n:at.n||at,diag:at.diag||d.mod.diag}}},first=(d,es)=>{for(const e of es){const q=has(d,e);if(q)return q}return server(d)}
 for(const d of this.tests){const q=page(d);if(q)q.diag.err([q.n.s,q.n.e],'S002',{})}for(const d of[...this.apis,...this.jobs,...(this.seed?[this.seed]:[])]){const q=page(d);if(q?.via.length)q.diag.err([q.n.s,q.n.e],'S002',{})}
 for(const d of this.looks){const q=first(d,['db','srv','net','wait','ext','auth','write']);if(q)q.diag.err([q.n.s,q.n.e],'S022',{name:d.name})}
@@ -2040,11 +2064,12 @@ for(const m of this.mods)for(const d of m.ast.decls){if(d.k==='Shape')for(const 
 if(d.k==='Store'){for(const f of d.fields){if(!f.ctx)continue;const q=has(f,'slow'),p=page(f);if(q)q.diag.err([q.n.s,q.n.e],'S019',{what:'default'});else if(p?.via.length)p.diag.err([p.n.s,p.n.e],'S002',{})}for(const ru of d.rules)if(ru.ctx){const w=has(ru,'write'),q=has(ru,'slow'),p=page(ru);if(w)w.diag.err([w.n.s,w.n.e],'S020',{});else if(q)q.diag.err([q.n.s,q.n.e],'S019',{what:'rule'});else if(p?.via.length)p.diag.err([p.n.s,p.n.e],'S002',{})}}}
 for(const d of[...this.apis,...this.jobs,...(this.seed?[this.seed]:[])])d.waits=!!has(d,'slow')
 for(const d of this.apis)if(d.method==='GET'){const q=has(d,'write')||has(d,'auth');if(q)q.diag.err([q.n.s,q.n.e],'S023',{})}
+for(const d of[...this.fns,...this.apis])if(d.needs)for(const p of asked(d.needs,d.params.filter(q=>q.init)))if(['db','srv','net','ext','js','auth','wait','write','who'].some(e=>has({ctx:p,mod:d.mod},e)))d.mod.diag.err([p.init.s,p.init.e],'S035',{name:p.name})
 const wire=(d,diag)=>{for(const[c,at]of calls(d))if(c.k==='Fn'&&c.place==='server'&&!c.wire){c.wire=true;const a=at.n||at;if(c.trusted&&!c.needs)(at.diag||c.mod.diag).err([c.ns,c.ne],'S012',{name:c.name});if(!seal(c.rt))(at.diag||c.mod.diag).err([a.s,a.e],'S001',{what:'page'})}else if(c.k==='Fn'&&c.place!=='server'&&!c.seenC){c.seenC=true;wire(c)}}
-for(const d of[...this.views,...this.pages,...(this.layout?[this.layout]:[])]){wire(d);for(const[c,at]of d.ctx?.shown||[])if(c.k==='Fn'&&c.writes)at.diag.err([at.n.s,at.n.e],'S016',{name:c.name})}
+for(const d of[...this.views,...this.pages,...(this.layout?[this.layout]:[])]){wire(d);for(const[c,at]of d.ctx?.shown||[])if(c.k==='Fn'&&(c.writes||(c.screen&&!at.stored)))at.diag.err([at.n.s,at.n.e],c.writes?'S016':'S033',{name:c.name})}
 const ps=this.views.flatMap(v=>v.params);for(let go=true;go;){go=false;for(const p of ps)if(p.sym?.drawn)for(const s of p.from||[])if(!s.drawn)s.drawn=go=true;for(const p of ps)if(p.sym?.sync)for(const s of p.from||[])if(!s.sync)s.sync=go=true}
-for(const p of ps)if(p.sym?.drawn)for(const g of p.gives||[])if(g.c.k==='Fn'&&g.c.writes)g.diag.err([g.n.s,g.n.e],'S016',{name:g.c.name})}
-shut(){if(this.strict){const m=this.app.mod;this.enter(m);for(const i of this.strict.items){const s=i.from!==undefined?fnFrom(this,i)?.sym:this.look(i.store||i.fn),n=i.store?{s:i.ss,e:i.se}:i;if(s&&s.kind===(i.store?'store':'fn'))this.ref(s,n)}strict(this);for(const q of this.casts)if(files(q.t))q.diag.err([q.n.s,q.n.e],'S032',{name:q.name})}
+for(const p of ps)if(p.sym?.drawn)for(const g of p.gives||[])if(g.c.k==='Fn'&&(g.c.writes||(g.c.screen&&!g.stored)))g.diag.err([g.n.s,g.n.e],g.c.writes?'S016':'S033',{name:g.c.name})}
+shut(){if(this.strict){const m=this.app.mod;this.enter(m);for(const i of this.strict.items){const s=i.from!==undefined?fnFrom(this,i)?.sym:this.look(i.store||i.fn),n=i.store?{s:i.ss,e:i.se}:i;if(s&&s.kind===(i.store?'store':'fn'))this.ref(s,n)}strict(this);for(const q of this.casts)if(files(q.t))q.diag.err([q.n.s,q.n.e],'S032',{name:q.name});else if(vague(q.t))q.diag.err([q.n.s,q.n.e],'S036',{name:q.name})}
 if(this.audit)for(const ru of this.audit.rules)if(ru.all===true||(ru.cond&&!signed(ru.cond)))this.audit.mod.diag.err([ru.s,ru.e],'S026',{})}
 linkcheck(){const pats=this.pages.map(p=>new RegExp('^'+p.path.map(q=>typeof q==='string'?q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):'[^/]+').join('')+'$'))
 for(const{n,diag,soft}of this.links){const s=n.parts.map(p=>p.text??'\u0001').join('').split(/[?#]/)[0]
@@ -2213,10 +2238,10 @@ return{VARIANTS,DEFDUR,colorVar,MOTION,Styles}})();$m[21]=(()=>{const{bare}=$m[5
 const ICONS={plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',check:'<path d="m5 13 4.5 4.5L19 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',home:'<path d="m4 11 8-7 8 7v9h-5v-6H9v6H4v-9Z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>',users:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.500c.8-3.5 3.3-5.2 6.5-5.200s5.7 1.7 6.5 5.200M15.5 5.300a3.5 3.5 0 0 1 0 6.400M18 14.800c2 .7 3.2 2.3 3.7 4.7"/>',cart:'<path d="M3 4h2.500l2.3 11h10l2-8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="16.5" cy="19.5" r="1.3"/>',heart:'<path d="M12 20S4 15 4 9.300A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.300C20 15 12 20 12 20Z"/>',star:'<path d="m12 4 2.5 5.2 5.5.8-4 4 1 5.7-5-2.7-5 2.7 1-5.7-4-4 5.5-.8L12 4Z"/>',send:'<path d="M4 12 20 4l-4 16-4.5-6L4 12ZM11.5 14 20 4"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',chevron:'<path d="m9 5 7 7-7 7"/>',down:'<path d="m5 9 7 7 7-7"/>',up:'<path d="m5 15 7-7 7 7"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M18.4 5.600l-2.1 2.100M7.7 16.300l-2.1 2.1"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M18.7 5.300l-1.4 1.400M6.7 17.300l-1.4 1.4"/>',moon:'<path d="M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500Z"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 20.500h4"/>',lock:'<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',logout:'<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',play:'<path d="M7 5v14l12-7L7 5Z"/>',pause:'<path d="M8 5v14M16 5v14"/>',copy:'<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>',download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',upload:'<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',chart:'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',chat:'<path d="M4 5h16v11H9l-5 4V5Z"/>',calendar:'<path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4"/>',clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',folder:'<path d="M3 6h7l2 2h9v11H3z"/>',image:'<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9" r="1.2"/>',link:'<path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.700l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.700l1-1"/>',globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>',info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.800v.2"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>'}
 bare(ICONS)
 return{ICONS}})();$m[19]=(()=>{const{boxOf}=$m[11]
-const{r,usage,METHODS,rowLabel,subst,fieldsOf,show,holds}=$m[16]
+const{r,usage,METHODS,rowLabel,subst,fieldsOf,show,holds,flat,funs,takes}=$m[16]
 const{TAGS,EVENTS,GIVES}=$m[8]
 const{kids}=$m[12]
-const{isMe,needsMe,fnMe,alts,signed}=$m[13]
+const{isMe,needsMe,fnMe,alts,asked,signed}=$m[13]
 const{constant}=$m[15]
 const{Styles,colorVar}=$m[20]
 const{mark,finish}=$m[17]
@@ -2313,7 +2338,9 @@ return`$say(${v})`}
 each(l){const k=this.un(l.of).k;return['text','int','num','size','color','json','var'].includes(k)?'':`,x=>${this.say(l.of,'x')}`}
 kd(d){this.kindsUsed.add(d);return'K$'+d.sym.js}
 tail(n){const s=this.x(n);return/^[\w$.\u0002\u0003:]+$/.test(s)||/^"[^"\\]*"$/.test(s)||['Call','Mem','Idx','Id','List','Str'].includes(n.k)&&!/^(await|\u0002[\d:]+\u0003await)/.test(s)&&!/[?&|]/.test(s.replace(/\?\./g,'').replace(/"[^"]*"|\([^()]*\)/g,''))?s:`(${s})`}
-x(n){if(n.as)return n.as
+x(n){const s=this.x1(n);return n.hush&&this.side==='server'?`$hush(${s},${J(n.hush)})`:s}
+js(d,s){return flat(d.rt)?s:`$js(${this.C},${s},${funs(d.rt)?1:0})`}
+x1(n){if(n.as)return n.as
 if(this.side==='server'&&this.pmap?.has(n))return`$p[${this.pmap.get(n)}]`
 if(!n.cvd&&!this.opts.late&&['Bin','Neg','Call','Cond','Str','Num','Mem','Not'].includes(n.k)&&!n.remote){n.cvd=1;const v=constant(n);if(v===null||['number','string','boolean'].includes(typeof v))n.cv={v}}
 if(n.cv)return typeof n.cv.v==='number'&&n.cv.v<0?`(${n.cv.v})`:J(n.cv.v)
@@ -2350,7 +2377,7 @@ case'Range':return`$range(${this.x(n.a)},${this.x(n.b)})`
 case'Cond':return`(${this.cond(n.c)}?${this.x(n.a)}:${this.x(n.b)})`
 case'Match':{const v='$m'+ ++this.hoist;this.lam++;const s=`((${v})=>{${n.arms.map(a=>this.armx(a,v,()=>`return ${this.x(a.body)}`)).join('')}return null})(`;this.lam--;return s+`${this.x(n.x)})`}
 case'Is':{const v='$m'+ ++this.hoist;return`(${n.neg?'!':''}((${v})=>${this.pat(n.pat,v).c})(${this.x(n.a)}))`}
-case'Or$':return`(${this.x(n.a)}??${this.x(n.b)})`
+case'Or$':return n.b.k==='Lam'?`(${this.x(n.a)}??(${this.x(n.b)}))`:`(${this.x(n.a)}??${this.x(n.b)})`
 case'Try$':{const s=this.x(n.x);if(S&&!this.waits(n.x)&&!this.top)return`$db.try(${this.C},()=>${s[0]==='{'?`(${s})`:s})`;return this.waits(n.x)||/await /.test(s)?`(await (async()=>{try{return ${s}}catch{return null}})())`:`$try(()=>${s})`}
 case'Lam':return this.lamb(n)
 case'Cut':{const f=v=>S?`$spread(${this.C},${v},${J(n.fs)})`:`$of(${v},${J(n.fs)})`;return n.o?`($v=>$v==null?null:${f('$v')})(${this.x(n.x)})`:f(this.x(n.x))}
@@ -2361,7 +2388,7 @@ case'Call':return this.call(n)
 case'Visit':return`(await $t.visit(${this.C},${this.x(n.path)}))`}
 throw Error('gen '+n.k)}
 spread(i){const x=this.x(i.spread);return!i.pick?x:this.side==='server'&&this.un(i.spread.ty).k==='row'?`$spread(${this.C},${x},${J(i.pick)})`:`$of(${x},${J(i.pick)})`}
-text(n){const x=this.x(n);return this.side==='server'&&n.whole?`$plain(${this.C},${x})`:x}
+text(n,js){const x=this.x(n);return this.side==='server'&&n.whole?`$plain(${this.C},${x}${js?takes(js)||takes(n.ty)?',3':',2':''})`:x}
 lamb(n){if(n.given&&!n.given.sym?.drawn&&!n.given.sym?.sync)return this.with({mode:'act',lam:0,pre:[],async:false},()=>`async(${n.params.map(p=>p.sym?.js||p.name).join(',')})=>(${this.x(n.x)})`)
 this.lam++;const o=this.lamSyms;this.lamSyms=new Set([...(o||[]),...n.params.map(p=>p.sym)]);const s=`(${n.params.map(p=>p.sym?.js||p.name).join(',')})=>${n.truthy?this.cond(n.x):this.x(n.x).replace(/^\{/,'({')}`;this.lamSyms=o;this.lam--;return s}
 id(n){const S=this.side==='server',k=this.m(n)
@@ -2373,7 +2400,8 @@ case'builtin':if(S&&(s.js==='dark'||s.js==='route')){this.err(n,'S002',{});retur
 case'store':return`$db.find(${this.C},${this.plan({st:s.d})})`
 case'fn':{const d=s.d;if(this.away(n,d))return'null';this.useFn(d);if(S?d.asyncS:d.place==='server'||d.asyncC){if(S||!n.given||n.given.sym?.drawn||n.given.sym?.sync){this.err(n,'Q002',{name:d.name});return'null'}if(d.place==='server')return`((...a)=>$call(${J(s.js)},a))`}}
 return this.needC(s.d)&&S?`((...a)=>${s.js}(${this.C},...a))`:s.js
-case'extern':this.used.ext.add(s.d);return s.js;case'secret':return`${this.C}.secret(${J(s.d.name)})`}
+case'extern':{this.used.ext.add(s.d);if(!S)return s.js;const a=s.d.params.map((_,i)=>'a'+i);return`((${a.join(',')})=>${this.js(s.d,`${s.js}(${a.map((x,i)=>flat(s.d.pt[i])?x:`$plain(${this.C},${x},${takes(s.d.pt[i])?3:2})`).join(',')})`)})`}
+case'secret':return`${this.C}.secret(${J(s.d.name)})`}
 if(s.top){this.used.tops.add(s.d);return k+s.js+(s.reactive&&!S?'()':'')}
 return k+s.js+(s.reactive&&!S?'()':'')}
 useFn(d){this.used.fns.add(d)}
@@ -2417,17 +2445,18 @@ if(p.k==='PRange')return{c:`(${[`${v}!=null`,p.lo&&`${v}>=${this.x(p.lo)}`,p.hi&
 if(p.case)return{c:`$kn(${v})===${J(p.case.name)}`,b:p.binds.map((b,i)=>b.sym&&[b.sym.js,`${v}.${p.case.fields[i].name}`]).filter(Boolean)}
 if(p.bind)return{c:`${v}!=null`,b:[[p.bind.js,v]]}
 return{c:'false',b:[]}}
-args(n,params){return params.map((p,i)=>{const a=n.argv?.[i];return a?this.x(a):p.init?this.x(p.init):'null'})}
+args(n,params,d){const L=d?this.lazy(d):[];return params.map((p,i)=>{const a=n.argv?.[i];return a?this.x(a):L.includes(p)?'undefined':p.init?this.x(p.init):'null'})}
+lazy(d){return this.side==='server'&&d.needs?d.params.filter(p=>p.init&&(p.calls?.size||p.fx?.size)):[]}
 call(n){const S=this.side==='server',k=this.m(n),A=()=>n.args.map(a=>this.x(a))
 if(n.get)return`$db.find(${this.C},${this.plan({st:n.get,get:n.args[0]})})`
 if(n.shape)return`({${n.shape.fields.map((q,i)=>`${J(q.name)}:${n.argv[i]?this.x(n.argv[i]):q.init?this.x(q.init):'null'}`).join(',')}})`
 if(n.ccase)return`({$:${J(n.ccase.c.name)}${n.ccase.c.fields.map((f,i)=>`,${f.name}:${n.argv[i]?this.x(n.argv[i]):'null'}`).join('')}})`
-if(n.fnc){const d=n.fnc;if(this.away(n,d))return'null';const a=this.args(n,d.params);this.useFn(d)
+if(n.fnc){const d=n.fnc;if(this.away(n,d))return'null';const a=this.args(n,d.params,d);this.useFn(d)
 if(!S&&d.place==='server')return this.remote(n,`$call(${J(d.sym.js)},[${a.join(',')}])`)
 if(!S&&d.asyncC)return this.remote(n,`${d.sym.js}(${a.join(',')})`)
 if(S&&this.inA&&d.writes&&!d.asyncS)return`$db.all(${d.sym.js},[${[this.C,...a].join(',')}])`
 const s=`${k}${d.sym.js}(${(S&&this.needC(d)?[this.C,...a]:a).join(',')})`;if(S&&d.asyncS){if(this.lam)this.err(n,'Q002',{name:d.name});return`(await ${s})`}return s}
-if(n.ext){this.used.ext.add(n.ext);const s=`${k}${n.ext.sym.js}(${n.ext.params.map((p,i)=>{const a=n.argv?.[i];return a?this.text(a):p.init?this.x(p.init):'null'}).join(',')})`;return S||this.mode==='act'?(this.async=!S||this.async,this.lam?`$sync(${s},${J(n.ext.sym.name)})`:`(await ${s})`):s}
+if(n.ext){this.used.ext.add(n.ext);let s=`${k}${n.ext.sym.js}(${n.ext.params.map((p,i)=>{const a=n.argv?.[i];return a?this.text(a,n.ext.pt[i]):p.init?this.text(p.init,n.ext.pt[i]):'null'}).join(',')})`;if(S)s=this.js(n.ext,s);return S||this.mode==='act'?(this.async=!S||this.async,this.lam?`$sync(${s},${J(n.ext.sym.name)})`:`(await ${s})`):s}
 if(n.http){if(this.lam)this.err(n,'Q002',{name:'http'});return`(await ${this.C}.http(${J(n.http)},${A().join(',')}))`}
 if(!S&&['signup','login','logout'].includes(n.std))(this.auths||=new Set()).add(n.std)
 if(S&&this.lam&&['signup','login','logout','wait'].includes(n.std)){this.err(n,'Q002',{name:n.std});return'null'}
@@ -2629,8 +2658,10 @@ const n='$n'+ ++this.hoist;let s=`const ${n}=${radio?'$radios':'$input'}(p,{${o.
 const on=b.body.filter(q=>q.k==='On');if(b.act)s+=`$on(${n},"change",${this.handler(b.act,'event')});`;if(on.length)s+=`{const p=${n};${this.sub(on)}}`
 return`{${s}}`}
 fnCode(d){return this.with({mod:d.mod,mode:'act',lam:0,pre:null,async:false,trusted:d.trusted,inA:this.side==='server'&&d.asyncS,top:false,usedC:false},()=>{const S=this.side==='server',ps=d.params.map(p=>p.sym.js),body=d.expr?`return ${this.x(d.expr)};`:this.act(d.body),as=S?d.asyncS:d.asyncC||this.async
-const needs=S&&d.needs?`if(!(${this.needs(d.needs)}))$c.deny();`:'';if(S&&this.usedC&&!this.needC(d))throw Error(`${d.name} uses the request without receiving it`)
-return`${mark(d.mod,d)}${as?'async ':''}function ${d.sym.js}(${(S&&this.needC(d)?['$c',...ps]:ps).join(',')}){${S&&d.trusted?'$c=$c.trust();':''}${needs}${body}}`})}
+const L=this.lazy(d),needs=S&&d.needs?(L.length&&d.trusted?'const $u=$c,$t=$c.trust();$c=$t;':'')+this.gate(d,L):'';if(S&&this.usedC&&!this.needC(d))throw Error(`${d.name} uses the request without receiving it`)
+return`${mark(d.mod,d)}${as?'async ':''}function ${d.sym.js}(${(S&&this.needC(d)?['$c',...ps]:ps).join(',')}){${S&&d.trusted&&!L.length?'$c=$c.trust();':''}${needs}${body}}`})}
+gate(d,inits=d.params.filter(p=>p.init)){const first=asked(d.needs,inits),put=l=>{const t=this.with({trusted:false},()=>l.map(p=>`if(${p.sym.js}===undefined)${p.sym.js}=${this.x(p.init)};`).join(''));return t&&d.trusted?`$c=$u;${t}$c=$t;`:t}
+return put(inits.filter(p=>first.has(p)))+(d.needs?`if(!(${this.needs(d.needs)}))$c.deny();`:'')+put(inits.filter(p=>!first.has(p)))}
 kindCode(has=()=>true){return[...this.kindsUsed].filter(has).map(d=>{const p=this.with({mod:d.mod||this.mods[0],mode:'act'},()=>d.cases.map(c=>`${J(c.name)}:${c.label?'()=>'+this.x(c.label):J(std.$text_capital((c.raw||c.name).replace(/_/g,' ')))}`).join(','));return`const K$${d.sym.js}={${p}};`}).join('\n')}
 flush(emit){const done=new Set(),out=[];let more=true
 while(more){more=false;for(const d of this.used.fns)if(!done.has(d)){done.add(d);more=true;if(emit(d))out.push({fn:d,code:this.mine(d,()=>this.fnCode(d))})}for(const d of this.used.tops)if(!done.has(d)){done.add(d);more=true;out.push({top:d,code:this.mine(d,()=>this.topCode(d))})}}
@@ -2665,7 +2696,7 @@ const by=v=>{const a=st.rules.filter(x=>x.verbs.includes(v));return`${v}:[${a.fi
 const fr={};for(const q of st.rules)for(const f of q.only)for(const v of q.verbs)((fr[v]||={})[f]||=[]).push(rule(q))
 return`${st.name}:{f:{${st.fields.map(f=>`${f.name}:{d:${D$(this.desc(f.ty))}${f.init?`,init:($c)=>${this.x(f.init)}`:''}${f.mods.unique?',u:1':''}${f.mods.index?',ix:1':''}${holds(f.ty)?',sec:1':''}}`).join(',')}},r:{${['read','create','change','delete'].map(by).join(',')}},fr:{${Object.entries(fr).map(([v,m])=>`${v}:{${Object.entries(m).map(([f,l])=>`${f}:[${l.join(',')}]`).join(',')}}`).join(',')}}${st.login?`,login:${J(st.login.field)},pw:${J(st.fields.find(f=>r(f.ty).of?.fmt==='password')?.name)}`:''}${st.built?',built:1':''}}`}))
 const wired=ck.fns.filter(d=>d.wire&&d.place==='server');wired.forEach(d=>this.useFn(d))
-const apis=ck.apis.map(d=>S(d,()=>{const ps=d.path.filter(p=>typeof p==='object');this.trusted=false;return`{method:${J(d.method)},path:${J(d.path.map(p=>typeof p==='object'?'{'+p.name+'}':p).join(''))},re:${where(d.path)},ps:[${ps.map(p=>D$(this.desc(p.ty))).join(',')}],bs:[${d.params.map(p=>`[${J(p.name)},${D$(this.desc(p.ty))},${p.init?1:0}]`).join(',')}],out:${D$(d.ctx.ret?this.with({full:true},()=>this.desc(d.ctx.ret,true)):['json'])},${d.waits?'async ':''}run($c${[...ps,...d.params].map(p=>','+p.sym.js).join('')}){${d.params.filter(p=>p.init).map(p=>`if(${p.sym.js}===undefined)${p.sym.js}=${this.x(p.init)};`).join('')}${d.needs?`if(!(${this.needs(d.needs)}))$c.deny();`:''}${this.act(d.body)}}}`}))
+const apis=ck.apis.map(d=>S(d,()=>{const ps=d.path.filter(p=>typeof p==='object');this.trusted=false;return`{method:${J(d.method)},path:${J(d.path.map(p=>typeof p==='object'?'{'+p.name+'}':p).join(''))},re:${where(d.path)},ps:[${ps.map(p=>D$(this.desc(p.ty))).join(',')}],bs:[${d.params.map(p=>`[${J(p.name)},${D$(this.desc(p.ty))},${p.init?1:0}]`).join(',')}],out:${D$(d.ctx.ret?this.with({full:true},()=>this.desc(d.ctx.ret,true)):['json'])},${d.waits?'async ':''}run($c${[...ps,...d.params].map(p=>','+p.sym.js).join('')}){${this.gate(d)}${this.act(d.body)}}}`}))
 const jobs=ck.jobs.map(d=>S(d,()=>`{every:${this.x(d.dur)},${d.waits?'async ':''}run($c){${this.act(d.body)}}}`))
 const seed=ck.seed?S(ck.seed,()=>{const b=this.act(ck.seed.body);return`${ck.seed.waits?'async ':''}($c)=>{${b}}`}):''
 const tests=this.opts.tests?ck.tests.map(d=>S(d,()=>this.with({trusted:false,inTest:true},()=>`{name:${J(d.name)},file:${J(d.mod.file)},async run($c,$t){${this.act(d.body)}}}`))):[]
@@ -2759,7 +2790,7 @@ const front=(capp,ext)=>{const b=shake([...C,runtime.browser],'$host $boot $env 
 const text=`const E=$host();E.ext={${ext.map(e=>`${e.sym.js}:$x${froms.indexOf(e.from.js)}.${e.name}`).join(',')}};\n${b.text}${set}$boot((()=>{${capp}})());`
 const names=new Set([...b.names,...localNames(bare(capp))]),f=finish(opts.dev?text:minify(text,names),mods,'app.js');if(imps)f.map.mappings=';'.repeat(froms.length)+f.map.mappings;return{browser:imps+f.code,map:f.map,from:froms}}
 if(live)({browser,map}=front(capp,[...g.cext]));const V=live&&g.visitor,visitor=V&&{layout:V.layout,...(V.live?front(V.code,V.ext):{browser:null,from:[]})}
-const sv=shake(base,bare(sapp)+' $env $money_format $label $Fail'),srv=finish(`"use strict";const {$db,$b,$as,$bg,$plain,$open,$spread}=$rt;\n${sv.text}${set}$env.lang=$rt.lang;$env.now=null;\nconst $prog=(()=>{${sapp}})();$prog.$fmt=$money_format;return $prog;`,mods,'server.js'),cl=finish(ssrText,mods,'ssr.js')
+const sv=shake(base,bare(sapp)+' $env $money_format $label $Fail'),srv=finish(`"use strict";const {$db,$b,$as,$bg,$plain,$js,$hush,$open,$spread}=$rt;\n${sv.text}${set}$env.lang=$rt.lang;$env.now=null;\nconst $prog=(()=>{${sapp}})();$prog.$fmt=$money_format;return $prog;`,mods,'server.js'),cl=finish(ssrText,mods,'ssr.js')
 return{ok:true,diags:v.diags,ck,mods,css,code:{client:capp,server:sapp},browser,map,visitor,ssr:cl.code,ssrMap:cl.map,server:srv.code,serverMap:srv.map,live,gen:g,pages:g.pageInfo.map(p=>({path:p.path,live:p.live,params:p.d.path.some(x=>typeof x==='object'),each:!!p.d.each,needs:!!p.d.needs})),externs:{client:[...new Set([...g.cext].map(e=>e.from.js))],server:[...new Set([...g.sext,...[...g.cext].filter(e=>e.side!=='client')].map(e=>e.from.js))],names:ck.externs.map(e=>({name:e.name,js:e.sym.js,from:e.from.js,side:e.side}))},secrets:(ck.secrets||[]).map(d=>[d.name,strOf(d.env)||d.name]),needsServer:!!(ck.stores.length||g.queries.length||ck.fns.some(f=>f.wire&&f.place==='server')||ck.apis.length||ck.jobs.length||ck.user||ck.strict),meta:{...(ck.strict?{strict:allow(ck)}:{}),...(ck.takesFiles?{files:1}:{}),...(ck.frames?{frames:[...ck.frames].sort()}:{}),langs,lang:langs[0]||app.lang||'en',currency:cur,title:strOf(ck.app?.name)||strOf(app.title)||'Hariri',description:strOf(app.description)||'',icon:strOf(app.icon)||'',url:(strOf(app.url)||'').replace(/\/$/,''),image:strOf(app.image)||''}}}
 return{render:$m[9].render,message:$m[9].message,lineCol:$m[9].lineCol,hash,ICONS,load,analyze,single,verify,compileFilm,compile}})();$m[23]=(()=>{const{lex}=$m[6]
 const{AR,AR_REV}=$m[7]

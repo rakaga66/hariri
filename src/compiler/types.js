@@ -21,6 +21,29 @@ export function holds(t, seen = new Set()) {
   return !!t.of && holds(t.of, seen)
 }
 // فيها ملف؟ في أي مكان منها. الصف يوصل برقمه بس، فما نشوف داخله
+// فيه نوع ما انعرف: حرف من دالة عامة، أو قيمة ما أحد كتب نوعها
+// قيمة ما ممكن يكون فيها صف: نص أو رقم أو وقت
+export const flat = t => { t = r(t); return t.k === 'opt' || t.k === 'secret' ? flat(t.of) : ['text', 'int', 'num', 'flag', 'money', 'time', 'dur', 'size', 'color', 'unit'].includes(t.k) }
+// فيها دالة ممكن تنادى؟ في أي مكان منها، والنوع اللي ما انعرف ينحسب منها
+export function funs(t, seen = new Set()) {
+  t = r(t); if (['fn', 'var', 'tp'].includes(t.k)) return true; if (t.k === 'rec') return Object.values(t.f).some(x => funs(x, seen))
+  if (t.k === 'shape' || t.k === 'kind') { if ((t.args || []).some(x => funs(x, seen))) return true; if (seen.has(t.d)) return false; seen.add(t.d); return (t.k === 'shape' ? Object.values(t.d.ftypes()) : t.d.cases.flatMap(c => c.fields.map(f => f.ty))).some(x => x && r(x).k !== 'tp' && funs(x, seen)) }
+  return !!t.of && funs(t.of, seen)
+}
+// دوالنا اللي فيها، ممكن JavaScript يعطيها دوال؟ json ما نعرف وش فيه
+export function takes(t, seen = new Set()) {
+  t = r(t); if (['var', 'tp', 'json'].includes(t.k)) return true; if (t.k === 'fn') return t.params.some(p => funs(p)) || takes(t.ret, seen); if (t.k === 'rec') return Object.values(t.f).some(x => takes(x, seen))
+  return t.k === 'shape' || t.k === 'kind' ? funs(t) : !!t.of && takes(t.of, seen)
+}
+// دالة ترجّع شي انعطت لمكان يبيها ما ترجّع شي: نوعها الجديد، ومكانها داخل القيمة عشان اللي ترجعه ينرمى وقت التشغيل
+export function quiet(want, t) {
+  want = r(want); t = r(t); if (want.k === 'opt') want = r(want.of); if (t.k === 'opt') { const q = quiet(want, t.of); return q && { t: opt(q.t), d: q.d } }
+  if (want.k === 'fn' && t.k === 'fn') return r(want.ret).k === 'unit' && !['unit', 'err'].includes(r(t.ret).k) ? { t: fnT(t.params, T.unit), d: 1 } : null
+  if ((want.k === 'list' || want.k === 'map') && t.k === want.k) { const q = quiet(want.of, t.of); return q && { t: { ...t, of: q.t }, d: [q.d] } }
+  if (t.k !== 'rec' || !['rec', 'shape', 'map'].includes(want.k)) return null
+  const w = want.k === 'map' ? null : fieldsOf(want), f = {}, d = {}; for (const k in t.f) { const x = w ? w[k] : want.of, q = x && quiet(x, t.f[k]); if (q) { f[k] = q.t; d[k] = q.d } } return Object.keys(d).length ? { t: { ...t, f: bare({ ...t.f, ...f }) }, d } : null
+}
+export function vague(t) { t = r(t); return t.k === 'var' || t.k === 'tp' || (t.of ? vague(t.of) : false) || (t.args || []).some(vague) || (t.k === 'rec' && Object.values(t.f).some(vague)) }
 export function files(t, seen = new Set()) {
   t = r(t); if (t.k === 'file') return true; if (t.k === 'row') return false; if (t.k === 'rec') return Object.values(t.f).some(x => files(x, seen))
   if (t.k === 'shape' || t.k === 'kind') { if (seen.has(t.d)) return false; seen.add(t.d); return (t.args || []).some(x => files(x, seen)) || (t.k === 'shape' ? Object.values(fieldsOf(t)) : t.d.cases.flatMap(c => c.fields.map(f => f.ty))).some(x => files(x, seen)) }
@@ -126,7 +149,7 @@ export function assign(to, from) {
     case 'list': case 'map': return assign(to.of, from.of)
     case 'row': if (to.st !== from.st) return false; flow(from.o, to.o); return true
     case 'kind': return to.d === from.d && to.args.every((a, i) => assign(a, from.args[i]))
-    case 'fn': return to.params.length >= from.params.length && from.params.every((p, i) => assign(p, to.params[i])) && (r(to.ret).k === 'unit' || assign(to.ret, from.ret))
+    case 'fn': return to.params.length >= from.params.length && from.params.every((p, i) => assign(p, to.params[i])) && assign(to.ret, from.ret) // دالة ترجّع شي مو «ما ترجّع شي»: القيمة كانت تكمل طريقها بدون نوع. شف quiet
   }
   return true
 }
@@ -140,8 +163,10 @@ export function join(a, b) {
   if (a.k === 'opt' || b.k === 'opt') { const j = join(a.k === 'opt' ? a.of : a, b.k === 'opt' ? b.of : b); return j && opt(j) }
   if (a.k === 'row' && b.k === 'row' && a.st === b.st) { const t = row(a.st); flow(a.o, t.o); flow(b.o, t.o); return t }
   if (a.k === 'list' && b.k === 'list') { const j = join(a.of, b.of); return j && list(j) }
-  if (assign(a, b)) return a.lo !== undefined || a.hi !== undefined || a.fmt ? { k: a.k } : a
-  if (assign(b, a)) return b
+  // سجل فيه json ما ينعرف وش فيه، حتى لو الفرع الثاني معروف
+  const mix = (t, o) => o.loose && !t.loose && (t.k === 'rec' || t.k === 'shape') ? { ...t, loose: o.loose } : t
+  if (assign(a, b)) return a.lo !== undefined || a.hi !== undefined || a.fmt ? { k: a.k } : mix(a, b)
+  if (assign(b, a)) return mix(b, a)
   return null
 }
 

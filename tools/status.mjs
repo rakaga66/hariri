@@ -20,7 +20,7 @@ const F = [
     ['استخدام مكتبات JavaScript', ['language', 'command line']]]],
   ['الأدوات', [
     ['`hariri new dev check test build run format`', ['command line', 'live reload in chrome', 'live reload in edge']], ['`hariri add remove install pack` من مجلد وعنوان وملف وgit', ['command line'], 'git تجرّب بمستودع على الجهاز. GitHub وnpm يحتاجان إنترنت فما تجربوا'], ['التحديث وقت الكتابة مع بقاء الحالة', ['live reload in chrome', 'live reload in edge']],
-    ['خادم اللغة LSP', ['language server']], ['إضافة المحرر والتصحيح بنقطة توقف', ['editor extension'], 'داخل Antigravity 1.107.0 المبني على VS Code. VS Code نفسه مو مثبت على الجهاز فما تجرب'], ['مثبّت ويندوز وإلغاء التثبيت', ['windows installer'], 'في مجلد تجريبي ومفتاح تسجيل تجريبي']]],
+    ['خادم اللغة LSP', ['language server']], ['إضافة المحرر والتصحيح بنقطة توقف', ['editor extension'], 'داخل VS Code 1.151.1، وقبله داخل Antigravity 1.107.0'], ['مثبّت ويندوز وإلغاء التثبيت', ['windows installer'], 'في مجلد تجريبي ومفتاح تسجيل تجريبي']]],
   ['الأفلام', [
     ['المشاهد والانتقالات والطبقات والحركات', ['film graphics', 'film camera', 'film rules']], ['لقطات الفيديو: قص وسرعة وزوم وقناع', ['film footage']], ['الصوت: مزج ومستوى وخفض تحت الكلام', ['film sound']], ['التوقيت من الكلام والكابشن', ['film words']], ['نفس الفيلم بأكثر من هوية، وبقيم من ملف', ['film themes']], ['المعاينة الحية', ['film live', 'film server']], ['فحص الوميض والسواد والكلام السريع والمنطقة الآمنة', ['film rules', 'film late']],
     ['قواعد الفحص في `hariri.json`: السواد، الهامش الآمن، السكون، الكلمات، وألوان اللقطات', ['film limits', 'film words', 'film sound']], ['`hariri read` و`hariri compare`', ['read a clip'], 'على مقاطع نعرف أرقامها. حركة الكاميرا في اللقطات المعقدة تنكتب «غير مؤكدة» بدل رقم مخمّن']]],

@@ -476,7 +476,7 @@ fn open<T>(a Answer<T>, other T) T = match a
   expect open(got(3), 0) == 3
 ```
 
-A shape is built by its name, `Line("Milk", qty: 2)`, or written as a record where the type is known, `let l Line = {name: "Milk"}`. Fields with a default may be left out, and `{...l, qty: 3}` copies with a change.
+A shape is built by its name, `Line("Milk", qty: 2)`, or written as a record where the type is known, `let l Line = {name: "Milk"}`. Fields with a default may be left out, and `{...l, qty: 3}` copies with a change. The fields of `json` are not known while compiling, so `{...j}` does not go into a shape or a store (T041): give it a shape first, with `j.as(Line)`. The same goes for a parameter whose type is a letter or was left out, since its fields are not known either.
 
 A case is written by its name, `got(3)`, or with its kind in front, `Answer.got(3)`. The longer form is needed when two kinds share a case name and the place does not say which kind it wants. `Payment.all` lists the cases that carry nothing. `.label` is the text for people, `.name` the word in the code.
 
@@ -911,7 +911,7 @@ The compiler follows the secret itself, through variables, lists, records, funct
 
 An `api GET` only reads: browsers, search engines and link previews open such addresses on their own, so a change in one is an error (S023). Use `api POST`. A row in the parameters is looked up by its `id`, under the store's read rule, and an unknown one answers 404.
 
-**Limits.** Each address gets a number of requests a minute: 6000 reads, 1200 calls to an `api`, 600 changes and 60 uploads. The key `limits` in `hariri.json` changes them or turns them off. A function with `needs` always runs on the server, even when it touches no data, so nobody can go around the question. Signing up is held to 20 accounts from one address in 10 minutes. A number that a visitor sends cannot hold the server either: a range has at most a million numbers, `repeat` and `pad` make at most ten million characters, and JSON goes at most 500 levels deep.
+**Limits.** Each address gets a number of requests a minute: 6000 reads, 1200 calls to an `api`, 600 changes and 60 uploads. The key `limits` in `hariri.json` changes them or turns them off. A function with `needs` always runs on the server, even when it touches no data, so nobody can go around the question. On the server, nothing of an `api` or of such a function runs before its `needs`, not even a default value. A default that `needs` itself asks about is worked out first, so it may touch nothing outside the function: no store, no site, no secret (S035). The default is always worked out with the rights of the caller, also in a `trusted fn`. Signing up and signing in count as changes, and signing out is never refused. Signing up is held to 20 accounts from one address in 10 minutes. A number that a visitor sends cannot hold the server either: a range has at most a million numbers, `repeat` and `pad` make at most ten million characters, and JSON goes at most 500 levels deep.
 
 Calling a server function from a page looks like any other call. The compiler writes the request, the checks and the error handling. `together` runs its lines at the same time, and `background` starts work without waiting.
 
@@ -947,6 +947,14 @@ use js "./chart.js"
   client fn draw(json) text
   server fn render(text) text
 ```
+
+A `client fn` runs in the browser only, and a page is first drawn on the server. So call it from an event and keep the result in a `var`. While drawing it is an error (S033). An action that you keep in a name, such as `let save = () => copy(t)`, is not looked into: call it from an event only.
+
+On the server, a row that goes into JavaScript leaves its secrets and the fields that the person may not read behind. That holds however it gets there: as an argument, as a default, through `list.map(render)`, or as the answer of a function that you hand over. A function that JavaScript gives you, such as `template("card")`, gets the same cut row when you call it. A row that JavaScript gives back is taken as JavaScript made it, so `mask(users)` may hide more, and `change` still asks the rules about the row in the store. When you write a secret on such a row it is stored, but the object itself never gets it, because JavaScript may still hold it. Dates, maps and objects of a class go back to JavaScript as they were.
+
+A function keeps the rights of the place where it was made: one that a `trusted fn` gives out still sees the fields that the `trusted fn` may see. Secrets are left behind there too.
+
+Where the type is `fn()`, a function that gives something back may still be used, but its value is dropped: nothing comes out of `job()`.
 
 `native` gives a library its own box on the page. Every value arrives as a function that returns the current value, a `var` also has `.set(value)`, and `box.watch(f)` runs `f` again when a value it read changes. A function returned from the library runs when the box goes away:
 
@@ -1279,7 +1287,7 @@ For programs where a mistake costs a lot: salaries, contracts, patients. `strict
 | `everyone page /login, read Notice, signup, GET /api/health, apply` | a page, a rule of a store, making an account, an `api`, or a server function, open to any visitor |
 | `http "https://api.example.com"` | requests from your server to that site |
 | `image`, `video`, `audio`, `embed`, `font "https://cdn.example.com"` | what a page may load from that site |
-| `js "./chart.js"` | a JavaScript file. The checks of the language stop at its door, so read it yourself |
+| `js "./chart.js"` | a JavaScript file. The checks of the language stop at its door, so read it yourself. Whoever opens a page that uses it gets the whole file |
 | `everyone total from "./lib"`, `total from "kit"` | when two server functions have one name: the bare name is the one in the main file, and the others are written with their file or package. One line never opens two functions |
 
 A rule counts as closed only when the compiler can prove that it never holds without an account: `when me`, `when owner == me`, `when me.role == admin`. A rule such as `when public` is open to visitors, and belongs in the list. A site is `https` and its name alone. Plain `http://` is accepted only for requests of your server to a machine inside your own network, such as `http://hr.internal:8080` or `http://10.0.0.5`. A rule that is open to visitors is listed even when every row happens to be closed.
@@ -1289,12 +1297,12 @@ A rule counts as closed only when the compiler can prove that it never holds wit
 - Sends requests to the listed sites only. An address put together while running is checked before it is used, and so is every redirect.
 - Tells the browser the same list, in the `content-security-policy`.
 - Answers over `https` only. Put it behind a proxy that serves `https`, and start with `TRUST_PROXY=1`. The proxy has to set `x-forwarded-proto` and `x-forwarded-for` itself, whatever the visitor sent, and nothing but the proxy may reach the port of the app. Without `TRUST_PROXY=1` the app does not start, unless you add `--local` to try it on your own computer. Never use `--local` on a server.
-- Gives a visitor a JavaScript file that holds the open pages and what they use, nothing else. The whole file, with the text of the closed pages, goes only to people who signed in, whatever their role: the words and code of the page for managers are in the file of every employee, while its data stays behind the rules. A visitor can still tell that a closed page exists, because it answers differently from a missing one. What stands in an open page is in the visitor's file even under `if me`, and so is the layout when an open page uses it. The style file is one for all, and so are pictures that the program names.
+- Gives a visitor a JavaScript file that holds the open pages and what they use, nothing else. The whole file, with the text of the closed pages, goes only to people who signed in, whatever their role: the words and code of the page for managers are in the file of every employee, while its data stays behind the rules. A visitor can still tell that a closed page exists, because it answers differently from a missing one. What stands in an open page is in the visitor's file even under `if me`, and so is the layout when an open page uses it. The style file is one for all, and so are pictures that the program names. So a visitor who opens it can read these from a closed page too: the names of its fonts and areas, the addresses of its pictures, and text written with `say` in `behind` or `front`.
 - Marks every page `private, no-store`, so that nothing on the way keeps a copy.
 - Ends a sign-in after 12 hours instead of 30 days, and takes new passwords of 12 letters or more. An older, shorter password still signs in.
-- Slows down guesses at one account from many addresses: 10 in 10 minutes. A browser that signed in to this account before carries a cookie that says so, and the guesses of others do not hold it up. A new browser waits like everyone else, so somebody who keeps guessing can still delay a first sign-in from a new device. A sign-in that succeeds is not counted, so an office behind one address is fine.
+- Slows down guesses at one account from many addresses: 10 in 10 minutes. A browser that signed in to this account before carries a cookie that says so, and the guesses of others do not hold it up. When the page itself calls `login`, neither does a stranger behind the same address who sends many requests. A function of yours that calls `login` counts for the address, like any other change. All such browsers of one account have 40 guesses in 10 minutes between them. The cookie ends with the password: after a change, only the browser that made it is still known. A new browser waits like everyone else, so somebody who keeps guessing can still delay a first sign-in from a new device. A sign-in that succeeds is not counted as a guess, so an office behind one address is fine. A browser remembers one account only, the last one that signed in on it.
 - Counts the limits on changes, functions and uploads for each person who signed in, not for each address.
-- Opens an uploaded file only with the proof that comes with its row, so only for a person who may read that row. The proof is made for that person and lasts a day or two. A file whose row you can no longer read may therefore still open until the next day, if you kept its address. Only people who signed in may upload. Files in `public/` are open to all, as always. A file never comes in inside `json`: `j.as(Paper)` is refused when `Paper` holds a file (S032). Return the file itself from a function, not its `url`, because the address is made for one person.
+- Opens an uploaded file only with the proof that comes with its row, so only for a person who may read that row. The proof is made for that person and lasts a day or two. A file whose row you can no longer read may therefore still open until the next day, if you kept its address. Only people who signed in may upload. Files in `public/` are open to all, as always. A file never comes in inside `json`: `j.as(Paper)` is refused when `Paper` holds a file (S032), and `j.as(Box)` when nothing says what is inside the box (S036). Return the file itself from a function, not its `url`, because the address is made for one person.
 - Refuses `csp`, looser `limits`, and headers that touch any of this in `hariri.json`, and `hariri build --maps`, which would publish the source.
 
 `hariri dev` is for your own computer: it answers without `https`, shows errors in full, and serves the source next to the script. Never open it to others.
@@ -1318,9 +1326,9 @@ hariri audit check --seal 1204:3fa9…    and is it still the log of that day?
 hariri audit accept --why "…"      keep rows that were put right by hand. The log says so
 ```
 
-`check` goes through the whole log and compares it with the rows as they are now, so it also finds a salary that somebody changed in the database file. The app prints the newest seal when it starts, and in every hour that brought new entries. Keep those lines on another machine: with one of them, `check --seal` finds out that somebody cut the end of the log or put back an old copy.
+`check` goes through the whole log and compares it with the rows as they are now, so it also finds a salary that somebody changed in the database file. A value that is kept as another kind, such as text where a number belongs, counts as changed, and so does a trigger that somebody left in the file. A view in the place of a table, a table that was built again so that ids may repeat or letters compare in another way, two rows with one id, and an index that leads to another row are found too, because the app could read something else than what is checked. For those, put back a copy of the database: `accept` takes rows, not tables. The app prints the newest seal when it starts, and in every hour that brought new entries. Keep those lines on another machine: with one of them, `check --seal` finds out that somebody cut the end of the log or put back an old copy.
 
-What it cannot do: somebody who has both the database and the key can write a false log, so keep the key away from the database. `check` compares the rows of your stores and their fields. It does not notice a changed order of rows, or a column or a table that somebody added to the file and your program does not know. Reading is not written down. What happened while `audit` was off is not in the log, and `check` says that the rows differ. On our computer an entry took about 0.1 ms more for each write.
+What it cannot do: somebody who has both the database and the key can write a false log, so keep the key away from the database. `check` compares the rows of your stores and their fields. It does not notice a changed order of rows, or a column or a table that somebody added to the file and your program does not know. Reading is not written down. Neither is an upload by itself, only the row that uses the file, nor a guess at a password that was turned away by the limit before it was checked. What happened while `audit` was off is not in the log, and `check` says that the rows differ. On our computer an entry took about 0.1 ms more for each write.
 
 # Design and motion
 
@@ -3214,6 +3222,7 @@ Search it for a code.
 | `T036` | "…" calls itself, so its result type must be written | Example: fn …(…) int |
 | `T039` | A small function always gets every value, so "…" cannot have a default | Take the default out, or write a full fn. |
 | `T040` | "unique" compares one value with another, and … has no fixed order | Keep the part that must not repeat in a field of its own, and make that one unique. |
+| `T041` | "..." cannot copy … here: its fields are not known while compiling, so all of them would be lost | Give it a shape first: j.as(Shape), or write the fields one by one: title: … |
 | `T038` | … contains itself with a bigger type every time, so it never ends | Inside …, use it with the same types it was given. |
 | `T037` | "…" is …, it cannot be called | Remove the parentheses. |
 
@@ -3252,6 +3261,10 @@ Search it for a code.
 | `S030` | "…" is listed under strict, and the program has no use for it | Delete it. The list says exactly what is open, no more and no less. |
 | `S031` | This address is put together while the app runs, so strict needs to know where it may go | Write the sites under strict, and the server refuses all others: http "https://api.example.com" |
 | `S032` | … holds a file, and under strict json does not turn into a file | Nobody checked whose file it is. Take the file by itself, with its own type: fn keep(photo image) |
+| `S033` | "…" works in the browser only, and a page is first drawn on the server | Call it from an event and keep the result in a var, for example: on start, or button "Show" -> … |
+| `S034` | signup names every field, so that a visitor cannot send one more, such as a role | Write them one by one: signup({email: email, password: password}) |
+| `S035` | needs asks about …, and the value … takes when it is left out reaches outside the function | Nobody has been let in yet at that point. Give … a type with ? and no value, and work it out in the body: let v = … ?? … |
+| `S036` | What is inside this … is not known here, and under strict it could be a file | Write its type where the json is read, for example: let p …<int>? = j.as(…) |
 | `S024` | A film shows the same thing every time, and this can change | "…" cannot read stores, the visitor, the network, the time or a random number. Give it the value as an input: film …(price num = 5) |
 
 ## Reach and reading

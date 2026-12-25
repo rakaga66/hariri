@@ -210,12 +210,13 @@ export class Parser {
   }
   tparams() { const tps = []; if (this.is('<') ) { this.next(); do tps.push(this.ident().v); while (this.eat(',')); this.want('>') } return tps }
   d_shape() { const s = this.next(), id = this.ident(), tps = this.tparams(); return this.n('Shape', s, { name: id.v, ns: id.s, ne: id.e, tps, fields: this.fields() }) }
+  plainText() { const v = this.primary(), still = q => q.langs ? Object.values(q.langs).every(still) : q.k === 'Str' && !q.parts.some(p => p.x !== undefined); if (!still(v)) this.fail('P001', { want: 'text in quotes', got: 'a value that has to be worked out' }, [v.s, v.e]); return v }
   cases() {
     const cases = []
     do {
       const c = this.ident('case name'), fields = []
       if (this.is('(') && !this.k.sb) { this.next(); while (!this.is(')')) { const f = this.ident(); fields.push({ name: f.v, type: this.type(), s: f.s, e: f.e }); if (!this.eat(',')) break } this.want(')') }
-      cases.push({ name: c.v, raw: c.raw, s: c.s, e: c.e, fields, label: this.isT('str') ? this.primary() : null })
+      cases.push({ name: c.v, raw: c.raw, s: c.s, e: c.e, fields, label: this.isT('str') ? this.plainText() : null })
     } while (this.eat('|'))
     return cases
   }
