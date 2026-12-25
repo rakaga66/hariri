@@ -7,5 +7,7 @@
 - [The whole language in one file](llms-full.txt): read this if you can read only one thing
 - [Install and start](en/start): for a person
 - [The Hariri language](en/reference): the specification
+- [Design and motion](en/design): whole pages with paints, grids, scroll motion, drawing and dragging
+- [HTML, CSS and JavaScript in Hariri](en/from-html): the word here for each thing you know from the web
 - [Every word of Hariri](en/api): elements, styles, motions, functions, commands and settings
 - [Every message of the compiler](en/errors): each with its fix

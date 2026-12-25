@@ -1,0 +1,1 @@
+{const l=location.pathname.slice(7).split('/')[1],t=[...document.querySelectorAll('template[lang]')].find(t=>t.lang===l),h=document.documentElement;if(t){h.lang=l;h.dir=t.dir;document.title=t.title;document.body.replaceChildren(t.content)}}

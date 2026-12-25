@@ -5,7 +5,7 @@ Hariri is a small language for whole websites and for films. Its files end in .h
 
 If you cannot run commands, write the program, then ask the person to run `hariri check` and to paste what it prints. Each message says what is wrong, where, and how to fix it.
 
-The parts: Writing Hariri · The Hariri language · Every word of Hariri · Short recipes · Films in Hariri · Every message of the compiler
+The parts: Writing Hariri · The Hariri language · Design and motion · HTML, CSS and JavaScript in Hariri · Every word of Hariri · Short recipes · Films in Hariri · Every message of the compiler
 
 # Writing Hariri
 
@@ -129,6 +129,7 @@ The compiler decides what runs in the browser and what runs on the server from t
 | `for (i = 0; i < 3; i++)` | `for i in 0..2`. Both ends are inside |
 | `width: calc(100% - 2rem)` | `width (100% - 2rem)` |
 | `margin-left` | `margin start`. Sides are `x y top bottom start end` |
+| `<h1><span>…</span></h1>` | `h1 "" size 3rem`, with the `span` lines under it. The empty text is required |
 | `role="button"`, `label` | the second text of a field is its label, and it is required |
 | `useState`, `ref`, stores of state | `var` in a page, or at the top of a file for all pages, with `saved` to keep it |
 | `await f()` | `f()`. Waiting is done for you |
@@ -179,6 +180,32 @@ page /
     text "Closed on Friday" color bad
 ```
 
+For a page that has to look designed, the words are here, so do not reach for CSS or a script:
+
+```hariri
+motion open
+  from scale 0.6
+  to scale 1
+
+page /
+  title "Harvest"
+  var turn = 0.0
+  main width 100% pad 0
+    section height 80vh pad 8 push end bg linear(down, brand, mix(brand, ink, 0.6)) behind(pattern dots 18px 1px fade(white, 0.2))
+      h1 "" size 3rem..7rem color white
+        span "Dates, "
+        span "from tree to door" weight 300
+    section story height 220vh still(height auto)
+      grid sticky 0 height 100vh items center pad 8 gap 8 zones "photo words" phone(zones "photo" "words")
+        box zone "photo" bg conic(brand, warn, brand) height 60vh cut hexagon scrub open story 0% 60%
+        text "Picked in August, packed the same day." size 2rem zone "words" scrub fade story 30% 70%
+    canvas 400 120 width 100% spoken "A line that turns as you drag"
+      on draw pen -> pen.line(200, 60, 200 + cos(turn) * 90, 60 + sin(turn) * 50, brand, 4)
+      on drag p -> turn = p.dx / 60
+```
+
+the part "Design and motion" below has one whole program for each of these, and the part "HTML, CSS and JavaScript in Hariri" below gives the word for each thing you would write in HTML, CSS or JavaScript. What a hand does by dragging, a key must be able to do too.
+
 Keep designs quiet: one accent colour, no loud gradients, motion that explains something.
 
 ## Films
@@ -215,6 +242,8 @@ film sale(name text = "Desk lamp")
 | File | Read it for |
 |---|---|
 | the part "The Hariri language" below | The whole language: types, data and rules, pages, events, server work, languages, packages, tests, films |
+| the part "Design and motion" below | Paints, layers, named grids, scroll motion, drawing, dragging, fonts: whole programs to start a designed page from |
+| the part "HTML, CSS and JavaScript in Hariri" below | The word here for each thing you know from HTML, CSS and JavaScript, and what has no word yet |
 | the part "Every word of Hariri" below | Every element, style, motion, function, command and setting, one line each |
 | the part "Short recipes" below | Search, uploads, dark mode, paging and other small complete programs |
 | the part "Films in Hariri" below | Scenes, footage, voice and captions, themes, checks, reading a clip |
@@ -595,7 +624,7 @@ layout
 
 `needs` guards a page on the server and in the browser. It is asked before any data arrives, so it uses `me`, the address and what is fixed, and data in it is an error (S021): for a row, ask inside the page. `layout` wraps every page, and a page marked `bare` skips it. `let x = Post(id) else missing` shows the 404 page, and `else go /` sends the visitor somewhere else, also when the row is deleted while the page is open. Links to a page that does not exist are compile errors. An address made from what a visitor sent, such as `else go /{next}`, never leads to another site.
 
-A page with nothing interactive is sent as plain HTML with no JavaScript.
+A page with nothing interactive is sent as plain HTML with no JavaScript. Motion, scroll effects, states and menus do not need any either.
 
 A page gets a readable frame: 48rem wide with space around it. A page that has its own `main` or `section`, or whose only element has both `hcenter` and `pad`, draws its own frame.
 
@@ -607,13 +636,15 @@ A page gets a readable frame: 48rem wide with space around it. A page that has i
 
 | Group | Elements |
 |---|---|
-| Boxes | `column row grid stack center box card spacer divider` |
+| Boxes | `column row grid stack center box card spacer divider figure caption` |
 | Parts of a page | `header nav main section article aside footer` |
-| Words | `h1 h2 h3 h4 text span small strong em quote code pre badge markdown` |
-| Actions | `button link` |
-| Media | `image video audio icon svg` |
-| Lists | `list item table tr th td fold` |
-| Forms | `form field area check toggle choice pick slider progress` |
+| Words | `h1 h2 h3 h4 text span small strong em quote code pre kbd marked sub sup datetime address badge markdown` |
+| Actions | `button link menu` |
+| Media | `image video audio icon canvas embed` |
+| Drawings | `svg g path circle ellipse rect line polyline polygon label` |
+| Lists | `list numbered item terms term detail fold` |
+| Tables | `table caption thead tr th td tfoot` |
+| Forms | `form fields field area check toggle choice pick slider progress meter` |
 | Over the page | `dialog` |
 
 ```hariri view
@@ -634,6 +665,8 @@ dialog open "Details"
 ```
 
 An input is tied to a `var` or to a field of a row. Its kind, limits and required state come from the type, so `field user.email "Email"` is an email box that refuses bad addresses, and a `var due time? = none` gets a box for a date and an hour. A `var` that is plain text takes its kind from where it goes: when its value reaches a password, what is typed is hidden, and so is the box it is compared with. `choice` lists the cases of a kind, or the items of `from`. `pick` shows the same choices side by side, all visible. On a picture, video or file it takes one from the visitor's device and uploads it. The second value is the label, which screen readers use. Leaving it out is an error.
+
+An element of words that only holds other elements takes an empty text first: `h1 "" size 3rem`, with the pieces on the lines under it. `menu "More"` is a button that opens the links and buttons under it. `tip "…"` shows a few words on hover and on focus. `suggest` offers values while someone types, and `dateonly` asks for a day without an hour. `across` and `down` join cells of a table. `embed` shows a page of another site: its address begins with a fixed `https` site (P056), and the browser is told to open frames from the sites the program names and from no other. The Playground opens none, and a film cannot hold one.
 
 Conditions, loops and `match` work between elements as they do in functions. `for … else` draws the `else` part when the list is empty.
 
@@ -656,7 +689,35 @@ every 5s
 text "{log.count}"
 ```
 
-Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes.
+Events: `click submit input change enter key hover leave focus blur start stop drop`. `start` runs when the page opens in a browser, `stop` when it closes. `seen` and `unseen` run when an element comes into view and leaves it, `finished` when a video or sound ends. `on key` straight under a `page` listens everywhere on that page. Under an element it listens only while the visitor is typing or standing inside that element.
+
+Some events tell you more when you give them a name:
+
+| Event | What the name holds |
+|---|---|
+| `move grab drag release click doubleclick rightclick` | `x y` from the corner of the element, `along down` as parts of it from 0 to 1 (`along` begins where reading begins), `dx dy` since the press, or since the last `move` |
+| `wheel` | `dx dy` |
+| `scroll` | `x y` in pixels, `along down` as parts from 0 to 1 |
+| `resize` | `width height` |
+| `draw` | the pen of a `canvas` |
+
+```hariri view
+var at = 0.0
+var size = 40.0
+var angle = 20.0
+let shown = tween(size, 300ms)
+box height 6rem bg surface cursor across
+  on drag p -> at = p.dx
+  on wheel w -> size = (size - w.dy / 20).clamp(10, 90)
+canvas 400 200 width 100% spoken "A turning line"
+  on draw pen ->
+    pen.ring(200, 100, shown, brand, 2)
+    pen.line(200, 100, 200 + cos(angle) * shown, 100 + sin(angle) * shown, ink, 3)
+every frame dt -> angle += dt.seconds * 30
+text "{at.round()}, {shown.round()}"
+```
+
+`drag` works with a mouse, a finger and a pen, and goes on outside the element until it is let go. `canvas 400 200` has its own units, so a drawing keeps its shape at any size and stays sharp, and `x y` of its events use the same units. `draw` runs again whenever a value it reads changes. `every frame` runs before each picture the screen shows, with the time since the last one, and rests while the page is hidden. `let shown = tween(value, 300ms)` is a number that glides to its new value. Angles are in degrees.
 
 ## 12. Views
 
@@ -683,14 +744,17 @@ page /
 
 ## 13. Style
 
-Style words follow the content. There are no class names and no separate file. Numbers are steps of 0.25rem; `px`, `rem`, `%`, `vw` and `fr` work too.
+Style words follow the content. There are no class names and no separate file. Numbers are steps of 0.25rem; `px rem em ch % vw vh vmin vmax fr` work too.
 
 | Group | Words |
 |---|---|
 | Space | `gap pad margin width height tall` with sides `x y top bottom start end` |
-| Words | `size weight bold italic mono display upper strike underline plain nowrap prewrap asis balance track lead align ltr rtl` |
-| Colour | `color bg border edge radius round shadow opacity blurred` |
-| Placing | `middle centered items between push self hcenter tight grow fixed min columns span ratio cover contain sticky pin relative layer scroll clip hide` |
+| Words | `size weight bold italic mono display upper strike underline plain nowrap prewrap asis balance pretty lines track lead align tabular vertical textcolumns textstroke family features axis ltr rtl` |
+| Colour | `color bg border edge outline radius round shadow textshadow opacity inputcolor caret` |
+| Shape and effects | `cut crop mask feather pattern vignette blurred bright contrast saturate gray hue invert tint curve blend backdrop` |
+| Placing | `middle centered items between push self hcenter tight order grow fixed min columns heights span cell zones zone subgrid ratio cover contain sticky pin place relative layer isolate scroll snap bars clip hide` |
+| Turning and depth | `rotate scale shift lift skew turn deep solid depth oneside` |
+| Pointer | `cursor through noselect resizable` |
 | Ready looks | `primary quiet danger big little muted` |
 
 ```hariri
@@ -707,10 +771,37 @@ page /
     text "Red when late" color bad if 2 > 1
 ```
 
+```hariri
+theme
+  brand #0a6b52 dark #55d6b0
+  title "Georgia"
+  travel fade 200ms
+
+page /
+  title "Paint"
+  main gap 6
+    h1 "Paint" family title size 2rem..4rem color linear(end, brand, ink)
+    box height 8rem radius 2rem 0 bg radial(at 20% 30%, fade(brand, 0.5) 0%, clear 60%) surface
+    grid zones "side main" "side foot" columns 12rem 1 gap 4 below(700px, zones "main" "side" "foot" columns 1)
+      box zone "side" pad 4 border
+        text "Side"
+      box zone "main" room pad 4 border
+        text "Grows with its own box" room(30rem, size 1.5rem)
+      box zone "foot" pad 4 behind(bg brand opacity 0.1) front(say "New" pin top end 2)
+        text "Foot"
+    list group
+      for n in 1..3
+        item "Row {n}" not(last(edge bottom)) group(hover(color brand))
+```
+
+* A paint goes where a colour goes in `bg`, `color` and `mask`: `linear(direction, colours…)`, `radial(at x y, …)`, `conic(angle, …)` and `picture("/a.webp", cover)`. The direction is `up down start end` or an angle. Each colour may say where it begins and where it ends: `brand 0% 40%`. `bg` takes several layers, the front one first, and the last may be a colour you work out: `bg linear(down, clear, black) (if hot then bad else good)`. `linear(repeat, …)` repeats.
+* `shadow 0 2px 6px 0 fade(ink, 0.2)` is a shadow of your own: across, down, blur, spread, colour, and `inset`. Write `shadow` again for one more.
+* States and screens are words with styles in brackets. States: `hover press focus checked disabled invalid open current empty first last odd even`, turned round by `not(…)` and asked of the element marked `group` by `group(…)`. Screens: `phone wide above(900px, …) below(500px, …) landscape touch print dark still rtl ltr`. `room(30rem, …)` asks how wide the element marked `room` is. Parts: `behind front letter marker placeholder selection backdrop`. They go inside each other, a part last: `hover(front(opacity 1))`.
+* `zones` draws a grid with names, one text for each row, and a dot is an empty cell. `columns` still gives the widths.
 * `20rem..60rem` is a range that follows the screen, for a width or a text size.
 * A style value that is worked out goes in brackets: `width (step * 2rem)`, `color (if late then bad else ink)`. Sizes can be added and multiplied, also when their units differ: `(100% - 4rem)`.
 * Rows wrap by themselves, and `grid min 16rem` fits as many columns as there is room for. `phone(…)`, `wide(…)`, `hover(…)`, `press(…)`, `focus(…)` and `dark(…)` cover the rest.
-* `font "Name" from "/fonts/a-400.woff2", "/fonts/a-700.woff2"` loads your own files from `public`. The weight is read from the name, and a file with `arabic` or `latin` in its name is only downloaded by pages that need that script.
+* Any name in `theme` with a text is a font: `title "Georgia"`, then `family title`. `font "Name" from "/fonts/a-400.woff2", "/fonts/a-700.woff2"` loads your own files from `public`. The weight is read from the name, and a file with `arabic` or `latin` in its name is only downloaded by pages that need that script.
 * Colours: `brand ink paper surface muted line good bad warn white black`. Each has a dark version. A pair that is hard to read is a compile warning.
 * `start` and `end` replace left and right, so Arabic pages mirror without extra work.
 
@@ -737,7 +828,27 @@ page /
     text "Wobble"
 ```
 
-`enter` plays when an element appears, `exit` before it leaves, `reveal` when it scrolls into view, `loop` always, and `move` glides rows to their new place. Ready motions: `fade rise drop slide pop blur flip draw float pulse spin sway marquee blink grow`. Visitors who ask for less motion get none. A `look` and a `motion` are written into the stylesheet, so they cannot read data (S022): choose the look in the page.
+`enter` plays when an element appears, `exit` before it leaves, `reveal` when it scrolls into view, `loop` always, and `move` glides rows to their new place. Ready motions: `fade rise drop slide pop blur flip draw float pulse spin sway marquee blink grow`. `stagger` gives each child its turn, and `bywords` each word. Visitors who ask for less motion get none. A `look` and a `motion` are written into the stylesheet, so they cannot read data (S022): choose the look in the page.
+
+```hariri
+motion widen
+  from scale 0.5 1
+  to scale 1 1
+
+page /
+  title "Scroll"
+  main gap 10
+    h1 "Eight worlds" bywords enter rise shared "title"
+    box height 4px bg brand pin screen top start width 100% scrub widen page
+    section story height 300vh
+      box sticky 0 height 100vh still(height auto)
+        text "First half" scrub rise story 0% 50%
+        text "Second half" scrub rise story 50% 100%
+```
+
+`scrub` ties a motion to the scroll itself, forward and back, with no JavaScript: `enter` while the element comes in, `leave` while it goes out, `cross` for its whole way over the screen, `page` for the whole page, and `story` for the way through the element marked `story`. Two percentages choose a part of that way. A browser without scroll timelines, and a visitor who asks for less motion, see each element at rest, as its styles say. `still(…)` holds the styles for both of them.
+
+`travel fade 200ms` in `theme` is the motion between two pages. An element with the same `shared "name"` on both pages moves from its place on the first to its place on the second.
 
 ## 15. Server work
 
@@ -779,7 +890,7 @@ page /
 
 `sign`, `hash` and `same` use secrets without revealing them, and `http` may send one to the service it belongs to.
 
-The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. It does not follow a fact about it: a comparison, a length, or which way an `if` went may be shown. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
+The compiler follows the secret itself, through variables, lists, records, functions, `json` and `join`. A page cannot read a secret field at all, not even in an `if`, a style, `where` or `by`: a search box over `where pin == q` would let a visitor guess it. Ask in a function, which then runs on the server. What the compiler does not follow is a fact that such a function sends back: a comparison, a length, or which way an `if` went. Compare with `same(a, b)`, which takes the same time whatever the answer is. A function from `use js` is trusted to return what its line says, so write `secret text` there when it gives back a secret. When such a function fails, the visitor sees only "Server error", and the whole message goes to the server's own log, with whatever the library wrote in it.
 
 An `api GET` only reads: browsers, search engines and link previews open such addresses on their own, so a change in one is an error (S023). Use `api POST`. A row in the parameters is looked up by its `id`, under the store's read rule, and an unknown one answers 404.
 
@@ -984,10 +1095,48 @@ test "adding an item"
 | درجة_اللون | `hue` | نقش | `pattern` | تعتيم_الأطراف | `vignette` |
 | يسعه | `fit` | عبر | `via` | يقول | `says` |
 | قبلها | `early` | اخفض | `duck` | كلام_المشهد | `said` |
-| لحظة_قول | `moment` | قبل_النهاية | `ending` | أساسي | `brand` |
-| حبر | `ink` | ورق | `paper` | سطح | `surface` |
-| ناجح | `good` | سيئ | `bad` | تحذير | `warn` |
-| أبيض | `white` | أسود | `black` |  |  |
+| لحظة_قول | `moment` | قبل_النهاية | `ending` | رسم_توضيحي | `figure` |
+| قائمة_منبثقة | `menu` | حقول | `fields` | تعليق | `caption` |
+| زر_لوحة | `kbd` | مظلل | `marked` | منخفض | `sub` |
+| مرتفع | `sup` | تاريخ | `datetime` | عنوان_تواصل | `address` |
+| تضمين | `embed` | لوحة | `canvas` | قائمة_مرقمة | `numbered` |
+| مصطلحات | `terms` | مصطلح | `term` | شرح | `detail` |
+| رأس_الجدول | `thead` | ذيل_الجدول | `tfoot` | مقياس | `meter` |
+| مضلع | `polygon` | بيضاوي | `ellipse` | قناع | `mask` |
+| ظل_الكلام | `textshadow` | إطار_خارجي | `outline` | لون_الحقول | `inputcolor` |
+| لون_المؤشر | `caret` | قص_بشكل | `cut` | ترتيب | `order` |
+| ارتفاعات | `heights` | موقع_الخلية | `cell` | مناطق | `zones` |
+| منطقة | `zone` | صفوف_الأب | `subgrid` | معزول | `isolate` |
+| يلقط | `snap` | أشرطة_التمرير | `bars` | مؤشر | `cursor` |
+| يمر_الضغط | `through` | بدون_تحديد | `noselect` | يتغير_حجمه | `resizable` |
+| أقصى_أسطر | `lines` | أنيق | `pretty` | أرقام_متساوية | `tabular` |
+| كتابة_عمودية | `vertical` | أعمدة_الكلام | `textcolumns` | لا_ينقسم | `unbroken` |
+| حدود_الكلام | `textstroke` | عائلة_الخط | `family` | ميزات_الخط | `features` |
+| محور_الخط | `axis` | يكتب | `say` | منظور | `deep` |
+| مجسم | `solid` | وجه_واحد | `oneside` | عمق | `depth` |
+| الأب | `group` | المكان | `room` | قصة | `story` |
+| مع_التمرير | `scrub` | كلمة_كلمة | `bywords` | مشترك | `shared` |
+| تلميحة | `tip` | عرضا | `across` | للأسفل | `down` |
+| للأعلى | `up` | يقترح | `suggest` | تاريخ_فقط | `dateonly` |
+| مختار | `checked` | غير_صالح | `invalid` | مفتوح | `open` |
+| الحالي | `current` | خال | `empty` | الأول | `first` |
+| الأخير | `last` | فردي | `odd` | زوجي | `even` |
+| أعرض_من | `above` | أضيق_من | `below` | وضع_عرضي | `landscape` |
+| لمس | `touch` | بلا_حركة | `still` | وراء | `behind` |
+| أمام | `front` | أول_حرف | `letter` | علامة_البند | `marker` |
+| التحديد | `selection` | إمساك | `grab` | سحب | `drag` |
+| إفلات | `release` | ضغطتان | `doubleclick` | ضغطة_يمين | `rightclick` |
+| عجلة | `wheel` | ظهر | `seen` | غاب | `unseen` |
+| تغير_المقاس | `resize` | انتهى | `finished` | فريم | `frame` |
+| انتقال | `travel` | تدرج | `linear` | تدرج_دائري | `radial` |
+| تدرج_مخروطي | `conic` | من_صورة | `picture` | مكرر | `repeat` |
+| بلاط | `tile` | للداخل | `inset` | سداسي | `hexagon` |
+| مثمن | `octagon` | معين | `diamond` | مثلث | `triangle` |
+| نجمة | `star` | قوس | `arch` | منحرف | `slant` |
+| بيضة | `oval` | يد | `hand` | تصويب | `cross` |
+| أساسي | `brand` | حبر | `ink` | ورق | `paper` |
+| سطح | `surface` | ناجح | `good` | سيئ | `bad` |
+| تحذير | `warn` | أبيض | `white` | أسود | `black` |
 
 ## 20. Standard library
 
@@ -1013,7 +1162,9 @@ test "adding an item"
 
 **file** `url text` `name text` `size int` `type text`
 
-**functions** `uid() text` `include(text) text` `here(text) text` `random(int, int) int` `noise(num, num=) num` `said(text=) list {text text, at duration, until duration}` `moment(text) duration` `ending(duration=) duration` `min(a, a) a` `max(a, a) a` `percent(num) size` `rem(num) size` `px(num) size` `mix(color, color, num) color` `fade(color, num) color` `json(a) text` `parse(text) json?` `money(num) money` `map() map a` `rgb(int, int, int) color` `wait(duration)` `hash(secret text) text` `sign(text, secret text) text` `same(secret text, secret text) flag` `copy(text)` `download(text, text)` `scrollto(text)` `focus(text)` `confirm(text) flag` `reload()` `login(text, text)` `logout()` `time(int, int, int) time`
+**pen** `width num` `height num` `rect(num, num, num, num, color, num=)` `circle(num, num, num, color)` `ring(num, num, num, color, num=)` `line(num, num, num, num, color, num=)` `text(num, num, text, color, num=)` `centered(num, num, text, color, num=)` `path(list list num, color, num=)` `area(list list num, color)` `image(text, num, num, num, num)`
+
+**functions** `uid() text` `include(text) text` `here(text) text` `random(int, int) int` `noise(num, num=) num` `said(text=) list {text text, at duration, until duration}` `moment(text) duration` `ending(duration=) duration` `min(a, a) a` `max(a, a) a` `percent(num) size` `rem(num) size` `px(num) size` `mix(color, color, num) color` `fade(color, num) color` `json(a) text` `parse(text) json?` `money(num) money` `map() map a` `rgb(int, int, int) color` `wait(duration)` `hash(secret text) text` `sign(text, secret text) text` `same(secret text, secret text) flag` `copy(text)` `download(text, text)` `scrollto(text)` `focus(text)` `confirm(text) flag` `reload()` `sin(num) num` `cos(num) num` `atan(num, num) num` `lerp(num, num, num) num` `tween(num, duration=) num` `playback(text, flag)` `seek(text, duration)` `fullscreen(text)` `share(text, text)` `login(text, text)` `logout()` `time(int, int, int) time`
 
 **http** `http.get(text, {headers map secret text}=) {status int, ok flag, text text, json json}` `http.post(text, secret json, {headers map secret text}=) {status int, ok flag, text text, json json}`
 
@@ -1051,6 +1202,371 @@ A film is drawn frame by frame, and each frame depends only on its number. It ho
 A film cannot read stores, `me`, the network, the time or a random number (S024). `noise(a, b)` gives a number from 0 to 1 that is always the same for the same two numbers.
 
 `theme NAME` changes some colours of the main `theme`. Choose it with `theme NAME` in the film or with `--theme NAME`. The films guide (the part "Films in Hariri" below) shows all of this at work.
+
+# Design and motion
+
+Paints, layers, named grids, states, motion that follows the scroll, drawing, dragging and fonts, each as a whole program.
+
+Everything on this page is written beside the element it belongs to. There is no style sheet to open and no class name to invent. Copy any program into `main.hariri` and run it.
+
+## Colour that is more than one colour
+
+```hariri
+theme
+  brand #0b5563 dark #7cc6d6
+  ink #12232a dark #e7eef0
+
+page /
+  title "Harbour"
+  main gap 8
+    h1 "Harbour" size 3rem..7rem weight 700 color linear(end, brand, ink)
+    box height 14rem radius 1rem bg radial(at 78% 30%, white 0% 5%, clear 5.2%) linear(down, brand 0%, mix(brand, white, 0.6) 100%)
+    image "/boats.webp" alt "Boats at rest" height 20rem cover mask linear(down, black 70%, clear)
+```
+
+`linear`, `radial`, `conic` and `picture` go wherever a colour goes in `bg`, `color` and `mask`. `bg` takes several layers, the front one first. A gradient is mixed in a way that keeps the middle clean, so blue to yellow does not pass through grey.
+
+## Layers without extra elements
+
+```hariri view
+box pad 6 radius 12px clip behind(pattern dots 14px 1px line) front(say "Sold out" pin top end 3 color bad weight 700)
+  h2 "Cedar table"
+  text "Made in Taif"
+box height 8rem bg brand cut slant
+box height 8rem bg brand cut "0 0, 100 12, 100 100, 0 88"
+```
+
+`behind` and `front` are drawn by the style itself, so a screen reader is not told about them. Put words there only when they repeat something said elsewhere. `cut` has ready shapes, and takes points of your own in percent.
+
+## A grid you can see in the code
+
+```hariri view
+grid zones "top top" "side main" columns 14rem 1 gap 6 below(700px, zones "top" "main" "side" columns 1)
+  header zone "top"
+    h2 "Orders"
+  aside zone "side"
+    text "Filters"
+  main zone "main" pad 0
+    text "The list"
+```
+
+Each text is a row of the grid. On a narrow screen the same elements take another drawing.
+
+## States and sizes
+
+```hariri view
+list gap 0
+  for name in ["Riyadh", "Jeddah", "Abha"]
+    item group pad y 4 not(last(edge bottom)) smooth 160ms hover(pad x 3)
+      row between
+        text name
+        text "Open" muted group(hover(color brand))
+box room
+  grid columns 1 gap 4 room(40rem, columns 3)
+    text "One"
+    text "Two"
+    text "Three"
+```
+
+`group` marks an element so that what is inside can ask about its state. `room` does the same for its width: the grid above has three columns when its own box is wide, whatever the screen is.
+
+## Motion that follows the scroll
+
+```hariri
+theme
+  brand #7a4a12
+
+motion pass
+  from opacity 0 shift 0 24px
+  25% opacity 1 shift 0 0
+  75% opacity 1 shift 0 0
+  to opacity 0 shift 0 -24px
+motion arrive
+  from opacity 0 scale 0.7
+  to opacity 1 scale 1
+
+page /
+  title "A story"
+  main width 100% pad 0
+    h1 "How dates travel" pad 8 bywords enter rise
+    section story height 400vh still(height auto)
+      center sticky 0 height 100vh still(height auto pad y 16)
+        grid zones "now" gap 4 align center size 2rem..4rem still(zones "first" "then" "last")
+          text "They ripen in August." zone "now" scrub pass story 0% 35% still(zone "first")
+          text "They are packed the same day." zone "now" scrub pass story 35% 70% still(zone "then")
+          text "They reach you in two." zone "now" scrub arrive story 70% 95% still(zone "last")
+```
+
+`story` marks a tall element, `sticky` holds the picture still inside it, and each `scrub` takes its part of the way. The page has no JavaScript. Visitors who ask their device for less motion see every element at rest, exactly as its styles say. `still(…)` is the style for them, and for a browser that cannot tie motion to the scroll: here the three sentences leave the one cell they share and stand under each other. Leave `opacity 0` out of an element with a `scrub`: the motion hides it by itself, and without the motion it has to be seen.
+
+## From one page to the next
+
+```hariri
+theme
+  travel fade 200ms
+
+page /
+  title "Cities"
+  h1 "Cities"
+  link "Abha" to /city/abha shared "abha"
+
+page /city/{id text}
+  title id
+  h1 id.capital shared id
+  link "Back" to /
+```
+
+The word moves from its place in the list to its place as a heading. `travel` is how the rest of the page changes.
+
+## Drawing with code
+
+```hariri
+page /
+  title "Rainfall"
+  let rain = [12, 30, 44, 21, 8, 3]
+  var over int? = none
+  main gap 4
+    h1 "Rain in Abha"
+    canvas 600 240 width 100% spoken "Six months of rain, in millimetres"
+      on draw pen ->
+        for mm, i in rain
+          pen.rect(i * 100 + 10, 230 - mm * 4, 80, mm * 4, if over == i then ink else brand, 4)
+          pen.centered(i * 100 + 50, 215 - mm * 4, "{mm}", ink, 14)
+      on move p -> over = (p.x / 100).floor
+      on leave -> over = none
+```
+
+A `canvas` has units of its own, here 600 by 240, and is sharp on every screen. It is drawn again when a value it reads changes. Always give it `spoken`: a drawing has no words for those who cannot see it.
+
+## Dragging, turning the wheel, gliding
+
+```hariri
+page /
+  title "Zoom"
+  var zoom = 1.0
+  var x = 0.0
+  var from = 0.0
+  let near = tween(zoom, 180ms)
+  main gap 4
+    h1 "Zoom"
+    box height 18rem clip bg surface cursor grab noselect
+      on grab -> from = x
+      on drag p -> x = from + p.dx
+      on wheel w -> zoom = (zoom - w.dy / 500).clamp(0.5, 4)
+      box height 100% scale near shift (x * 1px) bg conic(brand, paper, brand)
+    slider zoom "Zoom" within 0.5..4
+    button "Start again"
+      on click
+        zoom = 1
+        x = 0
+```
+
+What a hand does by dragging, a key must be able to do too: here the slider and the button. `tween` glides to a new value and stands still when it gets there.
+
+## Your own font
+
+```hariri part
+theme
+  display "Amiri" from "/fonts/amiri-400.woff2", "/fonts/amiri-700.woff2"
+  body "IBM Plex Sans Arabic" from "/fonts/plex-arabic-400.woff2", "/fonts/plex-latin-400.woff2"
+  numbers "Georgia"
+```
+
+`display` is for headings, `body` for everything else, and any other name is a font you ask for with `family numbers`. A name without a file is used when the visitor's device has it. Before you put a font file in `public`, read its licence: some fonts are free for pictures and video and still may not be put on a website.
+
+## Whole sites to take apart
+
+* Eight Worlds: pages that open into each other, and a ring drawn in real depth.
+* The Story of the Dot: a story told by the scroll, with no JavaScript.
+* Naqsh: a tool you drag, that saves its drawing as SVG.
+
+Coming from the web? HTML, CSS and JavaScript in Hariri (the part "HTML, CSS and JavaScript in Hariri" below) has the word for each thing you know, and what has no word yet.
+
+# HTML, CSS and JavaScript in Hariri
+
+What each thing you know from the web is called here, and what has no word yet.
+
+<!-- Written by tools/coverage.mjs. Change that file, not this one -->
+# HTML, CSS and JavaScript in Hariri
+
+If you know the web, this page tells you what to write. The left side is how you know it, the right side is the same thing in Hariri. Every line on the right is compiled by a test that looks for the left side in the result, so nothing here is a promise.
+
+Hariri does not replace the browser: it writes HTML, CSS and JavaScript for you. What it has no word for is listed at the end.
+
+## HTML: the page and its words
+
+| On the web | In Hariri |
+|---|---|
+| `<title>`, `<meta name="description">` | `title "Home"` |
+| `<header> <nav> <main> <section> <article> <aside> <footer>` | `main`<br> `article`<br>  `text "Hi"` |
+| `<h1>` to `<h4>` | `h2 "Prices"` |
+| `<p> <strong> <em> <small> <span>` | `text "One"`<br> `strong " two"` |
+| `<blockquote> <code> <pre>` | `quote "Less, but better"` |
+| `<kbd> <mark> <sub> <sup>` | `kbd "Ctrl"` |
+| `<time datetime>` | `datetime now` |
+| `<address>` | `address "Riyadh"` |
+| `<a href>` | `link "Docs" to "https://example.com"` |
+| `target="_blank" rel="noopener"` | `link "Docs" to "https://example.com" newtab` |
+| `<hr>` | `divider` |
+| `<ul> <ol> <li>` | `numbered`<br> `item "First"` |
+| `<dl> <dt> <dd>` | `terms`<br> `term "HTML"`<br> `detail "A page language"` |
+| `<details> <summary>` | `fold "More"`<br> `text "Hidden"` |
+| `<table> <caption> <thead> <tfoot> <th> <td colspan>` | `table`<br> `thead`<br>  `tr`<br>   `th "Item" across 2` |
+| `<figure> <figcaption>` | `figure`<br> `caption "A map"` |
+
+## HTML: pictures, sound and forms
+
+| On the web | In Hariri |
+|---|---|
+| `<img alt loading>` | `image "/a.webp" alt "A cup"` |
+| `<video controls poster>`, `<audio>` | `video "/a.mp4" controls spoken "A tour"` |
+| `<iframe>` | `embed "https://example.com/map" spoken "A map"` |
+| `<svg>` with paths and shapes | `svg viewbox "0 0 10 10" spoken "A dot"`<br> `circle cx 5 cy 5 r 4 fill brand` |
+| `<canvas>` | `canvas 300 100 spoken "A line"`<br> `on draw pen -> pen.line(0, 0, 300, 100, ink)` |
+| `<form>` and its submit | `form`<br> `field a "Name"`<br> `button "Send"`<br> `on submit -> a = ""` |
+| `<label> <input>` | `field a "Name"` |
+| `type="email"` | `var m email? = none`<br>`field m "Email"` |
+| `type="password"` | `var p password? = none`<br>`field p "Password"` |
+| `type="number"`, `min`, `max` | `field n "Count" within 1..9` |
+| `type="date"` | `var when time? = none`<br>`field when "Day" dateonly` |
+| `<textarea>` | `area a "Message" rows 4` |
+| `<select>` | `choice a "Size" from ["S", "M"]` |
+| `type="radio"` | `pick a "Size" from ["S", "M"]` |
+| `type="checkbox"` | `check on1 "I agree"` |
+| `type="range"` | `slider n "Volume" within 0..10` |
+| `type="file"` | `var photo image? = none`<br>`pick photo "Photo"` |
+| `<datalist>` | `field a "City" suggest ["Riyadh", "Jeddah"]` |
+| `<fieldset> <legend>` | `fields "Address"`<br> `field a "Street"` |
+| `<progress> <meter>` | `meter 0.6 within 0..1 spoken "Used"` |
+| `<dialog>` | `dialog on1 "Sure?"`<br> `button "Yes" -> on1 = no` |
+| `popover` | `menu "More"`<br> `link "Docs" to "https://example.com"` |
+
+## CSS: colour and shape
+
+| On the web | In Hariri |
+|---|---|
+| `:root { --brand: … }` with `light-dark()` | `theme`<br> `brand #0a6b52 dark #55d6b0` |
+| `linear-gradient`, `radial-gradient`, `conic-gradient` | `box bg linear(45deg, brand, paper) height 2rem` |
+| several backgrounds, `url()` | `box bg picture("/a.webp", cover) surface height 2rem` |
+| `background-clip: text` | `text "Hi" color linear(end, brand, ink)` |
+| `mask` | `box mask linear(down, black, clear) bg brand height 2rem` |
+| `clip-path` | `box cut hexagon bg brand height 2rem` |
+| `border`, `outline`, `border-radius` | `box border 2px brand radius 4px 8px` |
+| `box-shadow`, `text-shadow` | `box shadow 0 2px 6px 0 fade(ink, 0.2)` |
+| `filter` | `image "/a.webp" alt "A cup" blurred 4px` |
+| `backdrop-filter` | `box backdrop blur 8px` |
+| `mix-blend-mode` | `box blend multiply` |
+| `color-mix()`, opacity of a colour | `text "Hi" color mix(brand, ink, 0.5)` |
+| `accent-color`, `caret-color` | `slider n "Volume" within 0..10 inputcolor good` |
+| `cursor`, `user-select`, `pointer-events` | `box cursor grab noselect` |
+
+## CSS: words
+
+| On the web | In Hariri |
+|---|---|
+| `@font-face`, and a font for each role | `theme`<br> `title "Georgia"` |
+| `font-size: clamp()` | `text "Hi" size 1rem..3rem` |
+| `font-feature-settings`, `font-variation-settings` | `text "012" features "ss01" axis "wdth" 90` |
+| `letter-spacing`, `line-height` | `text "Hi" track 0.04em lead 1.8` |
+| `text-align` | `text "Hi" align center` |
+| `font-variant-numeric` | `text "012" tabular` |
+| `text-wrap: balance`, `pretty` | `h2 "A long heading" balance` |
+| `line-clamp` | `text "Long words" lines 2` |
+| `column-count` | `box textcolumns 2`<br> `text "Long words"` |
+| `writing-mode` | `text "Hi" vertical` |
+| `-webkit-text-stroke` | `text "Hi" textstroke 1px brand` |
+| `::first-letter`, `::marker`, `::selection` | `text "Hi" letter(size 3rem)` |
+| `dir`, and `margin-inline` | `box pad start 4` |
+
+## CSS: placing
+
+| On the web | In Hariri |
+|---|---|
+| `display: flex` | `row between middle`<br> `text "A"`<br> `text "B"` |
+| `display: grid`, `grid-template-columns` | `grid columns 12rem 1 2`<br> `text "A"` |
+| `repeat(auto-fit, minmax())` | `grid min 16rem`<br> `text "A"` |
+| `grid-template-areas` | `grid zones "side main"`<br> `box zone "side"` |
+| `subgrid` | `grid columns 2`<br> `box subgrid 3` |
+| `position: sticky`, `fixed`, `absolute` | `box sticky 0` |
+| `aspect-ratio`, `object-fit` | `image "/a.webp" alt "A cup" ratio 1.6 cover` |
+| `overflow` | `box clip height 4rem`<br> `box height 8rem` |
+| `z-index` | `box relative layer 2` |
+| `scroll-snap-type` | `row scroll x snap x`<br> `box width 100%` |
+| `scrollbar-width` | `box scroll y bars thin` |
+| `transform`, `perspective`, `preserve-3d` | `box deep 900px`<br> `box turn 10 20 0 solid` |
+
+## CSS: states and screens
+
+| On the web | In Hariri |
+|---|---|
+| `:hover :active :focus-visible` | `button "Save" hover(shadow 2) press(scale 0.98)` |
+| `:checked :disabled :user-invalid` | `field a "Name" invalid(border bad)` |
+| `:first-child :last-child :nth-child(odd)` | `list`<br> `item "A" odd(bg surface)` |
+| `:not()` | `list`<br> `item "A" not(last(edge bottom))` |
+| `.parent:hover .child` | `box group`<br> `text "Hi" group(hover(color brand))` |
+| `::before`, `::after` | `box front(say "New" color brand)` |
+| `@media (min-width)` | `box above(900px, pad 8)` |
+| `@container` | `box room`<br> `text "Hi" room(30rem, size 2rem)` |
+| `prefers-color-scheme` | `box dark(bg black)` |
+| `prefers-reduced-motion` | `box still(hide)` |
+| `@media print` | `box print(hide)` |
+
+## CSS: motion
+
+| On the web | In Hariri |
+|---|---|
+| `transition` | `box smooth 200ms hover(lift)` |
+| `@keyframes`, `animation` | `motion grow2`<br> `from scale 0.5`<br> `to scale 1` |
+| `animation-timeline: view()` | `box scrub rise enter` |
+| `animation-timeline: scroll()` | `box scrub fade page` |
+| `view-timeline` | `section story height 300vh`<br> `box scrub rise story 0% 50%` |
+| `@view-transition` | `theme`<br> `travel fade 200ms` |
+| `view-transition-name` | `h2 "Mars" shared "mars"` |
+
+## JavaScript: what happens
+
+| On the web | In Hariri |
+|---|---|
+| `let`, and drawing the page again | `button "Add" -> n += 1` |
+| `addEventListener("click")` | `button "Add"`<br> `on click -> n += 1` |
+| `pointermove`, `setPointerCapture` | `box height 4rem`<br> `on drag p -> x = p.dx` |
+| `wheel` | `box height 4rem`<br> `on wheel w -> x += w.dy` |
+| `keydown` | `on key "ctrl+k" -> n = 0` |
+| `scroll` | `on scroll s -> x = s.down` |
+| `IntersectionObserver` | `box height 4rem`<br> `on seen -> n += 1` |
+| `ResizeObserver` | `box height 4rem`<br> `on resize s -> x = s.width` |
+| `requestAnimationFrame` | `every frame dt -> x += dt.seconds` |
+| `setInterval` | `every 5s`<br> `n += 1` |
+| `setTimeout` | `button "Later"`<br> `on click`<br>  `wait(2s)`<br>  `n += 1` |
+| `getContext("2d")` | `canvas 300 100 spoken "A dot"`<br> `on draw pen -> pen.circle(150, 50, 20, brand)` |
+| `localStorage` | `var seen = 0 saved` |
+| `history.pushState` | `button "Docs" -> go /docs` |
+| `navigator.clipboard`, `navigator.share` | `button "Copy" -> copy("Hi")` |
+| `requestFullscreen` | `box id "stage"`<br> `button "Full screen" -> fullscreen("stage")` |
+| `video.play()`, `currentTime` | `video "/a.mp4" id "v" spoken "A tour"`<br>`button "Play" -> playback("v", yes)` |
+| a file to save | `button "Save" -> download("a.txt", "Hi")` |
+| `Math` | `text "{sin(30) + (16).sqrt}"` |
+| `map`, `filter`, `sort`, `reduce` | `text [3, 1, 2].keep(x => x > 1).sort().join(", ")` |
+| `fetch` from your own server | `store Note`<br> `body text`<br> `read, create everyone` |
+| `EventSource`: what one visitor saves, the others see | `for m in Note`<br> `text m.body` |
+| a library written in JavaScript | `use js "./chart.js"`<br> `client fn draw(n int)` |
+
+## What Hariri has no word for
+
+Better to know this before you begin than after.
+
+| On the web | In Hariri |
+|---|---|
+| `float`, `shape-outside` | Words do not flow around a picture. Put them side by side in a `row` or a `grid`. |
+| Selectors of your own, such as `.a > .b ~ .c` | A style belongs to its element. `group`, `not`, `first`, `odd` and `room` cover the usual cases. |
+| `<picture>`, `srcset` | One file goes to every screen. Save it as `webp`, no larger than it is shown. |
+| SVG gradients, filters, `<use>`, `<textPath>` | Shapes take one colour each. A file of your own works with `image`. |
+| Turning, clipping and gradients inside a `canvas` | The pen draws shapes, lines, words and pictures in one colour each. |
+| CSS counters, anchor positioning, `border-image` | No word for them yet. |
+| WebGL, WebGPU, Web Audio, WebRTC, WebSocket, workers, IndexedDB | Bring a JavaScript library with `use js`, and show what it draws with `native`. |
+| Service workers and pages that open offline | Not made by the compiler. |
+| Custom elements and Shadow DOM | A `view` does their work inside a Hariri program. Other sites cannot load it as an element. |
+| `contenteditable` | Editing is in `field` and `area`, in plain words. |
 
 # Every word of Hariri
 
@@ -1220,6 +1736,27 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `label` | تسمية | Words in a drawing |
 | `title` | عنوان_الصفحة | The name of the page in the tab and in search results |
 | `description` | وصف_الصفحة | The summary shown in search results |
+| `figure` | رسم_توضيحي | A picture or a drawing together with its caption |
+| `menu` | قائمة_منبثقة | A button that opens a list of links and buttons: menu "More" |
+| `fields` | حقول | A group of form fields with a name: fields "Address" |
+| `caption` | تعليق | The words under a figure, or the name of a table |
+| `kbd` | زر_لوحة | A key on the keyboard: kbd "Ctrl" |
+| `marked` | مظلل | Words with a highlight behind them |
+| `sub` | منخفض | Small and lower, as the 2 in H2O |
+| `sup` | مرتفع | Small and higher, as in a square metre |
+| `datetime` | تاريخ | A moment that programs can read too: datetime post.at |
+| `address` | عنوان_تواصل | How to reach whoever the page is about |
+| `embed` | تضمين | A page from another site, in a fenced frame: embed "https://…" spoken "A map" |
+| `canvas` | لوحة | A surface you draw on with code. Its size is in its own units: canvas 800 400 |
+| `numbered` | قائمة_مرقمة | A list with numbers |
+| `terms` | مصطلحات | A list of terms and what they mean |
+| `term` | مصطلح | A word being explained, inside terms |
+| `detail` | شرح | What the term means, inside terms |
+| `thead` | رأس_الجدول | The top rows of a table, with its headings |
+| `tfoot` | ذيل_الجدول | The last rows of a table, such as a total |
+| `meter` | مقياس | A measured amount in a range: meter 0.6 within 0..1 |
+| `polygon` | مضلع | A closed shape from points |
+| `ellipse` | بيضاوي | An oval |
 
 ## Style
 
@@ -1358,6 +1895,73 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `rtl` | يمين_يسار | Right to left, whatever the language of the page |
 | `decorative` | زينة | A picture that says nothing |
 | `eager` | فورا | Loaded at once |
+| `mask` | قناع | Shows the element only where this paint is solid: mask linear(down, black, clear) |
+| `textshadow` | ظل_الكلام | A shadow behind the letters: across, down, blur, colour |
+| `outline` | إطار_خارجي | A line around the element that takes no room |
+| `inputcolor` | لون_الحقول | The colour of checks, sliders and progress bars |
+| `caret` | لون_المؤشر | The colour of the typing cursor |
+| `cut` | قص_بشكل | Cuts the element to a shape: cut circle, or points in percent: cut "0 0, 100 0, 50 100" |
+| `order` | ترتيب | Its place among its neighbours |
+| `heights` | ارتفاعات | The heights of the rows of a grid, as columns does for widths |
+| `cell` | موقع_الخلية | The column, and row, where it starts in a grid |
+| `zones` | مناطق | A grid drawn with names, one text for each row: zones "side main" "side foot" |
+| `zone` | منطقة | The named place it takes in the grid |
+| `subgrid` | صفوف_الأب | Shares the rows of the grid around it, so parts of neighbours line up |
+| `isolate` | معزول | Its layers never mix with what is outside it |
+| `snap` | يلقط | Scrolling stops at each child: snap x |
+| `bars` | أشرطة_التمرير | How scroll bars look: none, thin or usual |
+| `cursor` | مؤشر | The shape of the pointer over it: hand, grab, across, cross… |
+| `through` | يمر_الضغط | Clicks pass through it to what is behind |
+| `noselect` | بدون_تحديد | Its words cannot be selected |
+| `resizable` | يتغير_حجمه | The visitor can drag its corner to resize it |
+| `lines` | أقصى_أسطر | At most this many lines, then an ellipsis |
+| `pretty` | أنيق | Breaks lines so no word is left alone at the end |
+| `tabular` | أرقام_متساوية | Digits of one width, so columns of numbers line up |
+| `vertical` | كتابة_عمودية | Words run from top to bottom |
+| `textcolumns` | أعمدة_الكلام | Splits long words into columns, as a newspaper does |
+| `unbroken` | لا_ينقسم | Stays in one piece across columns and printed pages |
+| `textstroke` | حدود_الكلام | A line around the letters |
+| `family` | عائلة_الخط | One of the fonts of the theme, by name |
+| `features` | ميزات_الخط | OpenType features of the font: features "ss01 tnum" |
+| `axis` | محور_الخط | One axis of a variable font: axis "wdth" 90 |
+| `say` | يكتب | Words drawn by a layer: front(say "New") |
+| `deep` | منظور | Gives the children depth, seen from this far: deep 900px |
+| `solid` | مجسم | Its children keep their own depth, so they can pass in front of and behind each other |
+| `oneside` | وجه_واحد | Hidden when it is turned away |
+| `depth` | عمق | How far it comes toward you |
+| `group` | الأب | Its children can ask about its state: group, then group(hover(…)) inside |
+| `room` | المكان | Its children can ask how wide it is: room, then room(30rem, …) inside |
+| `story` | قصة | Its children can follow the scroll through it: story, then scrub rise story 0% 50% inside |
+| `scrub` | مع_التمرير | A motion that follows the scroll itself: scrub rise enter, or cross, leave, page, story, then the part of the way |
+| `bywords` | كلمة_كلمة | The motion takes the words one after the other |
+| `shared` | مشترك | The same name on two pages: the element travels from one to the other |
+| `tip` | تلميحة | A few words that show on hover and on focus |
+| `across` | عرضا | Takes this many columns of a table |
+| `down` | للأسفل | Takes this many rows of a table |
+| `suggest` | يقترح | Suggestions while typing: suggest ["Riyadh", "Jeddah"] |
+| `dateonly` | تاريخ_فقط | Asks for a day without an hour |
+| `viewbox` |  | The space of a drawing: x, y, width, height |
+| `d` |  | The path itself, as in SVG |
+| `points` |  | The points of the shape: "0,0 10,5 20,0" |
+| `x` | أفقي | How far across |
+| `y` | عمودي | How far down |
+| `w` |  | Width in a drawing |
+| `h` |  | Height in a drawing |
+| `cx` |  | The middle, across |
+| `cy` |  | The middle, down |
+| `r` |  | The radius |
+| `rx` |  | The radius across |
+| `ry` |  | The radius down |
+| `x1` |  | Where a line starts, across |
+| `y1` |  | Where a line starts, down |
+| `x2` |  | Where a line ends, across |
+| `y2` |  | Where a line ends, down |
+| `fill` |  | The colour inside a shape |
+| `stroke` |  | The colour of a line |
+| `thick` |  | The width of a line |
+| `caps` |  | Round ends and corners |
+| `dash` |  | A broken line: dash "4 2" |
+| `anchor` |  | Which part of a label sits at x: start, middle or end |
 
 ## Style for a state
 
@@ -1369,6 +1973,34 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `phone` | جوال | Style on narrow screens |
 | `wide` | شاشة_عريضة | Style on wide screens |
 | `dark` | داكن | Style in dark mode |
+| `checked` | مختار | Style while it is chosen |
+| `disabled` | معطل | Style while it is disabled |
+| `invalid` | غير_صالح | Style after a wrong value was typed |
+| `open` | مفتوح | Style while it is open |
+| `current` | الحالي | Style of the link to the page you are on |
+| `empty` | خال | Style while there is nothing in it |
+| `first` | الأول | Style of the first among its neighbours |
+| `last` | الأخير | Style of the last among its neighbours |
+| `odd` | فردي | Style of the first, third, fifth… |
+| `even` | زوجي | Style of the second, fourth, sixth… |
+| `not` | ليس | The opposite of a state: not(last(edge bottom)) |
+| `group` | الأب | The state of the element marked group around it: group(hover(color brand)) |
+| `above` | أعرض_من | Style on screens wider than this: above(900px, columns 3) |
+| `below` | أضيق_من | Style on screens narrower than this |
+| `room` | المكان | Style when the element marked room is at least this wide |
+| `landscape` | وضع_عرضي | Style while the screen is wider than it is tall |
+| `touch` | لمس | Style on screens used by finger |
+| `print` | اطبع | Style on paper |
+| `still` | بلا_حركة | Style for visitors who ask for less motion, and for browsers that cannot tie motion to the scroll |
+| `rtl` | يمين_يسار | Style where words run right to left |
+| `ltr` | يسار_يمين | Style where words run left to right |
+| `behind` | وراء | A layer behind the content: behind(bg brand opacity 0.2) |
+| `front` | أمام | A layer over the content: front(say "New") |
+| `letter` | أول_حرف | Style of the first letter |
+| `marker` | علامة_البند | Style of the dot or number of a list item |
+| `placeholder` | مثال | Style of the example inside a field |
+| `selection` | التحديد | Style of words while they are selected |
+| `backdrop` | خلفه | What covers the page behind an open dialog |
 
 ## Types
 
@@ -1409,6 +2041,19 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `start` | بداية | It appeared in the browser |
 | `stop` | توقف | It is about to go away |
 | `drop` | هبوط | A file was dropped on it |
+| `move` | ينتقل | The pointer moved over it: on move p -> x = p.along |
+| `grab` | إمساك | It was pressed, by mouse or finger |
+| `drag` | سحب | It is being dragged, also outside its edges: on drag d -> x = d.dx |
+| `release` | إفلات | It was let go after a grab |
+| `doubleclick` | ضغطتان | It was clicked twice |
+| `rightclick` | ضغطة_يمين | The other mouse button, or a long press |
+| `wheel` | عجلة | The wheel turned over it: on wheel w -> size -= w.dy |
+| `scroll` | تمرير | It was scrolled: on scroll s -> part = s.down |
+| `seen` | ظهر | It came into view |
+| `unseen` | غاب | It left the view |
+| `resize` | تغير_المقاس | Its size changed: on resize s -> wide = s.width |
+| `draw` | رسم | Draws a canvas, and again whenever a value it reads changes: on draw pen -> … |
+| `finished` | انتهى | The video or sound reached its end |
 
 ## Motions
 
@@ -1605,6 +2250,22 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `size int` | In bytes |
 | `type text` | Such as application/pdf |
 
+### The pen of a canvas
+
+| Name | Meaning |
+|---|---|
+| `width num` | The width of the canvas in its own units |
+| `height num` | The height of the canvas in its own units |
+| `rect(num, num, num, num, color, num=)` | A filled rectangle: x, y, width, height, colour, corner |
+| `circle(num, num, num, color)` | A filled circle: x, y, radius, colour |
+| `ring(num, num, num, color, num=)` | A circle drawn as a line: x, y, radius, colour, thickness |
+| `line(num, num, num, num, color, num=)` | A line between two points: x1, y1, x2, y2, colour, thickness |
+| `text(num, num, text, color, num=)` | Words that start at a point: x, y, words, colour, size |
+| `centered(num, num, text, color, num=)` | Words around a point: x, y, words, colour, size |
+| `path(list list num, color, num=)` | A line through many points: [[0, 0], [10, 5]], colour, thickness |
+| `area(list list num, color)` | A filled shape from many points |
+| `image(text, num, num, num, num)` | A picture: address, x, y, width, height |
+
 ### Functions
 
 | Name | Meaning |
@@ -1639,6 +2300,15 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `focus(text)` | Puts the cursor in the element with this id |
 | `confirm(text) flag` | Asks yes or no |
 | `reload()` | Opens the page again |
+| `sin(num) num` | The sine of an angle in degrees |
+| `cos(num) num` | The cosine of an angle in degrees |
+| `atan(num, num) num` | The angle in degrees toward a point: atan(y, x) |
+| `lerp(num, num, num) num` | A number between two others: lerp(0, 10, 0.25) is 2.5 |
+| `tween(num, duration=) num` | A number that glides to its new value. In a page, after let: let shown = tween(total, 300ms) |
+| `playback(text, flag)` | Plays the video or sound with this id, or pauses it: playback("clip", yes) |
+| `seek(text, duration)` | Jumps to a moment of the video or sound with this id: seek("clip", 12s) |
+| `fullscreen(text)` | Fills the screen with the element with this id |
+| `share(text, text)` | Opens the share sheet of the device, or copies the link |
 | `login(text, text)` | Signs somebody in |
 | `logout()` | Signs out |
 | `time(int, int, int) time` | A moment from year, month and day |
@@ -1674,7 +2344,7 @@ Keywords, elements, styles, events, motions, library, commands and settings. Sea
 | `hariri film export [name]` | The video file. `--out file.mp4`, `--theme name`, `--set input=value`, `--with values.json`, `--quality 17` (0 is best, 40 is smallest) |
 | `hariri read <clip> [folder]` | Measures a finished clip and writes it as a film. `--lang ar` writes the notes in Arabic |
 | `hariri compare <clip> <clip>` | How close the second clip is to the first |
-| `hariri guide [topic]` | The language on one page, for you or for an AI assistant. Topics: `language`, `words`, `films`, `recipes`, `errors` |
+| `hariri guide [topic]` | The language on one page, for you or for an AI assistant. Topics: `language`, `design`, `from-html`, `words`, `films`, `recipes`, `errors` |
 | `hariri lsp` | The language server for editors |
 | `hariri version` | The version |
 
@@ -2332,6 +3002,22 @@ Search it for a code.
 | `P044` | Hariri has no <tags> | Write the element by its name. What is inside it goes under it, two spaces further in: text "Hello" under column. |
 | `P045` | This is nested too deeply | Split it into steps, each with a name: let a = … |
 | `P029` | "saved" is only for a var at the top of the file | Move the var above the pages. Then it stays in the visitor's browser. |
+| `P046` | … needs at least two colours | For example: bg …(brand, paper). One colour alone is: bg brand |
+| `P047` | … takes one plain colour | Gradients and pictures go in bg, color and mask. |
+| `P048` | … needs a value written out here | It goes into the stylesheet when the program is built. For example: … |
+| `P049` | These zones do not make a grid | Every line has the same number of names, and each name covers one rectangle. A dot is an empty cell. |
+| `P050` | say only works in a layer | Write it inside behind(…), front(…) or marker(…): front(say "New") |
+| `P051` | …(…) does not work here | group and not hold a state: group(hover(color brand)), not(first(edge top)). behind, front and other parts come last: hover(front(opacity 1)). |
+| `P052` | … cannot change with …(…) | It is part of the element, not of its style. Use a condition: … if … |
+| `P053` | reveal and scrub both follow the scroll | Keep one of them. |
+| `P054` | A condition does not go inside …(…) | Put it after the bracket: …(…) if … |
+| `P055` | tween goes in a let of a page or a view | let shown = tween(total, 600ms) |
+| `P056` | This address has to start with a fixed https site | The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{id}" |
+| `P057` | on … works only inside … | Write it under the element, two spaces in: canvas 600 300, then on draw pen -> |
+| `P058` | … is not in its place | It goes straight inside a table: thead before the rows, tfoot after them. |
+| `P061` | … belongs on … | Nothing else has a use for it. Move it there, or remove it. |
+| `P060` | dash takes numbers, not "…" | The length of each piece, then the space after it: dash "4 2" |
+| `P059` | … takes its text before its styles | Write the text first: h1 "Hello" size 3rem. If its words are in elements under it, give it an empty text: h1 "" size 3rem |
 
 ## Names
 
@@ -2360,6 +3046,7 @@ Search it for a code.
 | `N019` | No page answers … | Create the page, or fix the link. This would be a dead link for visitors. |
 | `N022` | No theme called "…" | Define one with: theme … |
 | `N023` | The main theme has no colour "…" | Add it to "theme" first. "…" can only change what is there. |
+| `N024` | No font called "…" in theme | Add it: theme, then … "Font name" from "/fonts/file.woff2" |
 
 ## Types
 
@@ -2414,7 +3101,7 @@ Search it for a code.
 | `S002` | This needs a browser, but the code runs on the server | Return a value, and act on it from the page. |
 | `S003` | Nobody is allowed to … … | Add a rule to the store, for example: … … |
 | `S004` | … has "login by" but no password field | Add: password password |
-| `S005` | "…" is a secret; pages run in the browser | Use it inside a server function and call that function. |
+| `S005` | "…" is a secret; pages run in the browser | A page cannot ask about it either, for example in if or where. Use it inside a server function and call that function. |
 | `S006` | "…" lives in each visitor's browser; the server cannot see it | Pass it as a parameter. |
 | `S007` | There are no accounts in this app yet | Add "login by email" to the store that holds your users. |
 | `S008` | "…" works on the server only | Put it inside a function and call the function from here. |
@@ -2520,4 +3207,5 @@ Search it for a code.
 | `W005` | This value is not used | Store it, show it, or remove the line. |
 | `W006` | This can never be none, a plain dot is enough | Replace ?. with . |
 | `W008` | "…" is never used | Remove it, or start its name with _ |
+| `W010` | Visitors who ask for less motion will never see this | … does not run for them, so they see the style as it is: opacity 0. Leave opacity out, the motion hides it by itself. Or add still(opacity 1). |
 | `W009` | "…" never changes | Declare it with let. |
