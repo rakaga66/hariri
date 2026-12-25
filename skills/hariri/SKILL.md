@@ -219,7 +219,7 @@ app "Payroll"
 * The rules of a store do not hold inside a `trusted fn`. `needs me` lets every employee in, so check inside it that the row belongs to the caller, or drop `trusted` and let the rules do it. Write a test in which the wrong person tries.
 * Under `strict` the audit log is always on. Write `audit` with `read when me.role == admin` to show it in a page, and `show User.salary` to keep the values of a field that has a read rule of its own.
 * The published app needs `HARIRI_AUDIT_KEY` (32 letters or more) and a proxy with `https` in front of it that sets `x-forwarded-proto` and `x-forwarded-for` itself, with `TRUST_PROXY=1`. Only the proxy may reach the port. Ask the user to set them. `--local` is for trying the build on one's own computer, never for a server.
-* Words that a visitor must not read do not belong in an open page or in the layout around it, not even under `if me`: put them in a page with `needs me`. Never write a key or a password into the program: use `secret`.
+* Words that a visitor must not read do not belong in an open page or in the layout around it, not even under `if me`: put them in a page with `needs me`. Everyone who signed in receives the words of every page, so what only managers may know comes from a store or a server function, never from text written in the page. Never write a key or a password into the program: use `secret`.
 * Never tell the user that it cannot be broken into. Say what is closed, and what [language.md](language.md) section 23 says is not covered.
 
 ## Films

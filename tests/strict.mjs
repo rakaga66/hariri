@@ -279,6 +279,7 @@ await test('a file does not come in inside json, where nobody checks whose it is
   const J = (shape, to = 'Paper') => APP(undefined, `\n${shape}\n\nserver fn keep(j json) flag needs me\n  return j.as(${to}) != none\n`).replace('h1 "Home"', 'h1 "Home"\n  button "k" -> print keep(json({a: 1}))')
   refused(J('shape Paper\n  scan image'), 'S032', 'Paper'); refused(J('shape Paper\n  scan file?'), 'S032', 'Paper'); refused(J('shape Paper\n  all list image'), 'S032', 'Paper'); refused(J('shape In\n  scan image\n\nshape Paper\n  a In'), 'S032', 'Paper'); refused(J('kind Part = none_yet | done(f file)\n\nshape Paper\n  p Part'), 'S032', 'Paper'); fine(J('shape Paper\n  name text')); fine(J('shape Paper\n  s Slip')) // الصف يوصل برقمه، وقواعده تنفحص وقت القراءة
   fine(J('shape Paper\n  scan image').replace(/ {2}strict\n.*\n/, ''))
+  const L = 'shape Paper\n  scan image\n\nserver fn keep(j json) flag needs me\n  return j.as(Paper) != none\n', at = p => APP().replace('store User', `use keep from "${p}"\n\nstore User`).replace('h1 "Home"', 'h1 "Home"\n  button "k" -> print keep(json({a: 1}))'); refused(at('./lib'), 'S032', 'Paper', { 'lib.hariri': L }); refused(at('kit'), 'S032', 'Paper', { 'hariri_modules/kit/main.hariri': L })
 })
 await test('a row named inside json opens under its own rules', async () => {
   const s = await run(APP(undefined, seedU + `\nshape Box\n  s Slip\n\nserver fn see(j json) text needs me\n  let b = j.as(Box)\n  if b == none\n    return "none"\n  return "{b.s.amount}"\n\nserver fn cut(j json) flag needs me\n  let b = j.as(Box)\n  if b != none\n    delete b.s\n  return yes\n`).replace('h1 "Home"', 'h1 "Home"\n  button "k" -> print see(json({a: 1}))\n  button "c" -> print cut(json({a: 1}))')); const t = new s.app.Ctx({ trusted: true }), A = s.app.$db.find(t, { st: 'User' }), ann = A.find(q => q.email === 'ann@x.co'), slip = s.app.$db.add(t, 'Slip', { owner: ann, amount: 777 })
@@ -292,6 +293,13 @@ await test('a visitor gets the text and the code of the open pages only', async 
   // التخطيط ينرسم للزائر بس لو صفحة مفتوحة تستخدمه
   const b = await run(APP(undefined, seedU + pay + lay).replace('\npage /login', '\npage /login bare')); is(b.o.meta.visitor.layout, false); const no = await b.get('/nope'); is(no.s, 404); ok(!/Payroll|\/pay/.test(no.t), no.t); ok(!/Payroll/.test((await b.get(b.o.meta.visitor.js)).t)); await b.close()
   is(fine(APP(undefined, seedU).replace(/ {2}strict\n.*\n/, '')).meta.visitor, undefined, 'a program without strict has one file, as before')
+})
+await test('a program with every page closed gives a visitor no script at all', async () => {
+  const s = await run(APP('').replace(/page \/login\n[^]*?\n\n/, '').replace(' else /login', '')), v = s.o.meta.visitor; is(v.js, '', 'nothing is open'); for (const [p, st] of [['/', 403], ['/nope', 404]]) { const r = await s.get(p); is(r.s, st, p); ok(!/<script[^>]*\ssrc=/.test(r.t) && !r.t.includes(s.o.meta.js) && !r.t.includes('Home'), r.t) } is((await s.get(s.o.meta.js)).s, 404); await s.close()
+})
+await test('limits are counted for each person, wherever they sit', async () => {
+  const s = await run(APP(undefined, seedU + '\nserver fn ping() int needs me = 1\n').replace('h1 "Home"', 'h1 "Home"\n  button "p" -> print ping()'), { ...PROXY, serve: { ...PROXY.serve, limits: { change: 3 } } }), go = async (c, ip, k) => { const L = []; for (let i = 0; i < k; i++) L.push((await s.act('ping', [], '', X(ip, c))).s); return L.join(' ') }
+  const [a, b] = [(await s.login('ann@x.co', 'password-ann-1', X('5.5.5.5'))).c, (await s.login('bob@x.co', 'password-bob-1', X('5.5.5.5'))).c]; is(await go(a, '5.5.5.5', 4), '200 200 200 429', 'her own three'); is(await go(b, '5.5.5.5', 3), '200 200 200', 'he sits behind the same address and has his own'); is(await go(b, '6.6.6.6', 1), '429', 'another address does not give him more'); await s.close()
 })
 await test('what a closed rule may look like, and what it may not', () => {
   const R = (w, fn = '') => APP(undefined, `${fn}\nstore Note\n  t text\n  hidden flag = no\n  read when ${w}\n`), F = '\nfn inside() flag = me != none\n', G = '\nfn outside() flag = me == none\n'
