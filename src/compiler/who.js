@@ -11,5 +11,10 @@ export function needsMe(q) {
 export function fnMe(d) { if (!d.asksMe) return false; if (d.fnMe !== undefined) return d.fnMe; d.fnMe = true; return d.fnMe = !d.expr || needsMe(d.expr) || d.params.some(p => p.init && needsMe(p.init)) }
 // كل طرف من or شرط لحاله
 export const alts = q => q.k === 'Bin' && q.op === 'or' ? [...alts(q.a), ...alts(q.b)] : [q]
+// جواب الشرط لزائر بدون حساب، لو نقدر نثبته: never يعني «لا» دايمًا، وalways يعني «إيه» دايمًا
+const none = (q, op) => q.k === 'Bin' && q.op === op && ((isMe(q.a) && q.b.k === 'None') || (isMe(q.b) && q.a.k === 'None')), two = (q, f, any, all) => q.k === 'Bin' && ((q.op === any && (f(q.a) || f(q.b))) || (q.op === all && f(q.a) && f(q.b)))
+const inside = (q, f) => { const d = q.fnc || (q.k === 'Id' && q.sym?.kind === 'fn' && q.sym.d); if (!d?.expr || d.proving) return false; d.proving = true; try { return f(d.expr) } finally { d.proving = false } } // fn signedIn() = me != none
+const never = q => isMe(q) || (q.k === 'Flag' && q.v === false) || none(q, '!=') || (q.k === 'Not' && always(q.x)) || two(q, never, 'and', 'or') || inside(q, never)
+const always = q => (q.k === 'Flag' && q.v === true) || none(q, '==') || (q.k === 'Not' && never(q.x)) || two(q, always, 'or', 'and') || inside(q, always)
 // ما يمر منه إلا مسجّل دخوله، ونقدر نثبتها. اللي ما نقدر نثبتها تنحسب مفتوحة
-export const signed = q => alts(q).every(z => z.k === 'Flag' ? z.v === false : isMe(z) || needsMe(z) || (z.k === 'Bin' && ((z.op === 'and' && (signed(z.a) || signed(z.b))) || (z.op === '!=' && ((isMe(z.a) && z.b.k === 'None') || (isMe(z.b) && z.a.k === 'None'))))))
+export const signed = q => alts(q).every(z => never(z) || needsMe(z) || (z.k === 'Bin' && z.op === 'and' && (signed(z.a) || signed(z.b))))

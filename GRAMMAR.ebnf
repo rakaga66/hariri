@@ -13,8 +13,8 @@ app         = "app" , words , NL , [ IN , { appline } , DE ] ;
 appline     = ( "languages" , ident , { ident } | "currency" , ident | "theme" , ident
               | ( "title" | "description" | "icon" | "url" | "image" ) , words ) , NL
             | "strict" , NL , [ IN , { strictline , NL } , DE ] ;
-strictline  = "everyone" , reach , { "," , reach } | ( "http" | "image" | "video" | "audio" | "embed" | "font" ) , string , { "," , string } | "js" , string , { "," , string } ;   (* a site is https and its name alone: P062 *)
-reach       = "page" , path | ( "GET" | "POST" | "PUT" | "PATCH" | "DELETE" ) , path | verb , ident , [ "." , ident ] | ident ;
+strictline  = "everyone" , reach , { "," , reach } | ( "http" | "image" | "video" | "audio" | "embed" | "font" ) , string , { "," , string } | "js" , string , { "," , string } ;   (* a site is https and its name alone, or http inside the own network for requests: P062 *)
+reach       = "page" , path | ( "GET" | "POST" | "PUT" | "PATCH" | "DELETE" ) , path | verb , ident , [ "." , ident ] | ident , [ "from" , string ] ;   (* from: which file, when two functions have one name *)
 theme       = "theme" , [ ident ] , NL , IN , { ( "travel" , ident , [ duration ] | ident , ( color , [ "dark" , color ] | string , [ "from" , string , { "," , string } ] | number ) ) , NL } , DE ;   (* travel: the motion between two pages *)
 use         = "use" , [ ident , [ "as" , ident ] , { "," , ident , [ "as" , ident ] } , [ "," ] , "from" ] , string , NL ;
 usejs       = "use" , "js" , string , NL , IN , { [ "server" | "client" ] , "fn" , ident , signature , NL } , DE ;

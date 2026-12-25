@@ -3,7 +3,7 @@ import { boxOf } from './check.js'
 import { r, usage, METHODS, rowLabel, subst, fieldsOf, show, holds } from './types.js'
 import { TAGS, EVENTS, GIVES } from './vocab.js'
 import { kids } from './tree.js'
-import { isMe, needsMe, fnMe, alts } from './who.js'
+import { isMe, needsMe, fnMe, alts, signed } from './who.js'
 import { constant } from './eval.js'
 import { Styles, colorVar } from './css.js'
 import { mark, finish } from './emit.js'
@@ -23,8 +23,10 @@ const BARE = new Set(['image', 'video', 'audio', 'progress', 'embed', 'canvas', 
 const isRem = n => n && n.remote
 
 const NOLV = new Set(['sym', 'ty', 'ctx', 'mod', 'fx', 'view', 'ext', 'fnc', 'st', 'kd', 'case', 'ccase', 'kcase', 'kall', 'd', 'uses', 'ref', 'want', 'fmap'])
+// مجموعة تقول للمولّد مين اللي أضاف: الصفحة نفسها، أو دالة تستخدمها. منها نعرف وش يحتاج ملف الزائر بالضبط
+class Used extends Set { constructor(g) { super(); this.g = g } add(d) { this.g?.taker?.add(d); return super.add(d) } }
 export class Gen {
-  constructor(ck, mods, opts) { this.ck = ck; this.mods = mods; mods.forEach((m, i) => { m.idx = i }); this.opts = opts; this.css = new Styles(ck); this.queries = []; this.muts = []; this.side = 'client'; this.pre = null; this.lam = 0; this.hoist = 0; this.kindsUsed = new Set(); this.used = { fns: new Set(), views: new Set(), tops: new Set(), ext: new Set() }; this.srv = { used: { fns: new Set(), views: new Set(), tops: new Set(), ext: new Set() }, kindsUsed: new Set() } } // srv: اللي تحتاجه الاستعلامات. مكتوبة في الواجهة، وتشتغل في الخادم
+  constructor(ck, mods, opts) { this.ck = ck; this.mods = mods; mods.forEach((m, i) => { m.idx = i }); this.opts = opts; this.css = new Styles(ck); this.queries = []; this.muts = []; this.side = 'client'; this.pre = null; this.lam = 0; this.hoist = 0; this.taker = null; this.own = new Map(); this.kindsUsed = new Used(this); this.used = { fns: new Used(this), views: new Used(this), tops: new Used(this), ext: new Used(this) }; this.srv = { used: { fns: new Set(), views: new Set(), tops: new Set(), ext: new Set() }, kindsUsed: new Set() } } // srv: اللي تحتاجه الاستعلامات. مكتوبة في الواجهة، وتشتغل في الخادم
   m(n) { return n && n.s !== undefined && this.mod ? mark(this.mod, n) : '' }
   err(n, code, x) { this.mod.diag.err([n.s, n.e], code, x) }
   un(t) { t = r(t); if (t.k === 'secret') t = r(t.of); if (t.k === 'opt') t = r(t.of); return t.k === 'secret' ? r(t.of) : t } // secret flag? تنكتب بأي ترتيب
@@ -168,6 +170,7 @@ export class Gen {
     const v = '$q' + ++this.hoist; this.live(); this.pre.push({ v, c: `const ${v}=$live("${q.id}",()=>${a},${{ get: 'null', first: 'null', count: '0', sum: '0', empty: 'true' }[q.kind] || '[]'},${J(q.st)});` }); return v + '()'
   }
   live() { if (this.unit) this.unit.live = true }
+  mine(d, f) { let s = this.own.get(d); if (!s) this.own.set(d, s = new Set()); return this.with({ taker: s }, f) }
   // هل القيمة تتغير فعلًا بعد وصول الصفحة؟ معامل view لوحده ما يكفي: يعتمد على اللي انرسل له
   lv(n) {
     if (!n || typeof n !== 'object') return false; if (Array.isArray(n)) return n.some(x => this.lv(x))
@@ -234,7 +237,7 @@ export class Gen {
     if (s.top) { this.used.tops.add(s.d); return k + s.js + (s.reactive && !S ? '()' : '') }
     return k + s.js + (s.reactive && !S ? '()' : '')
   }
-  useFn(d) { if (!this.used.fns.has(d)) this.used.fns.add(d) }
+  useFn(d) { this.used.fns.add(d) }
   needC(d) { return d.place === 'server' || d.usesMe || d.auth || d.opens }
   // دالة تعتمد على المتصفح، والمكان خادم: api أو قاعدة أو اختبار أو شرط ينحسب هناك
   away(n, d) { if (this.side !== 'server' || d.place !== 'client') return false; this.err(n, 'S002', {}); return true }
@@ -583,15 +586,15 @@ export class Gen {
       return `${mark(d.mod, d)}${as ? 'async ' : ''}function ${d.sym.js}(${(S && this.needC(d) ? ['$c', ...ps] : ps).join(',')}){${S && d.trusted ? '$c=$c.trust();' : ''}${needs}${body}}`
     })
   }
-  kindCode() { return [...this.kindsUsed].map(d => { const p = this.with({ mod: d.mod || this.mods[0], mode: 'act' }, () => d.cases.map(c => `${J(c.name)}:${c.label ? '()=>' + this.x(c.label) : J(std.$text_capital((c.raw || c.name).replace(/_/g, ' ')))}`).join(',')); return `const K$${d.sym.js}={${p}};` }).join('\n') }
+  kindCode(has = () => true) { return [...this.kindsUsed].filter(has).map(d => { const p = this.with({ mod: d.mod || this.mods[0], mode: 'act' }, () => d.cases.map(c => `${J(c.name)}:${c.label ? '()=>' + this.x(c.label) : J(std.$text_capital((c.raw || c.name).replace(/_/g, ' ')))}`).join(',')); return `const K$${d.sym.js}={${p}};` }).join('\n') }
   flush(emit) { // يولّد كل دالة مستخدمة، ومعها اللي تستخدمه
     const done = new Set(), out = []; let more = true
-    while (more) { more = false; for (const d of this.used.fns) if (!done.has(d)) { done.add(d); more = true; if (emit(d)) out.push(this.fnCode(d)) } for (const d of this.used.tops) if (!done.has(d)) { done.add(d); more = true; out.push({ top: d, code: this.topCode(d) }) } }
+    while (more) { more = false; for (const d of this.used.fns) if (!done.has(d)) { done.add(d); more = true; if (emit(d)) out.push({ fn: d, code: this.mine(d, () => this.fnCode(d)) }) } for (const d of this.used.tops) if (!done.has(d)) { done.add(d); more = true; out.push({ top: d, code: this.mine(d, () => this.topCode(d)) }) } }
     return out
   }
   // قيم أعلى الملف: كل وحدة تنكتب بعد اللي تحتاجها، حتى لو احتاجتها من داخل دالة
   tops(list) {
-    const code = new Map(list.filter(f => f.top).map(f => [f.top, f.code])), out = [], seen = new Set(), go = d => { if (seen.has(d)) return; seen.add(d); look(d.x); if (code.has(d)) out.push(code.get(d)) }, look = q => {
+    const code = new Map(list.filter(f => f.top).map(f => [f.top, f])), out = [], seen = new Set(), go = d => { if (seen.has(d)) return; seen.add(d); look(d.x); if (code.has(d)) out.push(code.get(d)) }, look = q => {
       const s = q.k === 'Id' && q.sym; if (s?.top && (s.kind === 'let' || s.kind === 'var')) go(s.d); const f = q.fnc || (s?.kind === 'fn' && s.d); if (f && !seen.has(f)) { seen.add(f); for (const z of f.expr ? [f.expr] : f.body) look(z); for (const p of f.params) if (p.init) look(p.init) }
       const sh = q.shape || q.cast?.d; if (sh?.fields && !seen.has(sh)) { seen.add(sh); for (const p of sh.fields) if (p.init) look(p.init) } kids(q).forEach(look)
     }; this.ck.tops.forEach(d => code.has(d) && go(d)); return out
@@ -602,7 +605,7 @@ export class Gen {
   sized(body) { const els = body.filter(b => !TAGS[b.tag]?.meta && !['Var', 'Let', 'On', 'Tick', 'Frame', 'Watch', 'Fn'].includes(b.k)), has = n => els[0].props?.some(p => p.name === n); return els.length === 1 && els[0].k === 'El' && has('hcenter') && has('pad') }
   client() {
     this.side = 'client'; const ck = this.ck, pages = [], views = []
-    const unit = (d, f) => { const u = { id: d.k + (d.name || d.pat || ''), layout: d.k === 'Layout' }; d.unit = u; return this.with({ mod: d.mod, unit: u, mode: 'view', pre: null, lam: 0 }, f) }
+    const unit = (d, f) => { const u = { id: d.k + (d.name || d.pat || ''), layout: d.k === 'Layout' }; d.unit = u; return this.mine(d, () => this.with({ mod: d.mod, unit: u, mode: 'view', pre: null, lam: 0 }, f)) }
     const lay = ck.layout && !ck.film ? unit(ck.layout, () => this.view(ck.layout.body)) : null
     // فيلم: هو الصفحة الوحيدة، ومدخلاته تنكتب داخله
     // over فوق المشاهد حتى لو انكتب قبلها، فنرسمه آخر شي
@@ -614,12 +617,16 @@ export class Gen {
       pages.push({ d, code: `{path:${J(d.pat)},re:${where(d.path)},${ps.length ? `ps:[${ps.map(p => `[${J(p.name)},${D$(this.desc(p.ty))}]`).join(',')}],` : ''}${guard}${d.bare ? 'bare:1,' : ''}w:${J(w)},run(p,$a){${ps.map(p => `const ${p.sym.js}=$a.${p.name};`).join('')}${body}}}` })
     })
     const seen = new Set(); let more = true
-    while (more) { more = false; for (const d of [...this.used.views]) if (!seen.has(d)) { seen.add(d); more = true; views.push(unit(d, () => `${mark(d.mod, d)}function ${d.sym.js}(p,{${d.params.map(p => p.sym.js).join(',')}},$slot){${this.view(d.body)}}`)) } }
+    while (more) { more = false; for (const d of [...this.used.views]) if (!seen.has(d)) { seen.add(d); more = true; views.push({ view: d, code: unit(d, () => `${mark(d.mod, d)}function ${d.sym.js}(p,{${d.params.map(p => p.sym.js).join(',')}},$slot){${this.view(d.body)}}`) }) } }
     const fns = this.flush(d => d.place !== 'server'), tops = this.tops(fns)
-    const xs = [...this.used.ext].map(e => e.sym.js); this.cext = new Set(this.used.ext)
+    this.cext = new Set(this.used.ext)
     const liveOf = u => { const s = new Set(); const w = q => { if (!q || s.has(q)) return false; s.add(q); return q.live || [...(q.views || [])].some(v => w(v.unit)) }; return w(u) }
     const layLive = lay !== null && liveOf(ck.layout.unit); this.pageInfo = pages.map(p => ({ d: p.d, path: p.d.pat, live: liveOf(p.d.unit) || (layLive && !p.d.bare) || !!p.d.needs })); this.pageInfo.forEach((q, i) => { if (!q.live) pages[i].code = '{live:0,' + pages[i].code.slice(1) }); const rank = p => p.d.path.map(q => typeof q === 'string' ? '0' : '1').join('') + String(1e6 - p.d.pat.length); pages.sort((a, b) => a.d.path.filter(q => typeof q === 'object').length - b.d.path.filter(q => typeof q === 'object').length || (rank(a) < rank(b) ? -1 : 1))
-    return `${xs.length ? `const {${xs.join(',')}}=E.ext||{};\n` : ''}${this.kindCode()}\n${tops.join('\n')}\n${fns.filter(f => typeof f === 'string').join('\n')}\n${views.join('\n')}\nreturn{pages:[${pages.map(p => p.code).join(',\n')}]${lay !== null ? `,layout(p,$out){${lay}}` : ''}${ck.theme.some(i => i.type === 'travel') ? ',travel:1' : ''}};`
+    const write = (pages, lay, has) => { const xs = [...this.cext].filter(has).map(e => e.sym.js), t = (l, k) => l.filter(q => q[k] && has(q[k])).map(q => q.code).join('\n'); return `${xs.length ? `const {${xs.join(',')}}=E.ext||{};\n` : ''}${this.kindCode(has)}\n${t(tops, 'top')}\n${t(fns, 'fn')}\n${t(views, 'view')}\nreturn{pages:[${pages.map(p => p.code).join(',\n')}]${lay !== null ? `,layout(p,$out){${lay}}` : ''}${ck.theme.some(i => i.type === 'travel') ? ',travel:1' : ''}};` }
+    // الصارم: الزائر ياخذ ملف فيه الصفحات المفتوحة بس وما تستخدمه. نص الصفحات المقفولة ما يوصله، ولا يعرف إنها موجودة
+    this.visitor = null; const open = ck.strict ? pages.filter(p => !(p.d.needs && signed(p.d.needs))) : pages
+    if (open.length < pages.length) { const l = lay !== null && open.some(p => !p.d.bare), has = new Set(), go = d => { if (has.has(d)) return; has.add(d); for (const q of this.own.get(d) || []) go(q) }; open.forEach(p => go(p.d)); if (l) go(ck.layout); this.visitor = { code: write(open, l ? lay : null, d => has.has(d)), ext: [...this.cext].filter(d => has.has(d)), layout: l, live: this.pageInfo.some(q => q.live && open.some(p => p.d === q.d)) } }
+    return write(pages, lay, () => true)
   }
   server() {
     const ck = this.ck; this.side = 'server'; this.used = this.srv.used; this.kindsUsed = this.srv.kindsUsed
@@ -642,7 +649,7 @@ export class Gen {
     const qs = this.queries.map(q => `${q.id}:{a:[${q.descs.map(D$).join(',')}],k:${J(q.kind)},s:${J(q.stores)},p:${J(q.proj)},f:($c,$p)=>(${q.code})}`)
     const acts = wired.map(d => `${d.sym.js}:{a:[${d.pt.map(t => D$(this.desc(t))).join(',')}],o:${D$(this.desc(d.rt, true))},${d.writes ? 'w:1,' : ''}f:${d.sym.js}}`)
     const muts = this.muts.map(m => `${m.id}:${J({ v: m.v, st: m.st, f: m.fields, p: m.proj })}`)
-    const xs = [...this.used.ext].map(e => e.sym.js); this.sext = new Set(this.used.ext); return `${xs.length ? `const {${xs.join(',')}}=$rt.ext;\n` : ''}${this.kindCode()}\n${tops.join('\n')}\n${fns.filter(f => typeof f === 'string').join('\n')}\nreturn{stores:{${stores.join(',\n')}},queries:{${qs.join(',\n')}},actions:{${acts.join(',\n')}},muts:{${muts.join(',\n')}},apis:[${apis.join(',\n')}],jobs:[${jobs.join(',\n')}],${seed ? `seed:${seed},` : ''}tests:[${tests.join(',\n')}],each:{${each.join(',')}},signup:${J([...(this.signF || [])])},auth:${J([...(this.auths || [])].sort())},secrets:${J((ck.secrets || []).map(s => [s.name, s.env]))}${ck.user ? `,user:${J(ck.user.name)},me:${J(this.proj({ st: ck.user, o: ck.meO }))}` : ''}${ck.audit ? `,audit:${J({ skip: ck.audit.skip.map(q => q.store + (q.field ? '.' + q.field : '')), show: ck.audit.show.map(q => q.store + '.' + q.field) })}` : ''}};`
+    const xs = [...this.used.ext].map(e => e.sym.js); this.sext = new Set(this.used.ext); return `${xs.length ? `const {${xs.join(',')}}=$rt.ext;\n` : ''}${this.kindCode()}\n${tops.map(q => q.code).join('\n')}\n${fns.filter(f => f.fn).map(f => f.code).join('\n')}\nreturn{stores:{${stores.join(',\n')}},queries:{${qs.join(',\n')}},actions:{${acts.join(',\n')}},muts:{${muts.join(',\n')}},apis:[${apis.join(',\n')}],jobs:[${jobs.join(',\n')}],${seed ? `seed:${seed},` : ''}tests:[${tests.join(',\n')}],each:{${each.join(',')}},signup:${J([...(this.signF || [])])},auth:${J([...(this.auths || [])].sort())},secrets:${J((ck.secrets || []).map(s => [s.name, s.env]))}${ck.user ? `,user:${J(ck.user.name)},me:${J(this.proj({ st: ck.user, o: ck.meO }))}` : ''}${ck.audit ? `,audit:${J({ skip: ck.audit.skip.map(q => q.store + (q.field ? '.' + q.field : '')), show: ck.audit.show.map(q => q.store + '.' + q.field) })}` : ''}};`
   }
 }
 export { finish, isRem, METHODS }

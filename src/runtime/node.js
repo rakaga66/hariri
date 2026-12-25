@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
+import net from 'node:net'
 import { createApp, fromJson, MAX } from './server.js'
 import { $failed, $seg } from './std.js'
 
@@ -29,19 +30,27 @@ export const sniff = b => { if (b.length < 12) return null; for (const [t, f] of
 
 // الصارم: ليش هذا الطلب مرفوض؟ '' يعني مقبول. بدون https ما نرد إلا على هذا الجهاز نفسه
 export function unsafe(q, trustProxy) {
-  if (trustProxy) return q.headers['x-forwarded-proto'] === 'https' ? '' : 'This app answers over https only.'
-  const via = ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'forwarded', 'x-real-ip', 'cf-connecting-ip', 'via'].find(h => q.headers[h] !== undefined); if (via) return 'This request came through a proxy, and the app was not told to trust one. Set TRUST_PROXY=1 if your proxy serves https and sets x-forwarded-proto itself.'
+  if (trustProxy) return q.headers['x-forwarded-proto'] !== 'https' ? 'This app answers over https only.' : net.isIP(from(q)) ? '' : 'The proxy in front of this app has to say who is asking: let it set x-forwarded-for itself, with the address of the visitor last.'
+  const via = ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'forwarded', 'x-real-ip', 'cf-connecting-ip', 'via'].find(h => q.headers[h] !== undefined); if (via) return 'This request came through a proxy, and the app was not told to trust one. Set TRUST_PROXY=1 if your proxy serves https and sets x-forwarded-proto and x-forwarded-for itself.'; if (q.httpVersion === '1.0') return 'This looks like a proxy, and the app was started with --local, which is only for trying it on this computer.'
   if (!/^(::ffff:)?127\.\d+\.\d+\.\d+$|^::1$/.test(q.socket.remoteAddress || '') || !/^(localhost|[\w-]+\.localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/i.test(q.headers.host || '')) return 'This app answers over https only. Put it behind a proxy that serves https, and set TRUST_PROXY=1.'; return ''
 }
+// عنوان الزائر كما كتبه البروكسي: آخر واحد في القائمة، وبدون رقم المنفذ
+const from = q => { const a = String(q.headers['x-forwarded-for'] || '').split(',').at(-1).trim(); return /^\[(.+)\](:\d+)?$/.exec(a)?.[1] ?? /^([\d.]+):\d+$/.exec(a)?.[1] ?? a }
+// بيت أو جهاز واحد في IPv6 معه /64 كامل من العناوين، فنعدّها كلها عنوان واحد
+export function near(ip) {
+  const v4 = /^::ffff:([\d.]+)$/i.exec(ip); if (v4) return v4[1]; if (!net.isIPv6(ip)) return ip; const [a, b] = ip.split('%')[0].split('::'), g = x => x ? x.split(':') : [], h = g(a), t = g(b)
+  return [...h, ...(b === undefined ? [] : Array(Math.max(0, 8 - h.length - t.length)).fill('0')), ...t].slice(0, 4).map(x => (parseInt(x, 16) || 0).toString(16)).join(':') + '::/64'
+}
 // الصارم: إعدادات hariri.json اللي ترخي الحماية ما تنقبل، لا وقت البناء ولا وقت التشغيل
-const KEPT = /^(content-security-policy.*|access-control-.*|cross-origin-.*|set-cookie|strict-transport-security|x-content-type-options|x-frame-options|referrer-policy|permissions-policy)$/i
+const KEPT = /^(.*cache-control|surrogate-.*|x-accel-.*|expires|pragma|vary|content-security-policy.*|access-control-.*|cross-origin-.*|set-cookie|strict-transport-security|x-content-type-options|x-frame-options|referrer-policy|permissions-policy)$/i
 export function tame({ csp, headers, limits } = {}) {
   const no = m => { throw Object.assign(Error(m), { hariri: 1 }) }; if (Object.keys(csp || {}).length) no('"csp" in hariri.json does not go with strict. List the site under strict instead, for example: image "https://cdn.example.com"')
   for (const h of Object.values(headers || {})) for (const k of Object.keys(h)) if (KEPT.test(k.trim())) no(`The header "${k}" in hariri.json does not go with strict: strict sets it itself`)
   if (limits === false) no('"limits": false in hariri.json does not go with strict'); for (const [k, v] of Object.entries(limits || {})) if (!(typeof v === 'number' && v >= 0 && v <= (MAX[k] ?? -1))) no(`"limits" in hariri.json can only be lower under strict: ${k} is at most ${MAX[k] ?? 'unknown'}`)
 }
-export function serve({ client, server, meta, assets, db, publicDir, uploadDir, dev, port = 3000, hostName = '127.0.0.1', log = console.error, secrets, ext, trustProxy = false, csp = {}, headers = {}, limits = {}, devHook, maxUpload = 25e6, auditKey }) {
+export function serve({ client, server, meta, assets, db, publicDir, uploadDir, dev, port = 3000, hostName = '127.0.0.1', log = console.error, secrets, ext, trustProxy = false, local = false, csp = {}, headers = {}, limits = {}, devHook, maxUpload = 25e6, auditKey }) {
   const tight = meta.strict; if (tight) tame({ csp, headers, limits })
+  if (tight && !dev && !trustProxy && !local) throw Object.assign(Error('This app is strict, so it has to know how people reach it. Behind a proxy that serves https: set TRUST_PROXY=1, and let the proxy set x-forwarded-proto and x-forwarded-for itself. Only to try it on this computer: add --local'), { hariri: 1 })
   const timers = new Set(), host = nodeHost({ log, secrets, ext, timers, auditKey, sites: tight ? tight.http : null }), app = createApp({ client, server, meta, db, host, dev, limits }), up = uploadDir && meta.files ? uploadDir : null, cookie = 'hariri_s', packed = new Map()
   if (meta.frames?.length) csp = { ...csp, 'frame-src': [...(csp['frame-src'] || []), ...meta.frames] }
   const policy = Object.entries({ 'default-src': ["'self'"], 'script-src': ["'self'"], 'style-src': ["'self'"], 'style-src-attr': ["'unsafe-inline'"], 'img-src': ["'self'", 'data:', 'blob:', ...(tight ? tight.image : ['https:'])], 'media-src': ["'self'", 'blob:', ...(tight ? tight.media : ['https:'])], ...(tight?.font.length ? { 'font-src': ["'self'", ...tight.font] } : {}), 'object-src': ["'none'"], 'base-uri': ["'none'"], 'form-action': ["'self'"], 'frame-ancestors': ["'self'"] }).map(([k, v]) => k + ' ' + [...v, ...(csp[k] || [])].join(' ')).concat(Object.entries(csp).filter(([k]) => !/^(default|script|style|img|media|object)-src|base-uri|form-action|frame-ancestors|style-src-attr/.test(k)).map(([k, v]) => k + " 'self' " + v.join(' '))).join(';')
@@ -52,7 +61,7 @@ export function serve({ client, server, meta, assets, db, publicDir, uploadDir, 
     if (!big) return fin(b); if (/\bbr\b/.test(ae)) return zlib.brotliCompress(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: b.length } }, (e, d) => e ? fin(b) : fin(d, 'br')); if (/gzip/.test(ae)) return zlib.gzip(b, { level: 6 }, (e, d) => e ? fin(b) : fin(d, 'gzip')); fin(b)
   }
   const pack = (k, b, t) => { let p = packed.get(k); if (!p) { const txt = /text|json|javascript|svg/.test(t); p = { raw: b, br: txt && !dev ? zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }) : null, gz: txt && !dev ? zlib.gzipSync(b, { level: 9 }) : null }; packed.set(k, p) } return p }
-  const asset = (q, s, k, b, t) => { const p = pack(k, b, t), ae = String(q.headers['accept-encoding'] || ''), [d, enc] = p.br && /\bbr\b/.test(ae) ? [p.br, 'br'] : p.gz && /gzip/.test(ae) ? [p.gz, 'gzip'] : [p.raw, '']; s.writeHead(200, { ...SEC, 'content-type': t, 'cache-control': dev ? 'no-store' : 'public, max-age=31536000, immutable', vary: 'accept-encoding', ...(enc ? { 'content-encoding': enc } : {}), 'content-length': d.length }); s.end(q.method === 'HEAD' ? undefined : d) }
+  const shut = new Set(meta.shut), asset = (q, s, k, b, t) => { const p = pack(k, b, t), ae = String(q.headers['accept-encoding'] || ''), [d, enc] = p.br && /\bbr\b/.test(ae) ? [p.br, 'br'] : p.gz && /gzip/.test(ae) ? [p.gz, 'gzip'] : [p.raw, '']; s.writeHead(200, { ...SEC, 'content-type': t, 'cache-control': dev ? 'no-store' : `${shut.has(k) ? 'private' : 'public'}, max-age=31536000, immutable`, vary: 'accept-encoding', ...(enc ? { 'content-encoding': enc } : {}), 'content-length': d.length }); s.end(q.method === 'HEAD' ? undefined : d) }
   const json = (q, s, code, v, h = {}) => send(q, s, code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...h }, JSON.stringify(v))
   // الجسم الأكبر من الحد: نقرا الباقي ونرميه عشان يوصل الرد 413 للمرسل، ولو كان ضخم نقفل الاتصال
   const body = (q, max) => new Promise((ok, no) => {
@@ -62,8 +71,8 @@ export function serve({ client, server, meta, assets, db, publicDir, uploadDir, 
   })
   const home = q => { const o = q.headers.origin; if (!o) return true; try { return new URL(o).host === q.headers.host } catch { return false } }, text = s => { try { return decodeURIComponent(s) } catch { return String(s) } }
   const cookies = q => Object.fromEntries(String(q.headers.cookie || '').split(/;\s*/).map(c => { const i = c.indexOf('='); return [c.slice(0, i), c.slice(i + 1)] })), secure = q => trustProxy && q.headers['x-forwarded-proto'] === 'https', origin = q => (secure(q) ? 'https' : 'http') + '://' + q.headers.host
-  const ctx = (q, lang) => { const ck = cookies(q), s = app.session(ck[cookie]), c = new app.Ctx({ lang: app.langs.includes(lang) ? lang : app.langs[0], ip: (trustProxy && String(q.headers['x-forwarded-for'] || '').split(',').at(-1).trim()) || q.socket.remoteAddress || '', dark: ck.mode === 'dark' }); c.mode = /^(dark|light)$/.test(ck.mode) ? ck.mode : ''; if (s) { const u = app.user(s.user); if (u) { c.sid = s.id; c.me = u } } return c }
-  const setc = (q, c) => { const o = c.out.cookies; if (!o.length) return {}; const [v, age] = o.at(-1); return { 'set-cookie': `${cookie}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure(q) ? '; Secure' : ''}` } }
+  const ctx = (q, lang) => { const ip = ((trustProxy && from(q)) || q.socket.remoteAddress || '').replace(/^::ffff:(?=[\d.]+$)/i, ''), ck = cookies(q), s = app.session(ck[cookie]), c = new app.Ctx({ lang: app.langs.includes(lang) ? lang : app.langs[0], ip, home: near(ip), tag: ck[cookie + 't'], dark: ck.mode === 'dark' }); c.mode = /^(dark|light)$/.test(ck.mode) ? ck.mode : ''; if (s) { const u = app.user(s.user); if (u) { c.sid = s.id; c.me = u } } return c }
+  const setc = (q, c) => { const o = c.out.cookies; if (!o.length) return {}; const one = (k, v, age) => `${k}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure(q) ? '; Secure' : ''}`, s = one(cookie, ...o.at(-1)); return { 'set-cookie': c.out.tag ? [s, one(cookie + 't', c.out.tag, 31536000)] : s } }
   // ترويسات خاصة من hariri.json: عنوان كامل، أو بداية عنوان آخرها *
   const extra$ = Object.entries(headers).map(([u, h]) => [u, Object.fromEntries(Object.entries(h).map(([k, v]) => [k.toLowerCase(), String(v)]))]), dress = (s, p) => { const h = Object.assign({}, ...extra$.filter(([u]) => u.endsWith('*') ? p.startsWith(u.slice(0, -1)) : u === p).map(x => x[1])); if (Object.keys(h).length) { const w = s.writeHead.bind(s); s.writeHead = (code, x) => w(code, { ...x, ...h }) } }
   const file = (q, s, f, extra = {}) => fs.stat(f, (e, st) => {
@@ -79,7 +88,7 @@ export function serve({ client, server, meta, assets, db, publicDir, uploadDir, 
       if (p === '/_h/live') { c = ctx(q, u.searchParams.get('l')); if (app.conns.size > 20000) return json(q, s, 503, { e: 'busy' }); const id = host.token(), k = { id, sid: c.sid, lang: c.lang, ip: c.ip, subs: new Map(), meh: JSON.stringify(app.me(c)), send: v => { s.write('data: ' + JSON.stringify(v) + '\n\n') } }; s.writeHead(200, { ...SEC, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' }); s.write(`retry: 1500\nevent: hi\ndata: ${id}\n\n`); app.conns.set(id, k); const t = setInterval(() => s.write(': \n\n'), 25000); q.on('close', () => { clearInterval(t); app.conns.delete(id) }); return }
       if (p === '/_h/page') { c = ctx(q); app.spend(c, 'read'); const k1 = app.conns.get(u.searchParams.get('c')), k = k1 && k1.sid === c.sid ? k1 : null, t = String(u.searchParams.get('p') || '/'), r = await app.page(c, t, k); return json(q, s, 200, r.to ? { to: r.to } : { c: k ? k.id : '', me: r.me, cache: Object.fromEntries(Object.entries(r.cache).map(([a, b]) => [a, [b[0], b[1]]])) }) }
       if (q.method !== 'POST') return json(q, s, 405, { e: 'method' }); if (!q.headers['x-hariri'] || !home(q)) return json(q, s, 403, { e: 'origin' })
-      if (p === '/_h/up') { c = ctx(q); if (!up) return json(q, s, 404, { e: 'This app takes no files' }); app.spend(c, 'upload'); if ((tight || app.prog(c.lang).user) && !c.me) c.deny(); const b = await body(q, maxUpload), t = sniff(b), name = text(q.headers['x-name'] || 'file').slice(0, 200); if (!app.limit('bytes:' + c.ip, 5e8, 600000, b.length)) c.fail('slow', 429); if (!t) c.fail('file', 400, { f: name }); const ex = t === 'image/jpeg' ? 'jpg' : t === 'audio/mpeg' ? 'mp3' : t.split('/')[1], id = host.uid() + '.' + ex; await fs.promises.mkdir(up, { recursive: true }); await fs.promises.writeFile(path.join(up, id), b); db.file.put(id, { name, size: b.length, type: t, at: Date.now() }); return json(q, s, 200, { url: app.lend(c, '/_f/' + id), name, size: b.length, type: t }) }
+      if (p === '/_h/up') { c = ctx(q); if (!up) return json(q, s, 404, { e: 'This app takes no files' }); app.spend(c, 'upload'); if ((tight || app.prog(c.lang).user) && !c.me) c.deny(); const b = await body(q, maxUpload), t = sniff(b), name = text(q.headers['x-name'] || 'file').slice(0, 200); if (!app.limit('bytes:' + app.payer(c), 5e8, 600000, b.length)) c.fail('slow', 429); if (!t) c.fail('file', 400, { f: name }); const ex = t === 'image/jpeg' ? 'jpg' : t === 'audio/mpeg' ? 'mp3' : t.split('/')[1], id = host.uid() + '.' + ex; await fs.promises.mkdir(up, { recursive: true }); await fs.promises.writeFile(path.join(up, id), b); db.file.put(id, { name, size: b.length, type: t, at: Date.now() }); return json(q, s, 200, { url: app.lend(c, '/_f/' + id), name, size: b.length, type: t }) }
       let m; try { m = fromJson((await body(q, 2e6)).toString('utf8')) } catch (e) { if (e[HTTP]) throw e; return json(q, s, 400, { e: 'json' }) } if (!m || typeof m !== 'object') return json(q, s, 400, { e: 'json' }); c = ctx(q, m.l); const k0 = app.conns.get(m.c), k = k0 && k0.sid === c.sid ? k0 : null
       if (k && Array.isArray(m.un)) for (const x of m.un) k.subs.delete(x)
       if (p === '/_h/q') { if (!Array.isArray(m.q) || m.q.length > 200) c.fail('bad'); const r = []; for (const x of m.q) try { app.spend(c, 'read'); const [id, a] = Array.isArray(x) ? x : c.fail('bad'), v = await app.run(c, id, a); if (k) app.sub(k, id, a, v); r.push([v[0], v[1]]) } catch (e) { if (!$failed(e)) { log(e); r.push({ e: app.say(c.lang, 'bad') }) } else r.push({ e: e.message }) } return json(q, s, 200, { q: r }) }
@@ -95,10 +104,10 @@ export function serve({ client, server, meta, assets, db, publicDir, uploadDir, 
   }
   const srv = http.createServer(async (q, s) => {
     let c; try {
-      if (tight && !dev) { const why = unsafe(q, trustProxy); if (why) { if (trustProxy && ['GET', 'HEAD'].includes(q.method) && /^[\w.:[\]-]+$/.test(q.headers.host || '')) { s.writeHead(308, { ...SEC, location: `https://${q.headers.host}${q.url}` }); return s.end() } s.writeHead(403, { ...SEC, 'content-type': 'text/plain; charset=utf-8' }); return s.end(why) } }
+      if (tight && !dev) { const why = unsafe(q, trustProxy); if (why) { if (trustProxy && q.headers['x-forwarded-proto'] !== 'https' && ['GET', 'HEAD'].includes(q.method) && /^[\w.:[\]-]+$/.test(q.headers.host || '')) { s.writeHead(308, { ...SEC, location: `https://${q.headers.host}${q.url}` }); return s.end() } s.writeHead(403, { ...SEC, 'content-type': 'text/plain; charset=utf-8' }); return s.end(why) } }
       let u, p; try { u = new URL(q.url.replace(/^\/+/, '/'), 'http://x'); p = decodeURIComponent(u.pathname) } catch { s.writeHead(400, SEC); return s.end() } if (p.includes('\0')) { s.writeHead(400, SEC); return s.end() }
       if (devHook && devHook.handle(q, s, u)) return
-      if (p.startsWith('/_a/')) { const a = assets.get(p); if (!a) { s.writeHead(404, SEC); return s.end() } return asset(q, s, p, a.body, a.type) }
+      if (p.startsWith('/_a/')) { const a = assets.get(p); if (!a || (shut.has(p) && !ctx(q).me)) { s.writeHead(404, SEC); return s.end() } return asset(q, s, p, a.body, a.type) }
       if (p.startsWith('/_f/') && up) { if (!/^\/_f\/[\w-]+(\.\w+)?$/.test(p)) { s.writeHead(404, SEC); return s.end() } if (tight && !app.lent(ctx(q), p + u.search)) { s.writeHead(404, { ...SEC, 'cache-control': 'no-store' }); return s.end('Not found') } return file(q, s, path.join(up, p.slice(4)), { 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': tight ? 'private, no-cache' : 'private, max-age=31536000, immutable', ...(/\.(png|jpg|gif|webp|avif|mp4|webm|mp3|wav|ogg)$/.test(p) ? {} : { 'content-disposition': 'attachment' }) }) }
       if (p.startsWith('/_h/')) return inner(q, s, u)
       if (extra$.length) dress(s, p) // بعد عناوين اللغة الداخلية: ترويسات أمانها ما تتغير
@@ -108,7 +117,7 @@ export function serve({ client, server, meta, assets, db, publicDir, uploadDir, 
       if (q.method === 'POST') { s.writeHead(303, { ...SEC, location: u.pathname }); return s.end() } if (q.method !== 'GET' && q.method !== 'HEAD') { s.writeHead(405, SEC); return s.end() }
       if (p === '/robots.txt' || p === '/sitemap.xml') { s.writeHead(404, SEC); return s.end() }
       c = ctx(q); const r = await app.page(c, u.pathname); if (r.to) { s.writeHead(302, { ...SEC, location: r.to, 'cache-control': 'no-store' }); return s.end() }
-      send(q, s, r.status, { 'content-type': MIME.html, 'cache-control': 'no-cache', ...setc(q, c) }, app.shell(r, { origin: origin(q), mode: c.mode, head: dev && devHook ? devHook.head : '' }))
+      send(q, s, r.status, { 'content-type': MIME.html, 'cache-control': tight ? 'private, no-store' : 'no-cache', ...setc(q, c) }, app.shell(r, { origin: origin(q), mode: c.mode, head: dev && devHook ? devHook.head : '' }))
     } catch (e) { oops(q, s, e, c) }
   })
   // ملف ما يستخدمه أي صف ينحذف بعد ساعة: سواء ما انحفظ أصلًا، أو انحذف صفه، أو تبدّل بغيره

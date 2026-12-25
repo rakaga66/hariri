@@ -308,10 +308,10 @@ function $page(q, c) {
 }
 function $start(app) {
   const shut = () => { const c = $cur(); return !!(c && c.p && c.p.needs && !c.p.needs(c.a)) }
-  $app = app; const pg = p => $dyn(p, () => shut() ? $HOLD : $cur(), c => q => $page(q, c)), draw = () => $dyn(E.root, () => { const c = $cur(); return !app.layout || (c.p && c.p.bare) ? 1 : 0 }, k => k ? pg : p => app.layout(p, pg))
+  $app = app; const pg = p => $dyn(p, () => shut() ? $HOLD : $cur(), c => q => $page(q, c)), draw = () => $dyn(E.root, () => { const c = $cur(); return !app.layout || E.plain || (c.p && c.p.bare) ? 1 : 0 }, k => k ? pg : p => app.layout(p, pg))
   const boot = hydrate => {
     let c = $match(E.path || '/'), g = null
-    if (!c) { c = { none: 1 }; E.status = 404 } else if ((g = $guard(c))) { if (g !== '!') { E.redirect = $still(() => $href(g)); return } c = { deny: 1 }; E.status = 403 }
+    if (!c) { c = E.deny ? { deny: 1 } : { none: 1 }; E.status = 404 } else if ((g = $guard(c))) { if (g !== '!') { E.redirect = $still(() => $href(g)); return } c = { deny: 1 }; E.status = 403 }
     $cur.set(c); let s = []
     if (hydrate) { $H = 1; E.root.$c = E.root.firstChild; try { $scope(draw, s); if (E.root.$c) throw $MM } catch (x) { if (x !== $MM) throw x; if (E.dev) console.warn('Hariri: server HTML differs, page drawn again'); $drop(s); s = []; $H = 0; $M = []; E.root.textContent = '' } $H = 0; if (s.length) { $flush(); return s } }
     $scope(draw, s); $flush(); return s

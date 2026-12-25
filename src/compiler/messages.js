@@ -58,7 +58,7 @@ N001|"{name}" is already defined here|Pick another name.|الاسم «{name}» �
 N002|There can be only one {what}|Merge the two declarations.|ما يصير أكثر من {what} واحد|ادمج التعريفين.
 N003|{from} has no "{name}"|Check the name in that file.|الملف {from} ما فيه «{name}»|راجع الاسم في ذاك الملف.
 N004|{on} has no field "{name}"|Check the spelling, or add the field to {on}.|{on} ما فيه حقل «{name}»|راجع الإملاء، أو أضف الحقل إلى {on}.
-N005|Two pages share the path {path}|Every page needs its own path.|صفحتين على نفس المسار {path}|كل صفحة لها مسارها.
+N005|{path} is written twice|Every page needs its own path, and under strict every api too.|المسار {path} مكتوب مرتين|كل صفحة لها مسارها، ومع strict كل api بعد.
 N006|{kind} has no case "{name}"|Cases: {options}|{kind} ما فيه حالة «{name}»|الحالات: {options}
 N007|No built-in icon called "{name}"|See the icon list in the reference, or use an image.|ما فيه أيقونة جاهزة باسم «{name}»|شوف قائمة الأيقونات في المرجع، أو استخدم صورة.
 N008|No element or view called "{name}"|Define it with: view {name}|ما فيه عنصر أو view باسم «{name}»|عرّفه بـ: view {name}
@@ -145,6 +145,7 @@ S028|strict does not list {at}|If the app has to use that site, write it under s
 S029|Under strict a password is 12 letters or more|Write password alone, or a longer limit: password 14..100|كلمة السر مع strict ما تقل عن 12 حرف|اكتب password لحالها، أو حد أطول: password 14..100
 S030|"{what}" is listed under strict, and the program has no use for it|Delete it. The list says exactly what is open, no more and no less.|«{what}» مكتوبة تحت strict والبرنامج ما يحتاجها|احذفها. القائمة تقول المفتوح بالضبط، بدون زيادة ولا نقص.
 S031|This address is put together while the app runs, so strict needs to know where it may go|Write the sites under strict, and the server refuses all others: http "https://api.example.com"|هذا العنوان يتركب والتطبيق شغّال، فلازم strict يعرف وين مسموح له يروح|اكتب المواقع تحت strict، والخادم يرفض غيرها: http "https://api.example.com"
+S032|{name} holds a file, and under strict json does not turn into a file|Nobody checked whose file it is. Take the file by itself, with its own type: fn keep(photo image)|{name} فيه ملف، ومع strict ما يصير json ملف|ما أحد تأكد الملف لمين. خذ الملف لحاله وبنوعه: fn keep(photo image)
 S024|A film shows the same thing every time, and this can change|"{name}" cannot read stores, the visitor, the network, the time or a random number. Give it the value as an input: film {name}(price num = 5)|الفيلم يطلع نفسه كل مرة، وهذا ممكن يتغير|«{name}» ما يقرأ المخازن ولا الزائر ولا الشبكة ولا الوقت ولا رقم عشوائي. عطه القيمة كمدخل: film {name}(price num = 5)
 F001|"{tag}" only works inside a film|Start one with: film name|«{tag}» ما تشتغل إلا داخل فيلم|ابدأ واحد بـ: film name
 F002|"{what}" does nothing in a film|A film has no visitor to click or scroll, and its time is exact. Move things with enter, exit, play, after, until and clock.|«{what}» ما لها شغل في الفيلم|الفيلم ما فيه زائر يضغط أو يمرر، ووقته محسوب. حرّك الأشياء بـ enter وexit وplay وafter وuntil وclock.

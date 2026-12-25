@@ -63,7 +63,10 @@ export function build(P, opts = {}) {
   const assets = new Map(), put = (n, x, t) => { const b = Buffer.from(t), u = `/_a/${n}-${hash(t).slice(0, 8)}.${x}`; assets.set(u, { body: b, type: mime('.' + x) }); return u }
   if (opts.base) out.css = out.css.replace(/url\("\/(?!\/)/g, () => `url("${opts.base}/`)
   out.meta.css = put('app', 'css', out.css)
-  if (out.browser) { const g = jsGraph(P, out.externs.client, assets); let js = out.browser; for (const e in g) js = js.replace(`"hariri-ext:${e}"`, JSON.stringify('.' + g[e].slice(3))); if (opts.dev || opts.maps) { const u = put('app', 'js.map', JSON.stringify(out.map)); js += `\n//# sourceMappingURL=${u}` } out.meta.js = put('app', 'js', js) }
+  const js = (o, from) => { const g = jsGraph(P, from, assets); let js = o.browser; for (const e in g) js = js.replace(`"hariri-ext:${e}"`, JSON.stringify('.' + g[e].slice(3))); if (opts.dev || opts.maps) { const u = put('app', 'js.map', JSON.stringify(o.map)); js += `\n//# sourceMappingURL=${u}` } return put('app', 'js', js) }
+  // ملف الزائر أول. وكل ملف JavaScript ينضاف بعده ما ينعطى إلا لمسجّل دخوله
+  if (out.visitor) out.meta.visitor = { js: out.visitor.browser ? js(out.visitor, out.visitor.from) : '', layout: out.visitor.layout }; const free = new Set(assets.keys())
+  if (out.browser) out.meta.js = js(out, out.externs.client); if (out.visitor) out.meta.shut = [...assets.keys()].filter(u => !free.has(u))
   out.assets = assets; out.files = files; return out
 }
 // ينفذ كود الخادم والرسم مع خرائط المصدر، فالأخطاء تأشر على ملف hariri

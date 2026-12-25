@@ -20,6 +20,12 @@ export function holds(t, seen = new Set()) {
   switch (t.k) { case 'secret': return true; case 'rec': return Object.values(t.f).some(x => holds(x, seen)); case 'shape': case 'kind': return (t.args || []).some(x => holds(x, seen)) || inside(t, seen); case 'fn': return holds(t.ret, seen) }
   return !!t.of && holds(t.of, seen)
 }
+// فيها ملف؟ في أي مكان منها. الصف يوصل برقمه بس، فما نشوف داخله
+export function files(t, seen = new Set()) {
+  t = r(t); if (t.k === 'file') return true; if (t.k === 'row') return false; if (t.k === 'rec') return Object.values(t.f).some(x => files(x, seen))
+  if (t.k === 'shape' || t.k === 'kind') { if (seen.has(t.d)) return false; seen.add(t.d); return (t.args || []).some(x => files(x, seen)) || (t.k === 'shape' ? Object.values(fieldsOf(t)) : t.d.cases.flatMap(c => c.fields.map(f => f.ty))).some(x => files(x, seen)) }
+  return !!t.of && files(t.of, seen)
+}
 // قيمة داخلة على مكان ينسى نوعها (نص، json، سجل التشغيل). لو فيها سر يرجّع لا، ولو نوعها ما انعرف للحين ينختم: ما يقبل سر بعدها
 export function seal(t) {
   if (holds(t)) return false

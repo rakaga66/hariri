@@ -1006,20 +1006,26 @@ For programs where a mistake costs a lot: salaries, contracts, patients. `strict
 | `http "https://api.example.com"` | requests from your server to that site |
 | `image`, `video`, `audio`, `embed`, `font "https://cdn.example.com"` | what a page may load from that site |
 | `js "./chart.js"` | a JavaScript file. The checks of the language stop at its door, so read it yourself |
+| `everyone total from "./lib"`, `total from "kit"` | when two server functions have one name: the bare name is the one in the main file, and the others are written with their file or package. One line never opens two functions |
 
-A rule counts as closed only when the compiler can prove that it never holds without an account: `when me`, `when owner == me`, `when me.role == admin`. A rule such as `when public` is open to visitors, and belongs in the list. A site is `https` and its name alone. `http://localhost:4000` is accepted for `http`, for work on your own computer.
+A rule counts as closed only when the compiler can prove that it never holds without an account: `when me`, `when owner == me`, `when me.role == admin`. A rule such as `when public` is open to visitors, and belongs in the list. A site is `https` and its name alone. Plain `http://` is accepted only for requests of your server to a machine inside your own network, such as `http://hr.internal:8080` or `http://10.0.0.5`. A rule that is open to visitors is listed even when every row happens to be closed.
 
 **What the server does under `strict`**
 
 - Sends requests to the listed sites only. An address put together while running is checked before it is used, and so is every redirect.
 - Tells the browser the same list, in the `content-security-policy`.
-- Answers over `https` only, or to this same computer. Put it behind a proxy that serves `https` and sets `x-forwarded-proto` itself, and start with `TRUST_PROXY=1`.
+- Answers over `https` only. Put it behind a proxy that serves `https`, and start with `TRUST_PROXY=1`. The proxy has to set `x-forwarded-proto` and `x-forwarded-for` itself, whatever the visitor sent, and nothing but the proxy may reach the port of the app. Without `TRUST_PROXY=1` the app does not start, unless you add `--local` to try it on your own computer. Never use `--local` on a server.
+- Gives a visitor a JavaScript file that holds the open pages and what they use, nothing else. The whole file, with the text of the closed pages, goes only to people who signed in. What stands in an open page is in the visitor's file even under `if me`, and so is the layout when an open page uses it. The style file is one for all, and so are pictures that the program names.
+- Marks every page `private, no-store`, so that nothing on the way keeps a copy.
 - Ends a sign-in after 12 hours instead of 30 days, and takes new passwords of 12 letters or more. An older, shorter password still signs in.
-- Slows down guesses at one account from many addresses: 10 in 10 minutes. Somebody who signed in from the same address before is not held up. The server remembers those addresses until it restarts.
-- Opens an uploaded file only with the proof that comes with its row, so only for a person who may read that row. The proof is made for that person and lasts a day or two. A file whose row you can no longer read may therefore still open until the next day, if you kept its address. Only people who signed in may upload. Files in `public/` are open to all, as always.
-- Refuses `csp`, looser `limits`, and headers that touch any of this in `hariri.json`.
+- Slows down guesses at one account from many addresses: 10 in 10 minutes. A browser that signed in to this account before carries a cookie that says so, and the guesses of others do not hold it up. A new browser waits like everyone else, so somebody who keeps guessing can still delay a first sign-in from a new device. A sign-in that succeeds is not counted, so an office behind one address is fine.
+- Counts the limits on changes, functions and uploads for each person who signed in, not for each address.
+- Opens an uploaded file only with the proof that comes with its row, so only for a person who may read that row. The proof is made for that person and lasts a day or two. A file whose row you can no longer read may therefore still open until the next day, if you kept its address. Only people who signed in may upload. Files in `public/` are open to all, as always. A file never comes in inside `json`: `j.as(Paper)` is refused when `Paper` holds a file (S032). Return the file itself from a function, not its `url`, because the address is made for one person.
+- Refuses `csp`, looser `limits`, and headers that touch any of this in `hariri.json`, and `hariri build --maps`, which would publish the source.
 
-`strict` does not judge what your own rules mean. `read when me` lets every employee read, and a `trusted fn` goes around the rules, so `hariri strict` names them for you to read.
+`hariri dev` is for your own computer: it answers without `https`, shows errors in full, and serves the source next to the script. Never open it to others.
+
+`strict` does not judge what your own rules mean. `read when me` lets every employee read every row, with every field that has no rule of its own, and a `trusted fn` goes around the rules, so `hariri strict` names them for you to read.
 
 **The audit log.** `audit` keeps one entry for every row that is created, changed or deleted, and for every sign-in, failed sign-in and sign-out: `n at who person ip via verb store row changes`. `via` is the function, page or `api` it came from. Each of the `changes` is `{field, before, after, hidden}`. The entry is saved together with the change, or neither is. Under `strict` it is always there, and the word itself is needed only for the lines below it:
 
@@ -1038,6 +1044,6 @@ hariri audit check --seal 1204:3fa9…    and is it still the log of that day?
 hariri audit accept --why "…"      keep rows that were put right by hand. The log says so
 ```
 
-`check` goes through the whole log and compares it with the rows as they are now, so it also finds a salary that somebody changed in the database file. The app prints the newest seal when it starts and every hour. Keep those lines on another machine: with one of them, `check --seal` finds out that somebody cut the end of the log or put back an old copy.
+`check` goes through the whole log and compares it with the rows as they are now, so it also finds a salary that somebody changed in the database file. The app prints the newest seal when it starts, and in every hour that brought new entries. Keep those lines on another machine: with one of them, `check --seal` finds out that somebody cut the end of the log or put back an old copy.
 
-What it cannot do: somebody who has both the database and the key can write a false log, so keep the key away from the database. Reading is not written down. What happened while `audit` was off is not in the log, and `check` says that the rows differ. On our computer an entry took about 0.1 ms more for each write.
+What it cannot do: somebody who has both the database and the key can write a false log, so keep the key away from the database. `check` compares the rows of your stores and their fields. It does not notice a changed order of rows, or a column or a table that somebody added to the file and your program does not know. Reading is not written down. What happened while `audit` was off is not in the log, and `check` says that the rows differ. On our computer an entry took about 0.1 ms more for each write.

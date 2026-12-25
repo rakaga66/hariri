@@ -22,10 +22,12 @@ async function look(p, name, { skipMain = false } = {}) {
   await p.cmd('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
 }
 const FIRST = 'first-password-of-tests', queue = [], app = (dir, run) => { if (!only || dir.includes(only)) queue.push([dir, run]) }
+// برامج للاختبار بس، مو من الأمثلة
+const OWN = {}, own = (name, src) => { OWN[name] = path.join(tmp, name); fs.mkdirSync(OWN[name]); fs.writeFileSync(path.join(OWN[name], 'main.hariri'), src) }
 async function one([dir, run]) {
-  n++; const t0 = Date.now(), P = project('examples/' + dir), o = build(P, { dev: true }), db = sqlite(path.join(tmp, dir + '.db')); let s
+  n++; const t0 = Date.now(), P = project(OWN[dir] || 'examples/' + dir), o = build(P, { dev: true }), db = sqlite(path.join(tmp, dir + '.db')); let s
   try {
-    if (!o.ok) throw Error('does not build'); s = await serve({ ...load(o, P), meta: o.meta, assets: o.assets, publicDir: P.public, uploadDir: path.join(tmp, dir + '-files'), ext: await externs(o, P.root), db, port: 0, secrets: k => k === 'FIRST_PASSWORD' ? FIRST : undefined, auditKey: 'a-key-for-tests-'.repeat(3), log: e => { bad++; console.log(`FAIL ${dir} on the server: ${e?.stack || e}`) } })
+    if (!o.ok) throw Error('does not build'); s = await serve({ local: true, ...load(o, P), meta: o.meta, assets: o.assets, publicDir: P.public, uploadDir: path.join(tmp, dir + '-files'), ext: await externs(o, P.root), db, port: 0, secrets: k => k === 'FIRST_PASSWORD' ? FIRST : undefined, auditKey: 'a-key-for-tests-'.repeat(3), log: e => { bad++; console.log(`FAIL ${dir} on the server: ${e?.stack || e}`) } })
     const pages = [], open = async (u = '/', x) => { const p = await b.page(x); pages.push(p); await p.goto(s.url + u.replace(/^\//, s.url.endsWith('/') ? '' : '/')); return p }
     await run({ open, url: s.url }); for (const p of pages) assert.deepEqual(quiet(p.log), [], 'messages in the console'); console.log(`ok   ${dir} ${Date.now() - t0}ms`)
   } catch (e) { bad++; console.log(`FAIL ${dir}: ${String(e.stack || e).split('\n').slice(0, 9).join('\n     ')}`) } finally { if (s) await s.close(); else db.close?.() }
@@ -105,6 +107,60 @@ app('14-company', async ({ open, url }) => {
   const at = await hr.eval(`document.querySelector('a[href*="/_f/"]').href`), st = (p, u) => p.eval(`fetch(${JSON.stringify(u)}).then(r=>r.status)`); assert.match(at, /\?/); assert.deepEqual([await st(hr, at), await st(ali, at), (await fetch(at)).status, await st(hr, at.split('?')[0])], [200, 404, 404, 404], 'the paper of a leave opens for whoever may read it')
   await hr.click('اقبل إجازة علي'); await ali.sees('مقبولة'); await hr.click('السجل'); await hr.sees('state'); await look(hr, '14-company-log'); assert.ok(!(await hr.text()).includes('password-of-ali'))
 })
+
+for (const lay of [true, false]) {
+  const name = lay ? 'closed-with-layout' : 'closed-plain'; own(name, `app "Firm"
+  strict
+    everyone page /login
+
+store User
+  email email unique
+  password password
+  login by email
+
+seed
+  add User {email: "ann@x.co", password: "password-of-ann"}
+
+layout
+  header
+    if me
+      link "PAYROLL" to /pay
+      button "Out"
+        on click
+          logout()
+          go /login
+    else
+      text "Welcome"
+  main
+    slot
+
+page /login${lay ? '' : ' bare'}
+  title "Sign in"
+  var email = ""
+  var password = ""
+  h1 "Sign in"
+  form
+    field email "Email"
+    field password "Password"
+    button "Enter" primary
+    on submit
+      login(email, password)
+      go /pay
+
+page /pay needs me
+  title "Pay"
+  var n = 0
+  h1 "FALCON salaries"
+  button "Count {n}" -> n += 1
+`)
+  // الزائر: ملفه ما فيه الصفحات المقفولة، والصفحة اللي ما يوصلها تنرسم وتشتغل بدون ما تكشف شي. وبعد الدخول كل شي يشتغل
+  app(name, async ({ open }) => {
+    const src = p => p.eval(`document.querySelector('script[src]').src`), js = p => p.eval(`fetch(document.querySelector('script[src]').src).then(r=>r.text())`), all = p => p.eval(`document.documentElement.outerHTML`), hid = lay ? /FALCON/ : /FALCON|PAYROLL/ // اللي في التخطيط يكون في ملف الزائر لو صفحة مفتوحة تستخدمه
+    for (const u of ['/pay', '/nope']) { const v = await open(u); await wait(300); assert.ok(!hid.test(await all(v)) && !hid.test(await js(v)), u); assert.equal((await v.text()).includes('Welcome'), lay, u + ': ' + await v.text()); assert.ok((await v.text()).trim().length > 5, 'it says something') }
+    const p = await open('/login'), a = await src(p); assert.ok(!hid.test(await js(p))); await p.fill('Email', 'ann@x.co'); await p.fill('Password', 'password-of-ann'); await p.click('Enter'); await p.sees('FALCON salaries'); assert.notEqual(await src(p), a, 'the whole file comes after the sign-in'); await p.click('Count 0'); await p.sees('Count 1'); await p.click('Out'); await p.until(`location.pathname==='/login'`); await p.sees('Sign in')
+    const q = await open('/login'); assert.equal(await src(q), a, 'signed out, back to the first file')
+  })
+}
 
 app('11-planets', async ({ open }) => {
   const p = await open('/en'); await look(p, '11-planets'); assert.equal(await p.eval('[...document.scripts].filter(s=>s.src).length'), 0, 'the first page has no JavaScript'); const [e, j] = await p.eval(`['earth','jupiter'].map(k=>document.querySelector('a[href$="/world/'+k+'"] ._c ._c').getBoundingClientRect().width)`); assert.ok(Math.abs(j / e - 142984 / 12756) < .1, `one scale: ${j / e}`)

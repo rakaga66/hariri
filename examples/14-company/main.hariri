@@ -1,5 +1,6 @@
 -- A company system: salaries and leave requests. Nothing is open but the sign-in page, and every change is written down.
 -- Before the first run set FIRST_PASSWORD, 12 letters or more. A file called .env beside this one will do
+-- Every employee can see the names, roles and managers of the others. Salaries are for their owner and Human Resources
 app "مدار"
   languages ar
   currency SAR

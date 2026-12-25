@@ -12,13 +12,18 @@ export function siteOf(n) {
   const m = /^[\s\x00-\x1f]*(?:(https?):[\/\\]*|[\/\\]{2,})([^\/\\?#]*)([\/\\?#])?/i.exec(t); if (!m) return all || /^\s*\/[^\/\\]/.test(t) ? '' : null
   if (!all && !m[3]) return null; try { return new URL(`${(m[1] || 'https').toLowerCase()}://${m[2]}`).origin } catch { return null }
 }
-// ملف JavaScript كما ينكتب من الملف الرئيسي
-export const jsName = (ck, d) => { const spec = d.from.parts?.map(p => p.text ?? '').join('') ?? ''; if (!/^\.\.?\//.test(spec) || !d.js) return spec; const a = ck.app.mod.file.split('/').slice(0, -1), b = d.js.split('/'); while (a.length && a[0] === b[0]) { a.shift(); b.shift() } return (a.length ? '../'.repeat(a.length) : './') + b.join('/') }
+// ملف كما ينكتب من الملف الرئيسي
+const rel = (ck, f) => { const a = ck.app.mod.file.split('/').slice(0, -1), b = f.split('/'); while (a.length && a[0] === b[0]) { a.shift(); b.shift() } return (a.length ? '../'.repeat(a.length) : './') + b.join('/') }
+export const jsName = (ck, d) => { const spec = d.from.parts?.map(p => p.text ?? '').join('') ?? ''; return !/^\.\.?\//.test(spec) || !d.js ? spec : rel(ck, d.js) }
+const modName = (ck, m) => { const f = m.file.replace(/\.hariri$/, ''), p = /^hariri_modules\/(.+?)(\/main)?$/.exec(f); return p ? p[1] : rel(ck, f) }
+// اسم الدالة في القائمة. لو فيه ثنتين بنفس الاسم، الاسم لحاله هو اللي في الملف الرئيسي، والثانية معها ملفها. فسطر واحد ما يفتح دالتين
+const fnName = (ck, d) => d.name === 'signup' || (d.mod !== ck.app.mod && ck.fns.some(q => q !== d && q.name === d.name)) ? `${d.name} from ${JSON.stringify(modName(ck, d.mod))}` : d.name
+export const fnFrom = (ck, i) => ck.fns.find(d => d.name === i.fn && modName(ck, d.mod) === i.from.replace(/\.hariri$/, ''))
 export function reach(ck) {
   const open = new Map(), sites = [], js = new Map(), put = (key, text, n, diag) => { if (!open.has(key)) open.set(key, { text, s: n.s, e: n.e, diag }) }
   for (const d of ck.pages) if (!shut(d.needs)) put('page ' + flat(d), 'page ' + named(d), { s: d.ps, e: d.pe }, d.mod.diag)
   for (const d of ck.stores) if (!d.built) for (const q of d.rules) if (q.all === true || (q.cond && !signed(q.cond))) for (const v of q.verbs) for (const f of q.only.length ? q.only : ['']) { const t = `${v} ${d.name}${f && '.' + f}`; put(t, t, q, d.mod.diag) }
-  for (const d of ck.fns) if (d.wire && d.place === 'server' && !shut(d.needs)) put(d.name, d.name, { s: d.ns, e: d.ne }, d.mod.diag)
+  for (const d of ck.fns) if (d.wire && d.place === 'server' && !shut(d.needs)) { const t = fnName(ck, d); put(t, t, { s: d.ns, e: d.ne }, d.mod.diag) }
   for (const d of ck.apis) if (!shut(d.needs)) put(`${d.method} ${flat(d)}`, `${d.method} ${named(d)}`, d, d.mod.diag)
   const site = (kind, n, diag) => { const at = n && siteOf(n); if (n && at !== '') sites.push({ kind, at, s: n.s, e: n.e, diag }) }
   const walk = (n, diag, client) => {
@@ -36,6 +41,8 @@ export function reach(ck) {
 }
 export function strict(ck) {
   const L = ck.strict.items, at = ck.app.mod.diag, { open, sites, js } = reach(ck), say = (d, n, code, x) => d.err([n.s, n.e], code, x), seen = new Set(), used = new Set()
+  for (const i of L) if (i.from !== undefined) { const d = fnFrom(ck, i); if (d) i.key = fnName(ck, d) }
+  for (const d of ck.apis) if (ck.apis.some(q => q !== d && q.method === d.method && flat(q) === flat(d))) say(d.mod.diag, d, 'N005', { path: `${d.method} ${named(d)}` })
   for (const i of L) { const k = i.kind + ' ' + i.key; if (seen.has(k)) say(at, i, 'N002', { what: i.text }); seen.add(k) }
   // قاعدة وحدة تفتح أكثر من شي (read, create everyone): رسالة وحدة فيها كلها
   const miss = new Map(); for (const [k, o] of open) if (!seen.has('everyone ' + k)) { const at = o.diag.file + ':' + o.s, m = miss.get(at); m ? m.what += ', ' + o.text : miss.set(at, { ...o, what: o.text }) }

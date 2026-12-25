@@ -95,7 +95,7 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `N002` | There can be only one … | Merge the two declarations. |
 | `N003` | … has no "…" | Check the name in that file. |
 | `N004` | … has no field "…" | Check the spelling, or add the field to …. |
-| `N005` | Two pages share the path … | Every page needs its own path. |
+| `N005` | … is written twice | Every page needs its own path, and under strict every api too. |
 | `N006` | … has no case "…" | Cases: … |
 | `N007` | No built-in icon called "…" | See the icon list in the reference, or use an image. |
 | `N008` | No element or view called "…" | Define it with: view … |
@@ -195,6 +195,7 @@ In this file: Letters and spaces · Writing · Names · Types · Server and perm
 | `S029` | Under strict a password is 12 letters or more | Write password alone, or a longer limit: password 14..100 |
 | `S030` | "…" is listed under strict, and the program has no use for it | Delete it. The list says exactly what is open, no more and no less. |
 | `S031` | This address is put together while the app runs, so strict needs to know where it may go | Write the sites under strict, and the server refuses all others: http "https://api.example.com" |
+| `S032` | … holds a file, and under strict json does not turn into a file | Nobody checked whose file it is. Take the file by itself, with its own type: fn keep(photo image) |
 | `S024` | A film shows the same thing every time, and this can change | "…" cannot read stores, the visitor, the network, the time or a random number. Give it the value as an input: film …(price num = 5) |
 
 ## Reach and reading

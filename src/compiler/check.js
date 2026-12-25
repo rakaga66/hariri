@@ -2,9 +2,9 @@
 import { HTMLISH } from './parser.js'
 import { kids } from './tree.js'
 import { signed } from './who.js'
-import { strict } from './open.js'
+import { strict, fnFrom } from './open.js'
 import { parse } from './parser.js'
-import { T, r, list, opt, map, secret, rec, fnT, tvar, row, Origin, flow, show, isNum, okBound, subst, assign, fieldsOf, join, sig, METHODS, MUTS, FNS, HTTP, eachRow, rowLabel, holds, seal, veil, occurs, rowHides, meet } from './types.js'
+import { T, r, list, opt, map, secret, rec, fnT, tvar, row, Origin, flow, show, isNum, okBound, subst, assign, fieldsOf, join, sig, METHODS, MUTS, FNS, HTTP, eachRow, rowLabel, holds, seal, veil, occurs, rowHides, meet, files } from './types.js'
 import { TAGS, propOf, VARIANTS, WHEN, GIVES, COLORS, MOTION_NAMES } from './vocab.js'
 import { near } from './diag.js'
 import { contrast, THEME } from './color.js'
@@ -37,7 +37,7 @@ export function boxOf(sym) {
   go(sym); return ['password', 'email', 'url'].find(k => found.has(k))
 }
 export class Checker {
-  constructor(mods, opts = {}) {
+  constructor(mods, opts = {}) { this.casts = [] // json.as(…) في برنامج صارم
     this.mods = mods; this.opts = opts; this.stores = []; this.pages = []; this.fns = []; this.views = []; this.tests = []; this.apis = []; this.jobs = []; this.externs = []; this.tops = []; this.motions = []; this.looks = []; this.kinds = []; this.films = []; this.themes = new Map()
     this.app = null; this.theme = []; this.colors = new Map(); this.queries = []; this.ops = new Map(); this.names = new Map(); this.links = []; this.exprs = []; this.uses = new Set(); this.narrow = new Map(); this.rx = false; this.meO = new Origin()
   }
@@ -951,7 +951,7 @@ export class Checker {
       // دوال التعديل: cart.add(x)
       const mut = MUTS.list[f.name] !== undefined || MUTS.map[f.name] !== undefined
       if (mut) { const ot = r(this.x(f.o)); if (ot.k === 'list' || ot.k === 'map') { const M = MUTS[ot.k]; if (M[f.name] !== undefined) { const t = this.lval(f.o); this.mark(f.o); n.mut = f.name; n.mk = ot.k; const g = sig(M[f.name]); if (g.vars.a) assign(g.vars.a, r(t).k === ot.k ? r(t).of : ot.of); this.sigArgs(n, g, A, f.name); return T.unit } } }
-      if (f.name === 'as' && A.length === 1 && A[0].k === 'Id') { const t = r(this.x(f.o)), s = this.look(A[0].name); if (t.k === 'json' || (t.k === 'opt' && r(t.of).k === 'json')) { if (s?.kind === 'shape') { this.eff('open', n); n.cast = { k: 'shape', d: s.d, args: [] }; s.uses.push(A[0]); return opt(n.cast) } this.err(A[0], 'T002', { name: A[0].name }); return T.err } }
+      if (f.name === 'as' && A.length === 1 && A[0].k === 'Id') { const t = r(this.x(f.o)), s = this.look(A[0].name); if (t.k === 'json' || (t.k === 'opt' && r(t.of).k === 'json')) { if (s?.kind === 'shape') { this.eff('open', n); n.cast = { k: 'shape', d: s.d, args: [] }; if (this.strict) this.casts.push({ n, t: n.cast, name: s.d.name, diag: this.diag }); s.uses.push(A[0]); return opt(n.cast) } this.err(A[0], 'T002', { name: A[0].name }); return T.err } }
       if (f.o.k === 'Visit' || (f.o.k === 'Id' && this.look(f.o.name)?.type && r(this.look(f.o.name).type).k === 'page')) { this.x(f.o); return this.pageCall(n, f.name, A) }
       f.called = true; const t = this.x(f)
       const q = r(t.k === 'opt' ? t.of : t)
@@ -1038,7 +1038,7 @@ export class Checker {
   }
   // السجل ما يقراه زائر
   shut() {
-    if (this.strict) { const m = this.app.mod; this.enter(m); for (const i of this.strict.items) { const s = this.look(i.store || i.fn), n = i.store ? { s: i.ss, e: i.se } : i; if (s && s.kind === (i.store ? 'store' : 'fn')) this.ref(s, n) } strict(this) }
+    if (this.strict) { const m = this.app.mod; this.enter(m); for (const i of this.strict.items) { const s = i.from !== undefined ? fnFrom(this, i)?.sym : this.look(i.store || i.fn), n = i.store ? { s: i.ss, e: i.se } : i; if (s && s.kind === (i.store ? 'store' : 'fn')) this.ref(s, n) } strict(this); for (const q of this.casts) if (files(q.t)) q.diag.err([q.n.s, q.n.e], 'S032', { name: q.name }) }
     if (this.audit) for (const ru of this.audit.rules) if (ru.all === true || (ru.cond && !signed(ru.cond))) this.audit.mod.diag.err([ru.s, ru.e], 'S026', {})
   }
   linkcheck() {

@@ -59,14 +59,15 @@ export function compile(entry, host, runtime, opts = {}) {
   const base = [runtime.std, runtime.core, icons], C = [...base, runtime.client], css = g.css.finish(capp + (/\$notice|\$on\(|\$mut|\$call/.test(capp) ? '$notice' : '')) + '\n', langs = ck.langs || []
   const ssr = shake(C, '$start $env ' + bare(capp)), ssrText = `"use strict";\n${ssr.text}${set}const $a=$start((()=>{${capp}})());return $a;`
   let browser = null, map = null; const live = g.pageInfo.some(p => p.live)
-  if (live) {
-    const b = shake([...C, runtime.browser], '$host $boot $env ' + bare(capp)), ext = [...g.cext], froms = [...new Set(ext.map(e => e.from.js))], imps = froms.map((f, i) => `import * as $x${i} from "hariri-ext:${f}";\n`).join('')
+  const front = (capp, ext) => {
+    const b = shake([...C, runtime.browser], '$host $boot $env ' + bare(capp)), froms = [...new Set(ext.map(e => e.from.js))], imps = froms.map((f, i) => `import * as $x${i} from "hariri-ext:${f}";\n`).join('')
     const text = `const E=$host();E.ext={${ext.map(e => `${e.sym.js}:$x${froms.indexOf(e.from.js)}.${e.name}`).join(',')}};\n${b.text}${set}$boot((()=>{${capp}})());`
-    const names = new Set([...b.names, ...localNames(bare(capp))]), f = finish(opts.dev ? text : minify(text, names), mods, 'app.js'); browser = imps + f.code; map = f.map; if (imps) map.mappings = ';'.repeat(froms.length) + map.mappings
+    const names = new Set([...b.names, ...localNames(bare(capp))]), f = finish(opts.dev ? text : minify(text, names), mods, 'app.js'); if (imps) f.map.mappings = ';'.repeat(froms.length) + f.map.mappings; return { browser: imps + f.code, map: f.map, from: froms }
   }
+  if (live) ({ browser, map } = front(capp, [...g.cext])); const V = live && g.visitor, visitor = V && { layout: V.layout, ...(V.live ? front(V.code, V.ext) : { browser: null, from: [] }) }
   const sv = shake(base, bare(sapp) + ' $env $money_format $label $Fail'), srv = finish(`"use strict";const {$db,$b,$as,$bg,$plain,$open,$spread}=$rt;\n${sv.text}${set}$env.lang=$rt.lang;$env.now=null;\nconst $prog=(()=>{${sapp}})();$prog.$fmt=$money_format;return $prog;`, mods, 'server.js'), cl = finish(ssrText, mods, 'ssr.js')
   return {
-    ok: true, diags: v.diags, ck, mods, css, code: { client: capp, server: sapp }, browser, map, ssr: cl.code, ssrMap: cl.map, server: srv.code, serverMap: srv.map, live, gen: g,
+    ok: true, diags: v.diags, ck, mods, css, code: { client: capp, server: sapp }, browser, map, visitor, ssr: cl.code, ssrMap: cl.map, server: srv.code, serverMap: srv.map, live, gen: g,
     pages: g.pageInfo.map(p => ({ path: p.path, live: p.live, params: p.d.path.some(x => typeof x === 'object'), each: !!p.d.each, needs: !!p.d.needs })), externs: { client: [...new Set([...g.cext].map(e => e.from.js))], server: [...new Set([...g.sext, ...[...g.cext].filter(e => e.side !== 'client')].map(e => e.from.js))], names: ck.externs.map(e => ({ name: e.name, js: e.sym.js, from: e.from.js, side: e.side })) },
     secrets: (ck.secrets || []).map(d => [d.name, strOf(d.env) || d.name]),
     needsServer: !!(ck.stores.length || g.queries.length || ck.fns.some(f => f.wire && f.place === 'server') || ck.apis.length || ck.jobs.length || ck.user || ck.strict), meta: { ...(ck.strict ? { strict: allow(ck) } : {}), ...(ck.takesFiles ? { files: 1 } : {}), ...(ck.frames ? { frames: [...ck.frames].sort() } : {}), langs, lang: langs[0] || app.lang || 'en', currency: cur, title: strOf(ck.app?.name) || strOf(app.title) || 'Hariri', description: strOf(app.description) || '', icon: strOf(app.icon) || '', url: (strOf(app.url) || '').replace(/\/$/, ''), image: strOf(app.image) || '' }

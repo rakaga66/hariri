@@ -10,8 +10,9 @@ export const FOREIGN = { const: 'let', function: 'fn', def: 'fn', func: 'fn', fu
 export const HTMLISH = { heading: 'h1', div: 'column', p: 'text', a: 'link', img: 'image', input: 'field', ul: 'list', li: 'item', textarea: 'area', select: 'choice', body: 'page', paragraph: 'text', hr: 'divider', checkbox: 'check', details: 'fold', modal: 'dialog', b: 'strong', i: 'em', label: 'text' }
 
 class Bail extends Error {}
-// موقع كما ينكتب في القائمة: https واسمه بس، بدون مسار. وhttp العادي لهذا الجهاز نفسه، لأن اللي يمشي على الشبكة بدون تشفير ينقرا
-const siteName = (t, kind) => { let u; try { u = new URL(t) } catch { return null } return /^https?:\/\/[^\/\\?#@\s]+\/?$/i.test(t) && /^([a-z0-9-]+\.)*[a-z0-9-]+$|^\[[0-9a-f:]+\]$/.test(u.hostname) && (u.protocol === 'https:' || (kind === 'http' && /^(localhost|127(\.\d+){3}|\[::1\])$/.test(u.hostname))) ? u.origin : null }
+// موقع كما ينكتب في القائمة: https واسمه بس، بدون مسار. وhttp العادي لطلبات الخادم داخل الشبكة نفسها بس، لأن اللي يمشي بدون تشفير ينقرا
+const NEAR = /^[a-z0-9_-]+$|\.(internal|local|localhost|lan|intranet|corp|test|home\.arpa)$|^(127|10)(\.\d+){3}$|^192\.168(\.\d+){2}$|^172\.(1[6-9]|2\d|3[01])(\.\d+){2}$|^\[(::1|f[cd][0-9a-f:]+)\]$/ // هذا الجهاز أو شبكة الشركة نفسها
+export const siteName = (t, kind) => { let u; try { u = new URL(t) } catch { return null } return /^https?:\/\/[^\/\\?#@\s]+\/?$/i.test(t) && /^([a-z0-9_-]+\.)*[a-z0-9_-]+$|^\[[0-9a-f:]+\]$/.test(u.hostname) && (u.protocol === 'https:' || (kind === 'http' && NEAR.test(u.hostname))) ? u.origin : null }
 const W = k => k.kw || k.v // الكلمة نفسها، حتى لو كانت من الكلمات اللي ممكن تكون اسم
 // الأسماء اللي سماها الملف وهي نفسها كلمات تنسيق جديدة: متغيرات، وأشكال، ودوال، وألوان
 function named(T) {
@@ -121,7 +122,7 @@ export class Parser {
         if (!this.isT('id')) bad(); this.next(); q.nm = 0
         if (this.isT('path')) { if (!['page', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(v)) bad(q.s, this.k.e); const p = this.next(); this.parts(p); const at = p.v.map(z => z.text ?? `{${new Parser(z.toks, this.diag, this.src).ident('parameter name').v}}`); add(w, v + ' ' + p.v.map(z => z.text ?? '{}').join(''), v + ' ' + at.join(''), q.s) }
         else if (VERBS.includes(v) && this.isT('id')) { const a = this.ident('store name'), f = this.eat('.') ? this.ident('field name') : null, t = `${v} ${a.v}${f ? '.' + f.v : ''}`; add(w, t, t, q.s); Object.assign(out.at(-1), { store: a.v, ss: a.s, se: a.e }) }
-        else { if (v !== 'signup') q.nm = 1; add(w, q.v, q.v, q.s); out.at(-1).fn = q.v }
+        else { if (v !== 'signup' || (this.is('from') && this.peek().t === 'str')) q.nm = 1; let t = q.v, from; if (this.isT('id') && this.eat('from')) { if (!this.isT('str')) bad(); const p = this.strv(); from = p.k === 'Str' && p.parts.every(z => z.x === undefined) ? p.parts.map(z => z.text).join('') : null; if (!from) bad(p.s, p.e); t += ` from ${JSON.stringify(from)}` } add(w, t, t, q.s); Object.assign(out.at(-1), { fn: q.v, ...(from && { from }) }) }
       } while (this.eat(',')); if (!STMT_END.has(this.k.t)) bad(this.k.s, this.k.e); this.end()
     })
   }
