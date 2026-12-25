@@ -99,7 +99,7 @@ export class Parser {
   d_app() {
     const s = this.next(), name = this.strv(), props = {}
     if (this.hasBlock()) this.block(() => {
-      const k = this.ident(), key = k.v; k.nm = 0
+      const k = this.ident(), key = W(k); k.nm = 0
       if (key === 'languages') { props.languages = [this.ident('language code').v]; while (this.isT('id')) props.languages.push(this.next().v) }
       else if (key === 'theme') { const i = this.ident('theme name'); i.nm = 2; props.theme = { name: i.v, s: i.s, e: i.e } }
       else if (key === 'currency') props.currency = this.ident('currency code').v

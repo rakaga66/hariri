@@ -1,8 +1,8 @@
 {
- "when": "2026-12-25 16:07",
+ "when": "2026-12-25 17:50",
  "node": "v24.21.0",
  "platform": "win32",
- "seconds": 426.7,
+ "seconds": 396.6,
  "suites": [
   {
    "name": "error codes",
@@ -13,62 +13,68 @@
   {
    "name": "web coverage",
    "ok": true,
-   "seconds": 2.1,
+   "seconds": 1.9,
    "last": "PASS 124 lines about HTML, CSS and JavaScript, 0 wrong"
   },
   {
    "name": "documentation",
    "ok": true,
-   "seconds": 4.6,
-   "last": "PASS 234 documentation examples, 0 bad"
+   "seconds": 4,
+   "last": "PASS 237 documentation examples, 0 bad"
   },
   {
    "name": "language",
    "ok": true,
-   "seconds": 6.9,
-   "last": "ok   memory late rules hold on the server 124ms"
+   "seconds": 6.2,
+   "last": "ok   memory late rules hold on the server 118ms"
   },
   {
    "name": "invalid programs",
    "ok": true,
-   "seconds": 11,
-   "last": "PASS 233 invalid programs"
+   "seconds": 10.9,
+   "last": "PASS 242 invalid programs"
+  },
+  {
+   "name": "attacks",
+   "ok": false,
+   "seconds": 7.8,
+   "last": "FAIL 1 of the guard tests"
+  },
+  {
+   "name": "audit log",
+   "ok": true,
+   "seconds": 12.2,
+   "last": "PASS audit log: 542 checks"
   },
   {
    "name": "grammar",
    "ok": true,
-   "seconds": 3.9,
+   "seconds": 3.8,
    "last": "PASS the grammar file describes the language"
   },
   {
-   "name": "attacks",
+   "name": "strict mode",
    "ok": true,
-   "seconds": 8.6,
-   "last": "PASS 660 guard checks"
+   "seconds": 12.3,
+   "last": "PASS strict mode: 364 checks"
   },
   {
    "name": "broken programs",
-   "ok": true,
-   "seconds": 32.6,
-   "last": "PASS 10520 programs, no crash"
+   "ok": false,
+   "seconds": 28.4,
+   "last": "FAIL in 3 of 3 parts"
   },
   {
    "name": "same answer everywhere",
    "ok": true,
-   "seconds": 35.6,
-   "last": "PASS 4110 answers are the same everywhere, 0 programs refused, seed 7, 35 s"
-  },
-  {
-   "name": "compile speed",
-   "ok": true,
-   "seconds": 3.8,
-   "last": "PASS 5 speed checks"
+   "seconds": 28.8,
+   "last": "PASS 4110 answers are the same everywhere, 0 programs refused, seed 7, 29 s"
   },
   {
    "name": "old programs",
    "ok": true,
-   "seconds": 45.3,
-   "last": "PASS 4032 of 4032 old programs mean the same: 108 new words and 115 new Arabic words as names, in 18 places"
+   "seconds": 38.4,
+   "last": "PASS 4092 of 4092 old programs mean the same: 108 new words and 118 new Arabic words as names, in 18 places"
   },
   {
    "name": "server security",
@@ -78,39 +84,45 @@
   },
   {
    "name": "arabic keywords",
+   "ok": false,
+   "seconds": 1.5,
+   "last": "FAIL AssertionError [ERR_ASSERTION]: examples/14-company in Arabic: P006 main.hariri"
+  },
+  {
+   "name": "compile speed",
    "ok": true,
-   "seconds": 3.4,
-   "last": "PASS 1149 checks: 38 programs give the same output in Arabic, using 370 of 459 words"
+   "seconds": 3.7,
+   "last": "PASS 5 speed checks"
   },
   {
    "name": "language server",
    "ok": true,
-   "seconds": 2.9,
-   "last": "PASS 65 language server checks"
+   "seconds": 3.9,
+   "last": "PASS 85 language server checks"
   },
   {
    "name": "examples",
    "ok": true,
-   "seconds": 9.4,
-   "last": "PASS 35 checks on 13 examples"
+   "seconds": 9.8,
+   "last": "PASS 38 checks on 14 examples"
   },
   {
    "name": "project settings",
    "ok": true,
-   "seconds": 1.9,
+   "seconds": 1.3,
    "last": "PASS 23 configuration checks"
   },
   {
    "name": "jobs and stores",
    "ok": true,
-   "seconds": 10.4,
+   "seconds": 10.3,
    "last": "PASS 45 checks of jobs, first data and changed stores"
   },
   {
-   "name": "film rules",
+   "name": "command line",
    "ok": true,
-   "seconds": 2.8,
-   "last": "PASS rules: 28 checks"
+   "seconds": 15.3,
+   "last": "PASS 120 command line checks"
   },
   {
    "name": "skill for Claude",
@@ -119,153 +131,153 @@
    "last": "PASS the skill says what the documentation says"
   },
   {
-   "name": "command line",
+   "name": "film rules",
    "ok": true,
-   "seconds": 20.8,
-   "last": "PASS 120 command line checks"
+   "seconds": 2.1,
+   "last": "PASS rules: 28 checks"
   },
   {
    "name": "windows installer",
    "ok": true,
-   "seconds": 26.2,
+   "seconds": 15.2,
    "last": "PASS 31 installer checks"
   },
   {
    "name": "read a clip",
    "ok": true,
-   "seconds": 40.8,
+   "seconds": 25.9,
    "last": "PASS  94 checks: a clip with known numbers was read back"
   },
   {
    "name": "film graphics",
    "ok": true,
-   "seconds": 8.8,
+   "seconds": 7.1,
    "last": "PASS graphics: 20 checks"
   },
   {
    "name": "film footage",
    "ok": true,
-   "seconds": 6.7,
+   "seconds": 5.8,
    "last": "PASS footage: 21 checks"
   },
   {
    "name": "film live",
    "ok": true,
-   "seconds": 10.5,
+   "seconds": 10.2,
    "last": "PASS live: 40 checks"
   },
   {
    "name": "film words",
    "ok": true,
-   "seconds": 7.7,
+   "seconds": 7.3,
    "last": "PASS words: 12 checks"
   },
   {
    "name": "film late",
    "ok": true,
-   "seconds": 6,
+   "seconds": 5.1,
    "last": "PASS late: 13 checks"
   },
   {
    "name": "film themes",
    "ok": true,
-   "seconds": 4.5,
+   "seconds": 3.9,
    "last": "PASS themes: 9 checks"
   },
   {
    "name": "film camera",
    "ok": true,
-   "seconds": 8.9,
+   "seconds": 9.6,
    "last": "PASS camera: 13 checks"
   },
   {
    "name": "film sound",
    "ok": true,
-   "seconds": 7.2,
+   "seconds": 14.6,
    "last": "PASS sound: 16 checks"
   },
   {
    "name": "film server",
    "ok": true,
-   "seconds": 3.4,
+   "seconds": 3.9,
    "last": "PASS server: 18 checks"
   },
   {
    "name": "film limits",
    "ok": true,
-   "seconds": 6.5,
+   "seconds": 7.5,
    "last": "PASS limits: 15 checks"
   },
   {
    "name": "acceptance in chrome",
    "ok": true,
-   "seconds": 22.4,
+   "seconds": 21.4,
    "last": "PASS accept on Chrome/159.0.8154.113"
   },
   {
    "name": "design in chrome",
    "ok": true,
-   "seconds": 9.7,
-   "last": "PASS design 122 measurements on Chrome/159.0.8154.113"
+   "seconds": 9.5,
+   "last": "PASS design 124 measurements on Chrome/159.0.8154.113"
   },
   {
    "name": "live reload in chrome",
    "ok": true,
-   "seconds": 2.5,
-   "last": "PASS dev reload keeps state (414 ms from save to screen)"
+   "seconds": 2.6,
+   "last": "PASS dev reload keeps state (454 ms from save to screen)"
   },
   {
    "name": "examples in chrome",
    "ok": true,
-   "seconds": 10.4,
-   "last": "PASS 13 projects in Chrome/159.0.8154.113"
+   "seconds": 11.5,
+   "last": "PASS 14 projects in Chrome/159.0.8154.113"
   },
   {
    "name": "website in chrome",
    "ok": true,
-   "seconds": 18.9,
-   "last": "PASS site in chrome: 3716 checks"
+   "seconds": 18.4,
+   "last": "PASS site in chrome: 3739 checks"
   },
   {
    "name": "acceptance in edge",
    "ok": true,
-   "seconds": 22,
+   "seconds": 22.4,
    "last": "PASS accept on Edg/159.0.4402.78"
   },
   {
    "name": "design in edge",
    "ok": true,
-   "seconds": 9.8,
-   "last": "PASS design 122 measurements on Edg/159.0.4402.78"
+   "seconds": 11.3,
+   "last": "PASS design 124 measurements on Edg/159.0.4402.78"
   },
   {
    "name": "live reload in edge",
    "ok": true,
-   "seconds": 2.7,
-   "last": "PASS dev reload keeps state (450 ms from save to screen)"
+   "seconds": 2.9,
+   "last": "PASS dev reload keeps state (425 ms from save to screen)"
   },
   {
    "name": "examples in edge",
    "ok": true,
-   "seconds": 16.7,
-   "last": "PASS 13 projects in Edg/159.0.4402.78"
+   "seconds": 12.8,
+   "last": "PASS 14 projects in Edg/159.0.4402.78"
   },
   {
    "name": "website in edge",
    "ok": true,
-   "seconds": 32.3,
-   "last": "PASS site in edge: 3716 checks"
+   "seconds": 20.5,
+   "last": "PASS site in edge: 3739 checks"
   },
   {
    "name": "website in a folder",
    "ok": true,
-   "seconds": 46.4,
-   "last": "PASS site in a folder: 3724 checks"
+   "seconds": 42.6,
+   "last": "PASS site in a folder: 3747 checks"
   },
   {
    "name": "editor extension",
    "ok": true,
-   "seconds": 52.8,
+   "seconds": 51,
    "last": "PASS editor extension"
   }
  ]
