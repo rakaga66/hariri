@@ -2,6 +2,7 @@
 import { Doc, serialize, rawInto, parseInto } from './dom.js'
 import * as std from './std.js'
 import * as core from './core.js'
+import { ledger, shapeOf } from './audit.js'
 
 // عناوين الملفات المرفوعة داخل أي قيمة، حتى لو كانت وسط نص أو سجل
 export const fileIds = v => { const s = typeof v === 'string' ? v : JSON.stringify(v) ?? ''; return s.includes('/_f/') ? [...s.matchAll(/\/_f\/([\w-]+\.\w+)/g)].map(m => m[1]) : [] }
@@ -41,6 +42,7 @@ export function as(c, v, d, f) {
 }
 export const fromJson = s => { if (std.$deep(s)) throw Error('nested too deeply'); return JSON.parse(s) }
 export function createApp({ client, server, meta, db, host, dev, limits = {} }) {
+  let book = null, key = null // سجل التدقيق ومفتاحه، لو البرنامج يبيه
   const progs = {}, langs = meta.langs.length ? meta.langs : [meta.lang || 'en'], now = () => host.now(), P0 = () => prog(langs[0])
   const bind = v => v === undefined || v === null ? null : typeof v === 'boolean' ? (v ? 1 : 0) : typeof v === 'object' ? JSON.stringify(v) : v
   const prog = l => progs[l] ||= server({ lang: l, cur: meta.currency, now, $db, $b: bind, $as: (v, d) => { try { return v == null ? null : as({ lang: l, fmt: String }, v, d) } catch { return null } }, $bg: f => { depth ? later.push(f) : bg(f) }, $plain: (c, v) => plain(c, v), $open: (c, v) => v && typeof v === 'object' && isRow(v) ? plain(c, v) : v, $spread: (c, v, fs) => spread(c, v, fs), ext: host.ext || {}, $rand: host.rand })
@@ -64,11 +66,13 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
     async login(e, p) {
       const st = P0().user, s = S(st), v = String(e ?? '').slice(0, 400).trim().toLowerCase(), k = 'login:' + this.ip + ':' + v
       if (!limit(k, 8, 300000) || !limit('login:' + this.ip, 40, 300000)) this.fail('slow', 429)
-      const row = db.find1(st, s.login, D(s.f[s.login].d)[3] === 'email' ? v : String(e ?? '').trim()), ok = await host.checkPw(String(p ?? ''), row ? row[s.pw] : null); if (!row || !ok) this.fail('login', 401); hits.delete(k); await start(this, row)
+      const row = db.find1(st, s.login, D(s.f[s.login].d)[3] === 'email' ? v : String(e ?? '').trim()), ok = await host.checkPw(String(p ?? ''), row ? row[s.pw] : null); if (!row || !ok) { if (book) $db.tx(() => book.sign(this, 'failed', row ? st : '', row), this); this.fail('login', 401) } hits.delete(k); await start(this, row)
     }
-    async logout() { if (this.root.sid) db.session.del(this.root.sid); this.root.sid = null; this.root.me = null; this.out.cookies.push(['', 0]) }
+    async logout() { const was = this.root.me; $db.tx(() => { if (this.root.sid) db.session.del(this.root.sid); if (book && was) book.sign(this, 'logout', P0().user, was) }, this); this.root.sid = null; this.root.me = null; this.out.cookies.push(['', 0]) }
   }
-  const start = async (c, row) => { if (c.root.sid) db.session.del(c.root.sid); const t = host.token(), id = host.sha(t); db.session.set(id, row.id, now() + 30 * 864e5); c.root.sid = id; c.root.me = row; c.out.cookies.push([t, 30 * 86400]) }
+  // مع السجل: رقم الجلسة مختوم بالمفتاح ومعه صاحبها، فاللي يكتب في القاعدة ما يقدر يصنع جلسة باسم أحد
+  const sid = t => book ? host.hmac('session\n' + t, key) : host.sha(t)
+  const start = async (c, row) => { const t = book ? host.token() + '.' + row.id : host.token(), id = sid(t); $db.tx(() => { if (c.root.sid) db.session.del(c.root.sid); db.session.set(id, row.id, now() + 30 * 864e5); book?.sign(c, 'login', P0().user, row) }, c); c.root.sid = id; c.root.me = row; c.out.cookies.push([t, 30 * 86400]) }
   // عدّاد نافذة منزلقة: رقمين لكل مفتاح بدل قائمة أوقات، فما يبطأ مع كثرة الطلبات. لو امتلأ نشيل المنتهي ثم الأقدم، وما نمسح الكل عشان محد يصفّر حد الدخول بعناوين كثيرة
   const hits = new Map(), limit = (k, n, ms, cost = 1) => {
     if (n === false) return true; const t = now(); let h = hits.get(k), w = h ? Math.floor((t - h.t) / ms) : 0
@@ -101,6 +105,8 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
     if (c.trusted) return { all: 1 }; const rs = c.p.stores[st].r.read; if (rs.some(q => q.all === true)) return { all: 1 }; const ps = rs.filter(q => q.f && !(q.me && !c.me)).map(q => q.f(c.trust())); if (!ps.length) return { none: 1 }
     return { w: row => ps.some(p => p.w(row)), s: ps.every(p => p.sw && !p.rw) ? { sw: '(' + ps.map(p => '(' + p.sw + ')').join(' OR ') + ')', sb: ps.flatMap(p => p.sb) } : null }
   }
+  // التغيير وسطره في السجل ينحفظون سوا، حتى في دالة تنتظر
+  const kept = (c, f) => book ? $db.tx(f, c) : f()
   const $db = {
     find(c, p) {
       c.root.reads?.add(p.st); const ru = ruleSql(c, p.st), zero = { get: null, first: null, count: 0, sum: 0, empty: true }[p.get !== undefined ? 'get' : p.agg]
@@ -120,17 +126,17 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
     add(c, st, rec, signup) {
       const s = c.p.stores[st], row = { id: host.uid() }; for (const k in rec) if (!s.f[k]) DESC_FAIL(c, 'type', k)
       for (const [f, q] of Object.entries(s.f)) { if (Object.hasOwn(rec, f) && rec[f] !== undefined) row[f] = norm(c, st, f, rec[f]); else if (q.init) { const v = q.init(c); if (v == null && q.d[0] !== 'opt' && q.d[0] !== 'json') c.fail('sign', 401); row[f] = norm(c, st, f, v) } else if (q.d[0] === 'opt') row[f] = null; else DESC_FAIL(c, 'need', f) }
-      tag(st, row); if (!signup && !allowed(c, 'create', st, row, Object.keys(rec))) c.deny(); uniq(c, st, row); db.insert(st, row); touch(c, st); return row
+      tag(st, row); if (!signup && !allowed(c, 'create', st, row, Object.keys(rec))) c.deny(); uniq(c, st, row); kept(c, () => { db.insert(st, row); touch(c, st); book?.add(c, st, db.get(st, row.id)) }); return row
     },
     set(c, st, row, patch) {
       if (row == null) c.fail('gone', 404); const old = db.get(st, row.id); if (!old) c.fail('gone', 404); const fs = Object.keys(patch); if (!allowed(c, 'change', st, old, fs)) c.deny()
-      const p = {}; for (const f of fs) p[f] = norm(c, st, f, patch[f]); const next = tag(st, { ...old, ...p }); if (!allowed(c, 'change', st, next, fs)) c.deny(); uniq(c, st, next, fs); loose(old, fs); db.update(st, row.id, p); const hold = o => { if (depth) { const was = Object.fromEntries(fs.map(f => [f, o[f]])); undo.push(() => Object.assign(o, was)) } Object.assign(o, p) }; hold(row); if (st === P0().user && fs.some(f => S(st).f[f].sec)) db.session.drop(row.id, c.root.me?.id === row.id ? c.root.sid : null); if (c.root.me && c.root.me !== row && c.root.me.id === row.id && st === P0().user) hold(c.root.me); touch(c, st); return row
+      const p = {}; for (const f of fs) p[f] = norm(c, st, f, patch[f]); const next = tag(st, { ...old, ...p }); if (!allowed(c, 'change', st, next, fs)) c.deny(); uniq(c, st, next, fs); loose(old, fs); kept(c, () => { db.update(st, row.id, p); book?.set(c, st, old, db.get(st, row.id)) }); const hold = o => { if (depth) { const was = Object.fromEntries(fs.map(f => [f, o[f]])); undo.push(() => Object.assign(o, was)) } Object.assign(o, p) }; hold(row); if (st === P0().user && fs.some(f => S(st).f[f].sec)) db.session.drop(row.id, c.root.me?.id === row.id ? c.root.sid : null); if (c.root.me && c.root.me !== row && c.root.me.id === row.id && st === P0().user) hold(c.root.me); touch(c, st); return row
     },
     del(c, st, x) {
       for (const r of Array.isArray(x) ? [...x] : [x]) {
         if (r == null) continue; const old = db.get(st, r.id); if (!old) continue; if (!allowed(c, 'delete', st, old)) c.deny()
-        for (const o of names()) for (const [f, q] of Object.entries(S(o).f)) { const d = D(q.d); if (d[0] !== 'row' || d[1] !== st) continue; const n = db.count1(o, f, r.id); if (!n) continue; if (q.d[0] === 'opt') { db.nullify(o, f, r.id); touch(c, o) } else if ($db.find(c, { st: o, agg: 'count', w: x => cell(c, x, f) === r.id }) === n) c.fail('used', 409, { n, st: o }); else c.fail('held', 409) } // عدد صفوف ما يشوفها، أو ما يشوف إنها تشير لهذا الصف، ما ينقال له
-        loose(old, Object.keys(S(st).f)); db.remove(st, r.id); if (st === P0().user) db.session.drop(r.id); touch(c, st)
+        const empty = []; for (const o of names()) for (const [f, q] of Object.entries(S(o).f)) { const d = D(q.d); if (d[0] !== 'row' || d[1] !== st) continue; const n = db.count1(o, f, r.id); if (!n) continue; if (q.d[0] === 'opt') { empty.push([o, f]) } else if ($db.find(c, { st: o, agg: 'count', w: x => cell(c, x, f) === r.id }) === n) c.fail('used', 409, { n, st: o }); else c.fail('held', 409) } // عدد صفوف ما يشوفها، أو ما يشوف إنها تشير لهذا الصف، ما ينقال له
+        kept(c, () => { for (const [o, f] of empty) { const L = book ? db.using(o, f, r.id) : []; db.nullify(o, f, r.id); touch(c, o); for (const x of L) if (!(o === st && x.id === r.id)) book.set(c, o, x, { ...x, [f]: null }) } const last = db.get(st, r.id); loose(old, Object.keys(S(st).f)); db.remove(st, r.id); book?.del(c, st, last) }); if (st === P0().user) db.session.drop(r.id); touch(c, st)
       }
     },
     // علامة رجوع. try يمسك الفشل، فترجع تغييرات اللي داخله بس: القاعدة، والصفوف اللي بيد الكود، واللي كان بيبدأ بالخلفية
@@ -155,6 +161,7 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   const me = c => c.me && P0().user ? project(c, P0().me, c.me) : null
   // دخول أو خروج يطلبه المتصفح بنفسه: بس لو فيه صفحة تناديه مباشرة. اللي ينادى داخل دالة خادم طريقه الدالة وشرطها
   const auth = async (c, op, a) => {
+    c.root.via ||= 'page'
     const p = c.p; if (!p.user || typeof op !== 'string' || !p.auth.includes(op)) c.fail('bad'); if (op === 'logout') return c.logout(); if (op === 'login') return c.login(a?.[0], a?.[1])
     const v = a && typeof a === 'object' ? a : {}; if (Object.keys(v).some(f => !p.signup.includes(f))) c.fail('bad'); return c.signup(v)
   }
@@ -170,11 +177,13 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   const pack = (v, deps) => { const q = [v, hash(JSON.stringify(v ?? null))]; q.deps = [...deps]; return q }
   const load = (c, d, v) => { if (v == null || !Array.isArray(d)) return v; if (d[0] === 'opt') return load(c, d[1], v); if (d[0] === 'row') { const r = $db.find(c, { st: d[1], get: v.id }); if (!r) c.fail('gone', 404); return r } if (d[0] === 'list') return v.map(x => load(c, d[1], x)); if (d[0] === 'rec') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, load(c, d[1][k], x)])); if (d[0] === 'map') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, load(c, d[1], x)])); if (d[0] === 'kind' && v.$) return { $: v.$, ...Object.fromEntries(Object.entries(d[1][v.$]).map(([k, q]) => [k, load(c, q, v[k])])) }; return v }
   const act = (c, name, a, live) => {
+    c.root.via ||= typeof name === 'string' ? name : ''
     const f = Object.hasOwn(c.p.actions, name) && c.p.actions[name]; if (!f || a.length !== f.a.length) c.fail('bad'); const args = f.a.map((d, i) => load(c, d, as(c, a[i], d)))
     const seen = c.root.reads = new Set(), end = v => { const o = out(c, v, f.o); if (c.me) seen.add(P0().user); return live ? pack(o, c.root.writes ? [] : seen) : o }, sync = f.f.constructor.name !== 'AsyncFunction'
     if (sync) return end($db.tx(() => f.f(c, ...args))); return f.f(c, ...args).then(end)
   }
   const mutate = (c, m) => {
+    c.root.via ||= 'page'
     const q = typeof m.m === 'string' && Object.hasOwn(P0().muts, m.m) && P0().muts[m.m]; if (!q) c.fail('bad'); const only = v => { if (!v || typeof v !== 'object') c.fail('bad'); for (const k of Object.keys(v)) if (!q.f.includes(k)) c.fail('bad') }
     return $db.tx(() => { if (q.v === 'create') { only(m.v); return project(c, q.p, $db.add(c, q.st, m.v)) } const get = id => { const r = $db.find(c, { st: q.st, get: String(id) }); if (!r) c.fail('gone', 404); return r }; if (q.v === 'change') { only(m.v); $db.set(c, q.st, get(m.id), m.v); return null } $db.del(c, q.st, (Array.isArray(m.id) ? m.id.slice(0, 1000) : [m.id]).map(get)); return null })
   }
@@ -211,13 +220,18 @@ export function createApp({ client, server, meta, db, host, dev, limits = {} }) 
   }
   const api = async (c, method, path, req) => {
     path = std.$seg(path)
-    for (const a of c.p.apis) { if (a.method !== method) continue; const m = a.re.exec(path); if (!m) continue; c.request = req; const ps = a.ps.map((d, i) => { const v = decodeURIComponent(m[i + 1]); return load(c, d, as(c, D(d)[0] === 'int' ? Number(v) : v, d)) }); let b = {}; if (a.bs.length) { b = req.query; if (method !== 'GET') { try { b = fromJson(req.body || '{}') } catch { c.fail('bad') } } } const bs = a.bs.map(([n, d, o]) => { let v = b?.[n]; if (method === 'GET' && v != null) v = ['int', 'num', 'money', 'time'].includes(D(d)[0]) ? Number(v) : D(d)[0] === 'flag' ? v === 'true' || v === '1' || v === 'yes' : v; return v == null && o ? undefined : load(c, d, as(c, v, d, n)) }); return { v: out(c, await (method === 'GET' ? a.run(c, ...ps, ...bs) : whole(a.run, c, ...ps, ...bs)), a.out) ?? null } }
+    for (const a of c.p.apis) { if (a.method !== method) continue; const m = a.re.exec(path); if (!m) continue; c.request = req; c.root.via = method + ' ' + a.path; const ps = a.ps.map((d, i) => { const v = decodeURIComponent(m[i + 1]); return load(c, d, as(c, D(d)[0] === 'int' ? Number(v) : v, d)) }); let b = {}; if (a.bs.length) { b = req.query; if (method !== 'GET') { try { b = fromJson(req.body || '{}') } catch { c.fail('bad') } } } const bs = a.bs.map(([n, d, o]) => { let v = b?.[n]; if (method === 'GET' && v != null) v = ['int', 'num', 'money', 'time'].includes(D(d)[0]) ? Number(v) : D(d)[0] === 'flag' ? v === 'true' || v === '1' || v === 'yes' : v; return v == null && o ? undefined : load(c, d, as(c, v, d, n)) }); return { v: out(c, await (method === 'GET' ? a.run(c, ...ps, ...bs) : whole(a.run, c, ...ps, ...bs)), a.out) ?? null } }
     return null
   }
-  db.init(P0().stores, { log: host.log, now: now(), defaults(st, f, q) { if (!q.init) return null; const c = new Ctx({}).trust(); let v; try { v = q.init(c) } catch { return null } return v == null ? null : norm(c, st, f, v) } })
+  const A = P0().audit; let was = null
+  if (A) {
+    key = host.auditKey || (db.mem ? host.token() : ''); const shapes = {}; for (const [st, s] of Object.entries(P0().stores)) if (!s.built && !A.skip.includes(st)) shapes[st] = shapeOf(st, s, A)
+    book = ledger({ db, mac: host.hmac, key, now, shapes, login: P0().user && S(P0().user).login, touch: c => { (c.root.wrote ||= new Set()).add('Audit'); (touched ||= new Set()).add('Audit') } }); was = book.ready()
+  }
+  db.init(P0().stores, { after: () => { if (book) { depth++; try { book.open(new Ctx({}), was) } finally { depth--; touched = null } } }, log: host.log, now: now(), defaults(st, f, q) { if (!q.init) return null; const c = new Ctx({}).trust(); let v; try { v = q.init(c) } catch { return null } return v == null ? null : norm(c, st, f, v) } })
   const whole = (f, ...a) => f.constructor.name === 'AsyncFunction' ? f(...a) : $db.tx(() => f(...a)) // كله أو ولا شي
-  const jobs = () => P0().jobs.map(j => host.every(j.every, async () => { try { await whole(j.run, new Ctx({}).trust()) } catch (x) { host.log(x) } }))
+  const jobs = () => P0().jobs.map(j => host.every(j.every, async () => { try { await whole(j.run, new Ctx({ via: 'every' }).trust()) } catch (x) { host.log(x) } }))
   // تشتغل مرة وحدة لكل قاعدة بيانات. لو فشلت ما نعلّمها منتهية
-  const seed = async () => { const f = P0().seed; if (!f || db.mark('seed')) return; const c = new Ctx({}).trust(); if (f.constructor.name === 'AsyncFunction') { await f(c); db.mark('seed', 1) } else $db.tx(() => { f(c); db.mark('seed', 1) }) }
-  return { Ctx, prog, seed, spend, client, ext: host.ext, page, shell, run, act, auth, mutate, api, conns, sub, refresh, me, limit, langs, $db, jobs, as, say, commit: () => new Promise(r => host.soon(r)), session(t) { if (!t) return null; const id = host.sha(t), s = db.session.get(id); return s && s.exp > now() ? { id, user: s.user } : null }, user: id => db.get(P0().user, id), db, meta, parseInto }
+  const seed = async () => { const f = P0().seed; if (!f || db.mark('seed')) return; const c = new Ctx({ via: 'seed' }).trust(); if (f.constructor.name === 'AsyncFunction') { await f(c); db.mark('seed', 1) } else $db.tx(() => { f(c); db.mark('seed', 1) }) }
+  return { Ctx, prog, seed, spend, client, ext: host.ext, page, shell, run, act, auth, mutate, api, conns, sub, refresh, me, limit, langs, $db, jobs, as, say, commit: () => new Promise(r => host.soon(r)), audit: book, session(t) { if (!t) return null; const id = sid(t), s = db.session.get(id); return s && s.exp > now() && (!book || t.split('.')[1] === s.user) ? { id, user: s.user } : null }, user: id => db.get(P0().user, id), db, meta, parseInto }
 }

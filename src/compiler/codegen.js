@@ -3,6 +3,7 @@ import { boxOf } from './check.js'
 import { r, usage, METHODS, rowLabel, subst, fieldsOf, show, holds } from './types.js'
 import { TAGS, EVENTS, GIVES } from './vocab.js'
 import { kids } from './tree.js'
+import { isMe, needsMe, fnMe, alts } from './who.js'
 import { constant } from './eval.js'
 import { Styles, colorVar } from './css.js'
 import { mark, finish } from './emit.js'
@@ -595,16 +596,7 @@ export class Gen {
       const sh = q.shape || q.cast?.d; if (sh?.fields && !seen.has(sh)) { seen.add(sh); for (const p of sh.fields) if (p.init) look(p.init) } kids(q).forEach(look)
     }; this.ck.tops.forEach(d => code.has(d) && go(d)); return out
   }
-  isMe(q) { return q.k === 'Id' && q.sym?.kind === 'me' }
-  // هل الشرط مبني على صاحب الطلب؟ وقتها ما ينطبق على زائر ما سجّل دخوله، لأن صف بدون صاحب يساوي «ما فيه me». السؤال عن الدخول نفسه (not me) مستثنى
-  needsMe(q) {
-    if (this.isMe(q)) return true; const d = q.fnc || (q.k === 'Id' && q.sym?.kind === 'fn' && q.sym.d); if (d && this.fnMe(d)) return true
-    if (q.k === 'Not' && this.isMe(q.x)) return false; if (q.k === 'Bin') { if (['==', '!='].includes(q.op) && ((this.isMe(q.a) && q.b.k === 'None') || (this.isMe(q.b) && q.a.k === 'None'))) return false; if (q.op === 'and' || q.op === 'or') return [q.a, q.b].some(z => !this.isMe(z) && this.needsMe(z)) }
-    return kids(q).some(z => this.needsMe(z))
-  }
-  // دالة تسأل عن me: لو كانت تعبير واحد نشوف داخله، ولو كانت جمل نعتبرها تحتاجه
-  fnMe(d) { if (!d.asksMe) return false; if (d.fnMe !== undefined) return d.fnMe; d.fnMe = true; return d.fnMe = !d.expr || this.needsMe(d.expr) || d.params.some(p => p.init && this.needsMe(p.init)) }
-  needs(q) { const alts = z => z.k === 'Bin' && z.op === 'or' ? [...alts(z.a), ...alts(z.b)] : [z]; if (!this.needsMe(q) || this.isMe(q)) return this.cond(q); const me = this.side === 'server' ? this.C + '.me' : '$me()'; return alts(q).map(z => !this.isMe(z) && this.needsMe(z) ? `(${me}!=null&&(${this.cond(z)}))` : `(${this.cond(z)})`).join('||') }
+  needs(q) { if (!needsMe(q) || isMe(q)) return this.cond(q); const me = this.side === 'server' ? this.C + '.me' : '$me()'; return alts(q).map(z => !isMe(z) && needsMe(z) ? `(${me}!=null&&(${this.cond(z)}))` : `(${this.cond(z)})`).join('||') }
   topCode(d) { return this.with({ top: true, mod: d.mod, mode: 'expr', lam: 0, pre: [] }, () => { const s = d.sym, x = this.x(d.x), pre = this.pre.map(q => q.c).join(''); if (this.side === 'server') return `const ${s.js}=${x};`; return pre + (d.k === 'Var' ? d.saved ? `const ${s.js}=$saved($cell(${x},${J('app:' + d.name)}),${J(d.name)},${D$(this.desc(d.sym.type))});` : `const ${s.js}=$cell(${x},${J('app:' + d.name)});` : s.reactive ? `const ${s.js}=$memo(()=>${x});` : `const ${s.js}=${x};`) }) }
   // حاوية وحدة تتوسّط بنفسها ولها حشوتها: هي إطار الصفحة، فما نحط لها إطار ثاني
   sized(body) { const els = body.filter(b => !TAGS[b.tag]?.meta && !['Var', 'Let', 'On', 'Tick', 'Frame', 'Watch', 'Fn'].includes(b.k)), has = n => els[0].props?.some(p => p.name === n); return els.length === 1 && els[0].k === 'El' && has('hcenter') && has('pad') }
@@ -634,14 +626,13 @@ export class Gen {
     const S = (d, f) => this.with({ mod: d.mod, mode: 'act', lam: 0, pre: null, pmap: null, async: false, trusted: true, inA: !!d.waits || d.k === 'Test' || d.k === 'Page' }, f)
     const stores = ck.stores.map(st => S(st, () => {
       // كل طرف من or يصير قاعدة لحاله، واللي يقرا me يطبَّق على المسجلين فقط
-      const alts = q => q.k === 'Bin' && q.op === 'or' ? [...alts(q.a), ...alts(q.b)] : [q]
-      const rule = q => q.all !== null && q.all !== undefined ? `{all:${q.all}}` : alts(q.cond).map(z => `{${!this.isMe(z) && this.needsMe(z) ? 'me:1,' : ''}f:($c)=>({${this.small(() => this.pred(z)).join(',')}})}`).join(',')
+      const rule = q => q.all !== null && q.all !== undefined ? `{all:${q.all}}` : alts(q.cond).map(z => `{${!isMe(z) && needsMe(z) ? 'me:1,' : ''}f:($c)=>({${this.small(() => this.pred(z)).join(',')}})}`).join(',')
       const by = v => { const a = st.rules.filter(x => x.verbs.includes(v)); return `${v}:[${a.filter(x => !x.only.length).map(rule).join(',')}]` }
       const fr = {}; for (const q of st.rules) for (const f of q.only) for (const v of q.verbs) ((fr[v] ||= {})[f] ||= []).push(rule(q))
-      return `${st.name}:{f:{${st.fields.map(f => `${f.name}:{d:${D$(this.desc(f.ty))}${f.init ? `,init:($c)=>${this.x(f.init)}` : ''}${f.mods.unique ? ',u:1' : ''}${f.mods.index ? ',ix:1' : ''}${holds(f.ty) ? ',sec:1' : ''}}`).join(',')}},r:{${['read', 'create', 'change', 'delete'].map(by).join(',')}},fr:{${Object.entries(fr).map(([v, m]) => `${v}:{${Object.entries(m).map(([f, l]) => `${f}:[${l.join(',')}]`).join(',')}}`).join(',')}}${st.login ? `,login:${J(st.login.field)},pw:${J(st.fields.find(f => r(f.ty).of?.fmt === 'password')?.name)}` : ''}}`
+      return `${st.name}:{f:{${st.fields.map(f => `${f.name}:{d:${D$(this.desc(f.ty))}${f.init ? `,init:($c)=>${this.x(f.init)}` : ''}${f.mods.unique ? ',u:1' : ''}${f.mods.index ? ',ix:1' : ''}${holds(f.ty) ? ',sec:1' : ''}}`).join(',')}},r:{${['read', 'create', 'change', 'delete'].map(by).join(',')}},fr:{${Object.entries(fr).map(([v, m]) => `${v}:{${Object.entries(m).map(([f, l]) => `${f}:[${l.join(',')}]`).join(',')}}`).join(',')}}${st.login ? `,login:${J(st.login.field)},pw:${J(st.fields.find(f => r(f.ty).of?.fmt === 'password')?.name)}` : ''}${st.built ? ',built:1' : ''}}`
     }))
     const wired = ck.fns.filter(d => d.wire && d.place === 'server'); wired.forEach(d => this.useFn(d))
-    const apis = ck.apis.map(d => S(d, () => { const ps = d.path.filter(p => typeof p === 'object'); this.trusted = false; return `{method:${J(d.method)},re:${where(d.path)},ps:[${ps.map(p => D$(this.desc(p.ty))).join(',')}],bs:[${d.params.map(p => `[${J(p.name)},${D$(this.desc(p.ty))},${p.init ? 1 : 0}]`).join(',')}],out:${D$(d.ctx.ret ? this.with({ full: true }, () => this.desc(d.ctx.ret, true)) : ['json'])},${d.waits ? 'async ' : ''}run($c${[...ps, ...d.params].map(p => ',' + p.sym.js).join('')}){${d.params.filter(p => p.init).map(p => `if(${p.sym.js}===undefined)${p.sym.js}=${this.x(p.init)};`).join('')}${d.needs ? `if(!(${this.needs(d.needs)}))$c.deny();` : ''}${this.act(d.body)}}}` }))
+    const apis = ck.apis.map(d => S(d, () => { const ps = d.path.filter(p => typeof p === 'object'); this.trusted = false; return `{method:${J(d.method)},path:${J(d.path.map(p => typeof p === 'object' ? '{' + p.name + '}' : p).join(''))},re:${where(d.path)},ps:[${ps.map(p => D$(this.desc(p.ty))).join(',')}],bs:[${d.params.map(p => `[${J(p.name)},${D$(this.desc(p.ty))},${p.init ? 1 : 0}]`).join(',')}],out:${D$(d.ctx.ret ? this.with({ full: true }, () => this.desc(d.ctx.ret, true)) : ['json'])},${d.waits ? 'async ' : ''}run($c${[...ps, ...d.params].map(p => ',' + p.sym.js).join('')}){${d.params.filter(p => p.init).map(p => `if(${p.sym.js}===undefined)${p.sym.js}=${this.x(p.init)};`).join('')}${d.needs ? `if(!(${this.needs(d.needs)}))$c.deny();` : ''}${this.act(d.body)}}}` }))
     const jobs = ck.jobs.map(d => S(d, () => `{every:${this.x(d.dur)},${d.waits ? 'async ' : ''}run($c){${this.act(d.body)}}}`))
     // تعبئة أول تشغيل: لو ما فيها انتظار تصير دالة عادية وتدخل في معاملة وحدة
     const seed = ck.seed ? S(ck.seed, () => { const b = this.act(ck.seed.body); return `${ck.seed.waits ? 'async ' : ''}($c)=>{${b}}` }) : ''
@@ -651,7 +642,7 @@ export class Gen {
     const qs = this.queries.map(q => `${q.id}:{a:[${q.descs.map(D$).join(',')}],k:${J(q.kind)},s:${J(q.stores)},p:${J(q.proj)},f:($c,$p)=>(${q.code})}`)
     const acts = wired.map(d => `${d.sym.js}:{a:[${d.pt.map(t => D$(this.desc(t))).join(',')}],o:${D$(this.desc(d.rt, true))},${d.writes ? 'w:1,' : ''}f:${d.sym.js}}`)
     const muts = this.muts.map(m => `${m.id}:${J({ v: m.v, st: m.st, f: m.fields, p: m.proj })}`)
-    const xs = [...this.used.ext].map(e => e.sym.js); this.sext = new Set(this.used.ext); return `${xs.length ? `const {${xs.join(',')}}=$rt.ext;\n` : ''}${this.kindCode()}\n${tops.join('\n')}\n${fns.filter(f => typeof f === 'string').join('\n')}\nreturn{stores:{${stores.join(',\n')}},queries:{${qs.join(',\n')}},actions:{${acts.join(',\n')}},muts:{${muts.join(',\n')}},apis:[${apis.join(',\n')}],jobs:[${jobs.join(',\n')}],${seed ? `seed:${seed},` : ''}tests:[${tests.join(',\n')}],each:{${each.join(',')}},signup:${J([...(this.signF || [])])},auth:${J([...(this.auths || [])].sort())},secrets:${J((ck.secrets || []).map(s => [s.name, s.env]))}${ck.user ? `,user:${J(ck.user.name)},me:${J(this.proj({ st: ck.user, o: ck.meO }))}` : ''}};`
+    const xs = [...this.used.ext].map(e => e.sym.js); this.sext = new Set(this.used.ext); return `${xs.length ? `const {${xs.join(',')}}=$rt.ext;\n` : ''}${this.kindCode()}\n${tops.join('\n')}\n${fns.filter(f => typeof f === 'string').join('\n')}\nreturn{stores:{${stores.join(',\n')}},queries:{${qs.join(',\n')}},actions:{${acts.join(',\n')}},muts:{${muts.join(',\n')}},apis:[${apis.join(',\n')}],jobs:[${jobs.join(',\n')}],${seed ? `seed:${seed},` : ''}tests:[${tests.join(',\n')}],each:{${each.join(',')}},signup:${J([...(this.signF || [])])},auth:${J([...(this.auths || [])].sort())},secrets:${J((ck.secrets || []).map(s => [s.name, s.env]))}${ck.user ? `,user:${J(ck.user.name)},me:${J(this.proj({ st: ck.user, o: ck.meO }))}` : ''}${ck.audit ? `,audit:${J({ skip: ck.audit.skip.map(q => q.store + (q.field ? '.' + q.field : '')), show: ck.audit.show.map(q => q.store + '.' + q.field) })}` : ''}};`
   }
 }
 export { finish, isRem, METHODS }

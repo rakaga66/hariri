@@ -1,6 +1,7 @@
 // خادم التطوير: يراقب الملفات، يعيد البناء، ويحدّث الصفحة وهي محتفظة بحالتها
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomBytes } from 'node:crypto'
 import { project, build, load, externs, secretsFor, Oops, walk } from './project.js'
 import { render, message, lineCol } from '../compiler/diag.js'
 import { serve } from '../runtime/node.js'
@@ -23,10 +24,12 @@ export async function dev(at, { port = 3000, host = '127.0.0.1', log = console.l
       watch(o.reads); const by = f => o.mods.find(m => m.file === f)?.src || '', txt = o.diags.map(d => render(d, by(d.file), { color, lang })); if (!o.ok) { await fail(o.diags.filter(d => d.sev === 'error').map(d => render(d, by(d.file), { lang })), txt.join('\n')); return } if (txt.length) log(txt.join('\n'))
       const sig = o.server + o.ssr, same = last && last.sig === sig && last.js === o.meta.js && JSON.stringify(last.files) === JSON.stringify(o.files); if (same && last.css === o.meta.css) { if (state.errors) { state = { id: state.id }; push() } return }
       if (srv) { await srv.close(); srv = null; }
-      const ext = await externs(o, P.root); srv = await listen(p => serve({ ...load(o, P), meta: o.meta, assets: o.assets, db: sqlite(db), publicDir: P.public, uploadDir: path.join(P.root, '.hariri', 'uploads'), dev: true, devHook: hook, port: p, hostName: host, secrets: secretsFor(P.root)(o.secrets), ext, csp: P.conf.csp, headers: P.conf.headers, limits: P.conf.limits, log: e => log(String(e && e.stack || e)) }))
+      const ext = await externs(o, P.root); srv = await listen(p => serve({ ...load(o, P), meta: o.meta, assets: o.assets, db: sqlite(db), publicDir: P.public, uploadDir: path.join(P.root, '.hariri', 'uploads'), dev: true, devHook: hook, port: p, hostName: host, secrets: secretsFor(P.root)(o.secrets), ext, csp: P.conf.csp, headers: P.conf.headers, limits: P.conf.limits, ...(o.ck.audit && { auditKey: auditKey() }), log: e => log(String(e && e.stack || e)) }))
       want = srv.port; const only = last && last.sig.replace(/_a\/app-\w+\.css/g, '') === sig.replace(/_a\/app-\w+\.css/g, '') && last.js === o.meta.js ? 'css' : undefined; last = { sig, js: o.meta.js, css: o.meta.css, files: o.files }; state = { id: Date.now(), only, css: o.meta.css }; push(); log(`${quiet ? '' : 'Ready  '}${srv.url}  (${(performance.now() - t).toFixed(0)} ms)`)
     } catch (e) { const m = e.hariri || e instanceof Oops ? e.message : String(e.stack || e); await fail([m]) } finally { busy = false; if (again) { again = false; run() } }
   }
+  // مفتاح السجل وقت التطوير: ينولد لحاله ويبقى في .hariri. النسخة المنشورة لها مفتاحها
+  const auditKey = () => { const f = path.join(P.root, '.hariri', 'audit.key'); try { const k = fs.readFileSync(f, 'utf8').trim(); if (k) return k } catch {} const k = randomBytes(32).toString('hex'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, k + '\n', { mode: 0o600 }); return k }
   const poke = () => { clearTimeout(timer); timer = setTimeout(run, 40) }
   function watch(files) { for (const w of watched) w.close(); watched = []; const dirs = new Set([P.root, ...[...files].map(f => path.dirname(f))]); if (fs.existsSync(P.public)) dirs.add(P.public); for (const d of dirs) try { watched.push(fs.watch(d, { recursive: d === P.public }, (e, f) => { if (f && (/\.(hariri|js|mjs|json|env)$/.test(f) || f === '.env' || d === P.public)) poke() })) } catch {} }
   watch([P.entry]); await run(); return { get url() { return `http://${host === '0.0.0.0' ? 'localhost' : host}:${srv?.port ?? want}` }, get state() { return state }, close: async () => { for (const w of watched) w.close(); clearTimeout(timer); for (const c of clients) c.end(); await srv?.close() } }

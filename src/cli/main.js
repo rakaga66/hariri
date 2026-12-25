@@ -17,6 +17,7 @@ const HELP = `Hariri ${VERSION}
   hariri build [path] [--out dist]        make the production files. --static for plain files
                                           --url https://me.github.io/my-site when it opens in a folder
   hariri run [path] [--port 3000]         run the production build
+  hariri audit [check | accept] [path]    the audit log: read it, or find out if anyone changed it. --help says more
   hariri format [paths] [--check] [--ar | --en]
   hariri add <package> | remove <name> | install [--frozen] | pack
   hariri show [path] [--js | --ast | --tokens]   what the compiler made of it
@@ -38,6 +39,7 @@ function say(o, lang) { const by = f => o.mods.find(m => m.file === f)?.src || '
 const count = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`
 export async function main(argv) {
   const cmd = argv[0], o = args(argv.slice(1)), at = o._[0] || '.', lang = o.lang || process.env.HARIRI_LANG || 'en'
+  if (cmd === 'audit') return await audit(argv.slice(1))
   if (cmd && (o.help || argv.includes('-h'))) return console.log(HELP)
   try {
     switch (cmd) {
@@ -69,6 +71,13 @@ function create(o) {
   const c = path.join(dir, 'hariri.json'); fs.writeFileSync(c, JSON.stringify({ name: path.basename(dir).toLowerCase().replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'app', version: '0.1.0', entry: 'main.hariri', ...(isF(c) ? (({ name, version, ...r }) => r)(JSON.parse(fs.readFileSync(c, 'utf8'))) : {}) }, null, 2) + '\n'); if (!isF(path.join(dir, '.gitignore'))) fs.writeFileSync(path.join(dir, '.gitignore'), '.hariri/\ndist/\nhariri_modules/\nnode_modules/\n.env\n# what the running app keeps\ndata/*.db*\ndata/uploads/\n')
   const main = fs.readFileSync(path.join(dir, 'main.hariri'), 'utf8'), only = /^film\s/m.test(main) && !/^page\s/m.test(main); agents(dir, path.basename(dir), only); console.log(`Created ${name}\n\n  cd ${name}\n  hariri ${only ? 'film play' : 'dev'}\n`)
 }
+// ملف القاعدة: نسخة النشر، أو قاعدة التطوير مع --dev، أو أي ملف .db مثل نسخة احتياطية
+async function audit(argv) {
+  try {
+    const A = await import('../runtime/auditor.js'), o = A.parse(argv.map(a => a === '-h' ? '--help' : a)); if (o.help) return console.log('The audit log\n\n' + A.HELP.replace(/^ {2}audit/gm, '  hariri audit')); o.lang ||= process.env.HARIRI_LANG
+    const db = /\.db$/.test(o.path || '') && o.path, root = db ? process.cwd() : project(o.path || '.').root, home = path.join(root, '.hariri'), kf = path.join(home, 'audit.key'); process.exitCode = A.main(o, { file: db ? path.resolve(db) : o.dev ? path.join(home, 'dev.db') : path.join(process.env.HARIRI_DATA || path.join(root, 'data'), 'app.db'), key: o.dev ? isF(kf) && fs.readFileSync(kf, 'utf8').trim() : secretsFor(root)([])('HARIRI_AUDIT_KEY') })
+  } catch (e) { if (!(e instanceof Oops || e.hariri)) throw e; console.error(C(31, 'error ') + e.message); process.exitCode = 1 }
+}
 async function test(at, o, lang) {
   const P = project(at), r = build(P, { tests: 1 }); const { e } = say(r, lang); if (e) { process.exitCode = 1; return } const { runTests } = await import('../runtime/testing.js'), { nodeHost } = await import('../runtime/node.js'), { sqlite } = await import('../runtime/sqlite.js'), t0 = performance.now()
   const src = f => r.mods.find(m => m.file === f)?.src || '', res = await runTests({ ...load(r, P), meta: r.meta, makeDb: () => sqlite(':memory:'), filter: typeof o.only === 'string' ? o.only : null, host: nodeHost({ ext: await externs(r, P.root), secrets: secretsFor(P.root)(r.secrets) }), report(t) { console.log(`${t.ok ? C(32, 'pass') : C(31, 'FAIL')}  ${t.name}  ${C(90, t.ms.toFixed(0) + ' ms')}`); if (!t.ok) { console.log('  ' + t.error.message.replace(/\n/g, '\n  ')); if (t.error.at) { const s = src(t.error.at[0]).slice(0, t.error.at[1]).split('\n'); console.log(C(90, `  at ${t.error.at[0]}:${s.length}`)) } if (t.error.stack) console.log(C(90, t.error.stack.split('\n').slice(1, 5).join('\n'))) } } })
@@ -87,7 +96,7 @@ export async function bundle(P, o, lang) {
   const pub = r.needsServer && !o.static ? 'public/' : ''; for (const f of walk(P.public)) w(pub + f, fs.readFileSync(path.join(P.public, f)))
   if (pub === '') { const s = await statics(P, r); for (const [f, b] of s) w(f, b); if (P.conf.headers) w('_headers', Object.entries(P.conf.headers).map(([u, h]) => u + '\n' + Object.entries(h).map(([k, v]) => `  ${k}: ${v}\n`).join('')).join('\n')) } else {
     for (const [u, a] of r.assets) w('assets' + u.slice(3), a.body); const x = r.externs.names.filter(n => n.side !== 'client' && r.externs.server.includes(n.from)); for (const f of new Set(x.map(n => n.from))) if (!/node_modules/.test(f)) copyJs(P, f, w)
-    w('app.json', JSON.stringify({ hariri: VERSION, tz: P.conf.timezone, meta: r.meta, secrets: r.secrets, externs: x, assets: Object.fromEntries([...r.assets].map(([u, a]) => [u, a.type])), csp: P.conf.csp || {}, headers: P.conf.headers || {}, limits: P.conf.limits ?? {} }, null, 1)); w('ssr.js', r.ssr); w('server.js', r.server); w('ssr.js.map', JSON.stringify(r.ssrMap)); w('server.js.map', JSON.stringify(r.serverMap)); for (const f of ['node.js', 'server.js', 'sqlite.js', 'dom.js', 'std.js', 'core.js']) w('hariri/' + f, fs.readFileSync(path.join(HOME, 'src', 'runtime', f))); w('package.json', '{"type":"module","private":true,"scripts":{"start":"node start.js"}}\n'); w('start.js', START)
+    w('app.json', JSON.stringify({ hariri: VERSION, tz: P.conf.timezone, meta: r.meta, secrets: r.secrets, externs: x, assets: Object.fromEntries([...r.assets].map(([u, a]) => [u, a.type])), csp: P.conf.csp || {}, headers: P.conf.headers || {}, limits: P.conf.limits ?? {} }, null, 1)); w('ssr.js', r.ssr); w('server.js', r.server); w('ssr.js.map', JSON.stringify(r.ssrMap)); w('server.js.map', JSON.stringify(r.serverMap)); for (const f of ['node.js', 'server.js', 'sqlite.js', 'dom.js', 'std.js', 'core.js', 'audit.js', 'auditor.js']) w('hariri/' + f, fs.readFileSync(path.join(HOME, 'src', 'runtime', f))); w('package.json', '{"type":"module","private":true,"scripts":{"start":"node start.js"}}\n'); w('start.js', START)
   }
   const js = r.meta.js ? r.assets.get(r.meta.js).body : null, css = r.assets.get(r.meta.css).body, z = await import('node:zlib'), br = b => z.brotliCompressSync(b).length; console.log(`Built ${path.relative(process.cwd(), out) || out} in ${(performance.now() - t0).toFixed(0)} ms\n  ${count(r.pages.length, 'page')}, ${r.pages.filter(p => p.live).length} with JavaScript\n  JavaScript ${js ? `${human(js.length)} (${human(br(js))} compressed)` : 'none'}\n  CSS ${human(css.length)} (${human(br(css))} compressed)\n  Run it: ${pub ? `node ${path.relative(process.cwd(), path.join(out, 'start.js'))}` : r.meta.base ? `upload the folder so that it opens at ${r.meta.url}` : 'upload the folder to any web host. If it opens in a folder there, such as on GitHub Pages, build with --url'}`); return r
 }
@@ -101,12 +110,18 @@ import { serve } from './hariri/node.js'
 import { sqlite } from './hariri/sqlite.js'
 const D = path.dirname(fileURLToPath(import.meta.url)), rd = f => fs.readFileSync(path.join(D, f), 'utf8'), A = JSON.parse(rd('app.json')), ext = {}
 const envf = [path.join(D, '.env'), path.join(D, '..', '.env')].find(f => fs.existsSync(f)); if (envf) process.loadEnvFile(envf); if (A.tz) process.env.TZ ||= A.tz; const data = path.resolve(process.env.HARIRI_DATA || path.join(D, '..', 'data'))
+const told = e => { if (!e.hariri) throw e; console.error('error ' + e.message); process.exitCode = 1 } // رسالة مفهومة بدل مسار الكود
+if (process.argv[2] === 'audit') { // node start.js audit check: يفحص سجل هذا التطبيق
+  const { main, parse, HELP } = await import('./hariri/auditor.js'); try { const o = parse(process.argv.slice(3)); if (o.help) console.log(HELP.replace(/^ {2}audit/gm, '  node start.js audit')); else process.exitCode = main(o, { file: o.path ? path.resolve(o.path) : path.join(data, 'app.db'), key: process.env.HARIRI_AUDIT_KEY }) } catch (e) { told(e) }
+} else try {
 for (const x of A.externs) { const m = await import('./lib/' + x.from).catch(() => import(x.from.replace(/^node_modules\\//, ''))); ext[x.js] = m[x.name] }
 const miss = A.secrets.filter(s => !process.env[s[1]]); if (miss.length) console.warn('Missing settings: ' + miss.map(s => s[1]).join(', ') + '. Set them as environment variables.')
 process.setSourceMapsEnabled(true); process.on('unhandledRejection', e => console.error(e)) // مكتبة نست خطأ بدون من يمسكه ما توقف الموقع
 const fn = (a, f) => vm.runInThisContext('((' + a + ')=>{' + rd(f) + '\\n})\\n//# sourceMappingURL=' + f + '.map', { filename: path.join(D, f) }), assets = new Map(Object.entries(A.assets).map(([u, t]) => [u, { type: t, body: fs.readFileSync(path.join(D, 'assets', u.slice(4))) }]))
-const s = await serve({ client: fn('E', 'ssr.js'), server: fn('$rt', 'server.js'), meta: A.meta, assets, db: sqlite(path.join(data, 'app.db')), uploadDir: path.join(data, 'uploads'), publicDir: path.join(D, 'public'), port: +(process.env.PORT || 3000), hostName: process.env.HOST || '127.0.0.1', trustProxy: process.env.TRUST_PROXY === '1', csp: A.csp, headers: A.headers, limits: A.limits, ext, secrets: n => process.env[(A.secrets.find(x => x[0] === n) || [n, n])[1]] })
+const s = await serve({ client: fn('E', 'ssr.js'), server: fn('$rt', 'server.js'), meta: A.meta, assets, db: sqlite(path.join(data, 'app.db')), uploadDir: path.join(data, 'uploads'), publicDir: path.join(D, 'public'), port: +(process.env.PORT || 3000), hostName: process.env.HOST || '127.0.0.1', trustProxy: process.env.TRUST_PROXY === '1', auditKey: process.env.HARIRI_AUDIT_KEY, csp: A.csp, headers: A.headers, limits: A.limits, ext, secrets: n => process.env[(A.secrets.find(x => x[0] === n) || [n, n])[1]] })
 console.log('Running on ' + s.url); for (const k of ['SIGINT', 'SIGTERM']) process.on(k, async () => { await s.close(); process.exit(0) })
+if (s.app.audit) { let was = ''; const seal = () => { const h = s.app.audit.head(); if (h !== was) console.log('audit ' + (was = h)) }; seal(); setInterval(seal, 36e5).unref() } // ختم السجل يطلع في اللوق كل ساعة: مكان ثاني غير القاعدة، وينعطى لـ audit check --seal
+} catch (e) { told(e) }
 `
 // كل صفحة ملف HTML جاهز
 export async function statics(P, r) {

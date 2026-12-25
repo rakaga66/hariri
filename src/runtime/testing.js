@@ -12,7 +12,7 @@ export async function runTests({ client, server, meta, makeDb, host, filter, rep
   if (first && first.constructor.name !== 'AsyncFunction' && !filter) { const t0 = performance.now(), app = createApp({ client, server, meta, db: makeDb(), host }), r = { name: 'seed fills an empty database', file: null, ok: true, ms: 0, error: null }; try { await app.seed() } catch (e) { r.ok = false; r.error = { message: e.message, at: null, stack: $failed(e) ? null : e?.stack } } app.db.close?.(); r.ms = performance.now() - t0; res.push(r); report?.(r) }
   for (let i = 0; i < list.length; i++) {
     const t0 = performance.now(), app = createApp({ client, server, meta, db: makeDb(), host }), t = app.prog(app.langs[0]).tests[i]; if (filter && !t.name.includes(filter)) continue; const pages = []
-    let err = null; const T = tools(app, pages); try { const c = new app.Ctx({ trusted: true }); await Promise.race([t.run(c, T), new Promise((_, no) => setTimeout(() => no(new Bad('The test took longer than 20 seconds')), 20000).unref())]) } catch (e) { err = e || Error('A library threw ' + e) }
+    let err = null; const T = tools(app, pages); try { const c = new app.Ctx({ trusted: true, via: 'test' }); await Promise.race([t.run(c, T), new Promise((_, no) => setTimeout(() => no(new Bad('The test took longer than 20 seconds')), 20000).unref())]) } catch (e) { err = e || Error('A library threw ' + e) }
     for (const p of pages) app.conns.delete(p.k.id); app.db.close?.(); const r = { name: t.name, file: t.file, ok: !err, ms: performance.now() - t0, error: err && { message: err.message, at: err.at || (T.at != null ? [t.file, T.at] : null), stack: err.test || $failed(err) ? null : err.stack } }; res.push(r); report?.(r)
   }
   return res
@@ -21,7 +21,7 @@ function tools(app, pages) {
   return {
     ok(r, src, at) { if (typeof r === 'function') r = r(); if (!r[0]) throw new Bad(`Expected ${src}` + (r.length > 1 ? `\n    left:  ${show(r[1])}\n    right: ${show(r[2])}` : ''), at) },
     async fails(f, msg, src, at) { try { await f() } catch (e) { if (!$failed(e)) throw e; if (msg !== null && !e.message.includes(msg)) throw new Bad(`${src} failed with ${show(e.message)}, expected ${show(msg)}`, at); return } throw new Bad(`${src} was expected to fail, but it worked`, at) },
-    as(u) { return new app.Ctx({ me: u, asUser: true }) },
+    as(u) { return new app.Ctx({ me: u, asUser: true, via: 'test' }) },
     async visit(c, path) { const p = new Page(app, c.root.me); pages.push(p); await p.open(path); return p },
     text: p => p.text(), path: p => p.path(), title: p => p.title, status: p => p.status, click: (p, t) => p.click(t), fill: (p, l, v) => p.fill(l, v), sees: async (p, t) => { await p.settle(); return p.text().includes(t) }, submit: p => p.submit(), press: (p, k) => p.press(k), count: async (p, t) => { await p.settle(); return p.count(t) }, go: (p, u) => p.open(u), check: (p, l) => p.check(l), pick: (p, l, v) => p.pick(l, v)
   }

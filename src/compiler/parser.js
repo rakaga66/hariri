@@ -86,7 +86,7 @@ export class Parser {
   decl() {
     const k = this.k
     if (k.t !== 'id') this.fail('P005', { got: this.show() })
-    const m = { app: 'app', theme: 'theme', use: 'use', store: 'store', shape: 'shape', kind: 'kind', fn: 'fn', trusted: 'fn', server: 'fn', view: 'view', page: 'page', layout: 'layout', look: 'look', motion: 'motion', film: 'film', test: 'test', every: 'every', seed: 'seed', api: 'api', secret: 'secret', let: 'topvar', var: 'topvar' }[k.v]
+    const m = { app: 'app', theme: 'theme', use: 'use', store: 'store', shape: 'shape', kind: 'kind', fn: 'fn', trusted: 'fn', server: 'fn', view: 'view', page: 'page', layout: 'layout', look: 'look', motion: 'motion', film: 'film', test: 'test', every: 'every', seed: 'seed', api: 'api', secret: 'secret', audit: 'audit', let: 'topvar', var: 'topvar' }[W(k)]
     if (k.v === 'import' && this.peek().v === '{') { this.next(); this.braced(k) }
     if (!m && Object.hasOwn(FOREIGN, k.v)) this.fail('P021', { word: k.v, use: FOREIGN[k.v] })
     if (k.v === 'type') this.fail('P021', { word: k.v, use: 'kind' }); if (['async', 'export', 'public'].includes(k.v)) { const d = this.peek(), two = d.v === 'default'; this.fail('P038', { word: two ? 'export default' : k.v }, [k.s, two ? d.e : k.e]) }
@@ -177,6 +177,19 @@ export class Parser {
     const r = this.n('Rule', s, { verbs, only, cond, all }); this.end(); return r
   }
   d_store() { const s = this.next(), id = this.ident(), rules = [], fields = this.fields(rules); return this.n('Store', s, { name: id.v, ns: id.s, ne: id.e, fields, rules, login: rules.login }) }
+  // سجل التدقيق: skip مخازن وحقول ما تنكتب فيه، وshow حقول لها قاعدة قراءة وتنكتب قيمتها، وread مين يقراه
+  d_audit() {
+    const s = this.next(), o = { skip: [], show: [], rules: [], w: s.e - s.s }; s.nm = 0
+    if (!this.hasBlock()) { this.end(); return this.n('Audit', s, { ...o, e: s.e }) }
+    this.block(() => {
+      const k = this.ident('read, skip or show'), w = W(k), bad = span => this.fail('P063', { word: this.src.slice(k.s, k.e) }, span || [k.s, k.e]); k.nm = 0
+      if (w === 'read') { this.p--; const r = this.rule(); if (r.verbs.length > 1 || r.only.length) bad([r.s, r.e]); o.rules.push(r); return }
+      if (w !== 'skip' && w !== 'show') bad()
+      do { const a = this.ident('store name'), f = this.eat('.') ? this.ident('field name') : null; if (w === 'show' && !f) bad([k.s, a.e]); o[w].push({ store: a.v, ss: a.s, se: a.e, field: f?.v || null, s: f ? f.s : a.s, e: f ? f.e : a.e }) } while (this.eat(','))
+      this.end()
+    })
+    return this.n('Audit', s, o)
+  }
   tparams() { const tps = []; if (this.is('<') ) { this.next(); do tps.push(this.ident().v); while (this.eat(',')); this.want('>') } return tps }
   d_shape() { const s = this.next(), id = this.ident(), tps = this.tparams(); return this.n('Shape', s, { name: id.v, ns: id.s, ne: id.e, tps, fields: this.fields() }) }
   cases() {

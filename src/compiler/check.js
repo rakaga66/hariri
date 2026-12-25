@@ -1,6 +1,8 @@
 // المحلل الدلالي: الأسماء، الأنواع، null-safety، تدفق الأسرار، الأصول، ومكان كل دالة
 import { HTMLISH } from './parser.js'
 import { kids } from './tree.js'
+import { signed } from './who.js'
+import { parse } from './parser.js'
 import { T, r, list, opt, map, secret, rec, fnT, tvar, row, Origin, flow, show, isNum, okBound, subst, assign, fieldsOf, join, sig, METHODS, MUTS, FNS, HTTP, eachRow, rowLabel, holds, seal, veil, occurs, rowHides, meet } from './types.js'
 import { TAGS, propOf, VARIANTS, WHEN, GIVES, COLORS, MOTION_NAMES } from './vocab.js'
 import { near } from './diag.js'
@@ -14,6 +16,8 @@ const secs = ms => +(ms / 1000).toFixed(3) + 's'
 const plainPath = f => { const o = []; for (const x of String(f).normalize('NFC').replace(/\\/g, '/').split('/')) if (x === '..' && o.length && o.at(-1) !== '..') o.pop(); else if (x && x !== '.') o.push(x); return o.join('/').toLowerCase() }
 export const keeps = (list, f) => list.some(g => new RegExp('^' + plainPath(g).split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(plainPath(f)))
 const ALIEN = { Math: 'n.round, n.floor, n.ceil, n.abs', Date: 'now', fetch: 'http.get(…)', axios: 'http.get(…)', parseInt: 'x.int', parseFloat: 'x.num', Number: 'x.num', int: 'x.int', float: 'x.num', str: '"{x}"', String: '"{x}"', JSON: 'json(…), parse(…)', localStorage: 'var x = … saved', sessionStorage: 'var x = … saved', setTimeout: 'wait(2s)', sleep: 'wait(2s)', setInterval: 'every 2s', alert: 'notice', useState: 'var', useEffect: 'on change', Promise: 'together', require: 'use', None: 'none', nil: 'none', NULL: 'none', Null: 'none', True: 'yes', TRUE: 'yes', False: 'no', FALSE: 'no', range: '0..n', len: '.count', console: 'print' }
+// n رقم السطر، وperson معرّف الشخص مو صفه: السجل يبقى حتى لو انحذف حسابه
+const AUDIT = 'store Audit\n  n int unique\n  at time\n  who text\n  person text\n  ip text\n  via text\n  verb text\n  store text\n  row text index\n  changes list {field text, before text?, after text?, hidden flag}\n  seal text\n'
 const WORDS = new Set(['yes', 'no', 'none', 'not', 'if', 'match', 'true', 'false', 'null', 'undefined']) // كلمات تبدأ قيمة: لو صارت اسم ما ينقرأ أبدًا
 const JSRES = new Set('p v E ev break case catch class const continue debugger default delete do else enum export extends finally for function if import in instanceof new return super switch this throw try typeof var void while with yield let static await async eval arguments implements interface package private protected public undefined NaN Infinity Object Array String Number Math Date JSON Promise Map Set Symbol Error'.split(' '))
 const EXITS = new Set(['Return', 'Fail', 'Go', 'Stop', 'Skip'])
@@ -50,10 +54,10 @@ export class Checker {
     for (const m of this.mods) { this.enter(m); this.shapes(m) }
     this.user = this.stores.find(s => s.login) || null
     for (const m of this.mods) { this.enter(m); this.storesOf(m) }
-    for (const m of this.mods) { this.enter(m); for (const d of m.ast.decls) if (d.k === 'Let' || d.k === 'Var') this.top(d) }
+    this.auditOf(); for (const m of this.mods) { this.enter(m); for (const d of m.ast.decls) if (d.k === 'Let' || d.k === 'Var') this.top(d) }
     for (const f of this.fns) this.fn(f)
     for (const m of this.mods) { this.enter(m); for (const d of m.ast.decls) this.decl(d) }
-    this.place(); this.linkcheck(); this.unused()
+    this.place(); this.linkcheck(); this.unused(); this.shut()
     return this
   }
   enter(m) { this.mod = m; this.diag = m.diag; this.scope = m.scope; this.ctx = { side: 'any', fx: null }; this.narrow = new Map() }
@@ -87,11 +91,24 @@ export class Checker {
         case 'Secret': put(d, 'secret'); this.secrets = (this.secrets || []); this.secrets.push(d); break
         case 'Test': this.tests.push(d); break
         case 'Every': this.jobs.push(d); break
+        case 'Audit': if (this.audit) { this.err({ s: d.s, e: d.s + 1 }, 'N002', { what: 'audit' }); break } this.logOf(d, put); break
         case 'Seed': if (this.seed) this.err(d, 'N002', { what: 'seed' }); this.seed = d; break
         case 'Api': this.apis.push(d); break
         case 'UseJs': for (const x of d.sigs) { x.from = d; if (put(x, 'extern')) this.externs.push(x) } break
         case 'Let': case 'Var': put(d, d.k === 'Var' ? 'var' : 'let', { reactive: d.k === 'Var' }); this.tops.push(d); break
       }
+    }
+  }
+  // مخزن السجل: يعرفه الفاحص مثل أي مخزن، وتنقرا منه الصفحات، وما يكتب فيه إلا الخادم نفسه
+  logOf(d, put) {
+    this.audit = d; const st = parse(AUDIT, { err() {}, warn() {} }).decls[0], at = { s: d.s, e: d.s + (d.w || 5) }, go = n => { for (const k in n) { const v = n[k]; if (k === 's' || k === 'ns') n[k] = at.s; else if (k === 'e' || k === 'ne') n[k] = at.e; else if (v && typeof v === 'object') go(v) } }
+    go(st); st.built = 1; st.rules = d.rules; st.mod = d.mod; d.store$ = st; if (put(st, 'store')) this.stores.push(st)
+  }
+  // أسماء skip وshow: موجودة فعلًا، والسر ما ينكشف
+  auditOf() {
+    const A = this.audit; if (!A) return; this.enter(A.mod); for (const w of ['skip', 'show']) for (const q of A[w]) {
+      const s = this.look(q.store), d = s?.kind === 'store' && !s.d.built ? s.d : null; if (!d) { this.err({ s: q.ss, e: q.se }, 'N018', { name: q.store, near: near(q.store, this.stores.filter(x => !x.built).map(x => x.name)) }); continue } this.ref(s, { s: q.ss, e: q.se }); if (!q.field) continue
+      const f = d.fmap[q.field]; if (!f) this.err(q, 'N004', { name: q.field, on: d.name, near: near(q.field, Object.keys(d.fmap)) }); else if (w === 'show' && holds(f.ty)) this.err(q, 'S001', { what: 'the audit log' })
     }
   }
   // هوية ثانية باسم: تبدّل من الأساسية اللي تذكره بس. تنختار من الأمر، أو من الفيلم، أو من app
@@ -122,7 +139,7 @@ export class Checker {
       case 'opt': return opt(this.ty(n.of, tps)); case 'list': return { ...list(this.ty(n.of, tps)), ...(n.lo !== undefined && { lo: n.lo, hi: n.hi }) }; case 'map': return map(this.ty(n.of, tps)); case 'secret': return secret(this.ty(n.of, tps))
       case 'fn': return fnT(n.params.map(p => this.ty(p, tps)), n.ret ? this.ty(n.ret, tps) : T.unit)
       case 'rec': n.fields.forEach(f => this.field(f)); return rec(Object.fromEntries(n.fields.map(f => [f.name, this.ty(f.type, tps)])))
-      case 'inline': { const d = { k: 'Kind', name: n.nm || 'kind', tps: [], cases: n.cases, s: n.s, e: n.e, inline: true }; d.sym = { js: this.js('K$' + (n.nm || 'kind').replace('.', '_')), kind: 'kind', d }; this.kinds.push(d); for (const c of n.cases) if (!this.scope.v.has(c.name)) this.scope.v.set(c.name, { name: c.name, kind: 'case', d, c, top: true, mod: this.mod, s: c.s, e: c.e, uses: [] }); else { const o = this.scope.v.get(c.name); if (o.kind === 'case') (o.more ||= [o]).push({ name: c.name, kind: 'case', d, c, top: true, uses: [] }) } return { k: 'kind', d, args: [] } }
+      case 'inline': { const d = { k: 'Kind', name: n.nm || 'kind', tps: [], cases: n.cases, s: n.s, e: n.e, inline: true }; d.sym = { js: this.js('K$' + (n.nm || 'kind').replace('.', '_')), kind: 'kind', d }; this.kinds.push(d); for (const c of n.cases) if (!this.scope.v.has(c.name)) this.scope.v.set(c.name, { name: c.name, kind: 'case', d, c, top: true, mod: this.mod, s: c.s, e: c.e, uses: [] }); else { const o = this.scope.v.get(c.name); if (o.kind === 'case') (o.more ||= [o]).push({ name: c.name, kind: 'case', d, c, top: true, uses: [] }) } for (const c of n.cases) for (const f of c.fields || []) { this.field(f); if (c.fields.find(x => x.name === f.name) !== f) this.err({ s: f.ns ?? f.s, e: f.ne ?? f.e }, 'N001', { name: f.name }); f.ty ||= this.ty(f.type) } return { k: 'kind', d, args: [] } }
     }
     const b = { ...(n.lo !== undefined && n.lo !== null ? { lo: n.lo } : {}), ...(n.hi !== undefined && n.hi !== null ? { hi: n.hi } : {}) }
     if (tps?.includes(n.name)) return tps.map?.get?.(n.name) || { k: 'tp', name: n.name }
@@ -153,7 +170,8 @@ export class Checker {
       for (let t; (t = todo.pop()) && seen.size < 60;) { const k = show(t); if (seen.has(k)) continue; seen.add(k); const mp = new Map(t.d.tps.map((n, i) => [n, t.args[i]])); for (const x of t.k === 'shape' ? Object.values(t.d.ftypes()) : t.d.cases.flatMap(c => c.fields.map(f => f.ty ||= this.ty(f.type, t.d.tps)))) walk(subst(x, mp)) }
       if (seen.size >= 60) this.err({ s: d.ns ?? d.s, e: d.ne ?? d.e }, 'T038', { name: d.name })
     }
-    for (const d of m.ast.decls) if (d.k === 'Store') {
+    const stores = [...m.ast.decls.filter(d => d.k === 'Store'), ...(this.audit?.mod === m ? [this.audit.store$] : [])]
+    for (const d of stores) {
       d.fmap = Object.create(null)
       for (const f of d.fields) {
         this.word(f); this.field(f); if (d.fmap[f.name] || f.name === 'id') { this.err(f, 'N001', { name: f.name }); f.ty = T.err; continue }
@@ -164,7 +182,7 @@ export class Checker {
       }
     }
     for (const d of m.ast.decls) if (d.k === 'Shape') { const t = d.ftypes(); for (const f of d.fields) if (f.init) { f.ctx = this.ctx = { side: 'any', fx: new Map(), calls: new Map() }; this.fit(f.init, t[f.name], 'default') } }
-    for (const d of m.ast.decls) if (d.k === 'Store') {
+    for (const d of stores) {
       for (const f of d.fields) if (f.init) { f.ctx = this.ctx = { side: 'server', fx: new Map(), calls: new Map(), trusted: true }; this.withFacts(this.user ? [['me', row(this.user, this.meO)]] : [], () => this.fit(f.init, f.ty, 'default')) }
       for (const ru of d.rules) {
         for (const o of ru.only) if (!d.fmap[o]) this.err(ru, 'N004', { name: o, on: d.name, near: near(o, Object.keys(d.fmap)) })
@@ -174,7 +192,7 @@ export class Checker {
     }
   }
   // قاعدة تنفع هالمخزن فعلًا: صاحب الصف لو فيه حقل يشير لحساب، وإلا الجميع
-  aRule(st) { if (st === this.user) return 'when it == me'; const f = Object.values(st.fmap || {}).find(f => { let t = f.ty && r(f.ty); if (t?.k === 'opt') t = r(t.of); return this.user && t?.k === 'row' && t.st === this.user }); return f ? `when ${f.name} == me` : this.user ? 'when me' : 'everyone' }
+  aRule(st) { if (st.built) return this.user?.fields.some(f => f.name === 'role') ? 'when me.role == admin' : 'when me'; if (st === this.user) return 'when it == me'; const f = Object.values(st.fmap || {}).find(f => { let t = f.ty && r(f.ty); if (t?.k === 'opt') t = r(t.of); return this.user && t?.k === 'row' && t.st === this.user }); return f ? `when ${f.name} == me` : this.user ? 'when me' : 'everyone' }
   rulesFor(st, verb, field) { const all = st.rules.filter(x => x.verbs.includes(verb)); const sp = field ? all.filter(x => x.only.includes(field)) : []; return sp.length ? sp : all.filter(x => !x.only.length) }
   open(st, verb) { return this.rulesFor(st, verb).some(x => x.all === true) }
   top(d) {
@@ -461,6 +479,7 @@ export class Checker {
   // slow = اللي حوله ينتظره. اللي داخل background ما ينتظره أحد
   eff(e, n) { const c = this.ctx; if (SLOW.has(e) && !this.bg && c.fx && !c.fx.has('slow')) c.fx.set('slow', { n, diag: this.diag }); if ((e === 'ui' || e === 'here') && c.side === 'server' && !c.test) this.err(n, 'S002', {}); if (c.fx && !c.fx.has(e)) c.fx.set(e, { n, diag: this.diag }) }
   op(n, st, verb, fields = []) {
+    if (st.built) return this.err(n, 'S026', {})
     this.eff('db', n); this.eff('write', n); if (verb === 'create' && this.ctx.side === 'client' && !this.ctx.inAct && !this.ctx.fn) { const p = this.ctx.giving; if (p) (p.gives ||= []).push({ c: { k: 'Fn', writes: true, name: 'add' }, n, diag: this.diag }); else this.err(n, 'S016', { name: 'add' }) } if (this.ctx.trusted) return
     for (const f of verb === 'change' ? fields : [null]) if (!(this.ctx.failing && this.ctx.test) /* expect … fails: الرفض هو المطلوب، والخادم يرفض وقت الاختبار */ && !this.rulesFor(st, verb, f).some(x => x.all !== false)) this.err(n, 'S003', { verb, store: st.name, field: f, rule: this.aRule(st) })
     if (this.ctx.side === 'client') { const o = this.ops.get(st) || this.ops.set(st, { create: new Set(), change: new Set(), delete: false }).get(st); if (verb === 'delete') o.delete = true; else fields.forEach(f => o[verb].add(f)); if (verb === 'create') o.canCreate = true }
@@ -889,7 +908,7 @@ export class Checker {
   }
   recFields(q, f) { const fs = fieldsOf(q); return this.fieldScope({ k: 'row', st: { name: 'item', fmap: Object.fromEntries(Object.entries(fs).map(([k, t]) => [k, { name: k, ty: t }])), rules: [], fields: [], rec: true }, o: new Origin() }, f) }
   add(n) {
-    const s = this.look(n.store); if (!s || s.kind !== 'store') { this.err({ s: n.ss, e: n.se }, 'N018', { name: n.store, near: near(n.store, this.stores.map(x => x.name)) }); this.x(n.rec); return T.err }
+    const s = this.look(n.store); if (!s || s.kind !== 'store') { this.err({ s: n.ss, e: n.se }, 'N018', { name: n.store, near: near(n.store, this.stores.map(x => x.name)) }); this.x(n.rec); return T.err } if (s.d.built) { this.err(n, 'S026', {}); return T.err }
     this.ref(s, n); const st = s.d; n.st = st; const have = new Set()
     for (const i of n.rec.items) {
       if (i.spread) { const s = r(this.x(i.spread)), f = s.k === 'row' ? this.rowFields(i, s) : fieldsOf(s); for (const k in f) if (st.fmap[k]) { have.add(k); if (!assign(st.fmap[k].ty, f[k])) this.err(i.spread, 'T006', { want: `${k} ${show(st.fmap[k].ty)}`, got: show(f[k]) }) } i.pick = Object.keys(f).filter(k => st.fmap[k]); n.spreadF = [...(n.spreadF || []), ...i.pick]; continue }
@@ -1015,6 +1034,8 @@ export class Checker {
     const ps = this.views.flatMap(v => v.params); for (let go = true; go;) { go = false; for (const p of ps) if (p.sym?.drawn) for (const s of p.from || []) if (!s.drawn) s.drawn = go = true; for (const p of ps) if (p.sym?.sync) for (const s of p.from || []) if (!s.sync) s.sync = go = true }
     for (const p of ps) if (p.sym?.drawn) for (const g of p.gives || []) if (g.c.k === 'Fn' && g.c.writes) g.diag.err([g.n.s, g.n.e], 'S016', { name: g.c.name })
   }
+  // السجل ما يقراه زائر
+  shut() { if (this.audit) for (const ru of this.audit.rules) if (ru.all === true || (ru.cond && !signed(ru.cond))) this.audit.mod.diag.err([ru.s, ru.e], 'S026', {}) }
   linkcheck() {
     const pats = this.pages.map(p => new RegExp('^' + p.path.map(q => typeof q === 'string' ? q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '[^/]+').join('') + '$'))
     for (const { n, diag, soft } of this.links) {
