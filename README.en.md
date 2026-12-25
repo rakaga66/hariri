@@ -34,7 +34,7 @@ This is a complete app: a database, checks on both sides, and live updates betwe
 
 ## Install on Windows
 
-You need [Node.js](https://nodejs.org) 24 or newer. There are no other packages, and installing needs no internet. Get `hariri-0.3.0.zip` from the [releases page](https://github.com/rakaga66/hariri/releases/latest), unpack it, open a terminal in its folder, and run:
+You need [Node.js](https://nodejs.org) 24 or newer. There are no other packages, and installing needs no internet. Get `hariri-0.4.0.zip` from the [releases page](https://github.com/rakaga66/hariri/releases/latest), unpack it, open a terminal in its folder, and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -48,7 +48,7 @@ cd my-site
 hariri dev
 ```
 
-The editor extension (VS Code and Antigravity) is `editor/hariri-0.3.0.vsix`: run the installer with `-Editor`, or in the Extensions tab choose Install from VSIX.
+The editor extension (VS Code and Antigravity) is `editor/hariri-0.4.0.vsix`: run the installer with `-Editor`, or in the Extensions tab choose Install from VSIX.
 
 ## Learn it
 
@@ -73,6 +73,6 @@ The agent should run `hariri check` after each change. Every message says what i
 
 ## Status
 
-Version 0.3, tried on Windows 11 with Chrome and Edge. It has not been tried on macOS, Linux, Firefox or Safari. It runs on one server with a SQLite database. [FEATURES_STATUS.md](FEATURES_STATUS.md) says what was verified and how, and [ROADMAP.md](ROADMAP.md) says what is missing. Both are in Arabic.
+Version 0.4, tried on Windows 11 with Chrome and Edge. It has not been tried on macOS, Linux, Firefox or Safari. It runs on one server with a SQLite database. [FEATURES_STATUS.md](FEATURES_STATUS.md) says what was verified and how, and [ROADMAP.md](ROADMAP.md) says what is missing. Both are in Arabic.
 
 License: [MIT](LICENSE). The website's IBM Plex fonts are under the [OFL](site/public/fonts/OFL.txt). The site's name and first headline are drawings made with the thmanyah typeface, and the MIT license does not cover them.

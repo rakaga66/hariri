@@ -36,7 +36,7 @@ page /
 
 يحتاج [Node.js](https://nodejs.org) نسخة 24 أو أحدث، وما يحتاج أي حزمة ثانية ولا إنترنت.
 
-نزّل `hariri-0.3.0.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
+نزّل `hariri-0.4.0.zip` من [صفحة النسخ](https://github.com/rakaga66/hariri/releases/latest)، فكّه، وافتح الطرفية داخل مجلده:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -50,7 +50,7 @@ cd my-site
 hariri dev
 ```
 
-إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.3.0.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
+إضافة المحرر (VS Code وAntigravity) في `editor/hariri-0.4.0.vsix`: ركّبها مع المثبّت بإضافة `-Editor`، أو من تبويب Extensions اختر Install from VSIX.
 
 ## فيديو بالكود
 
@@ -118,6 +118,6 @@ node bin\hariri.js dev site
 
 ## الحالة
 
-نسخة 0.3، تجربتها على ويندوز 11 مع Chrome وEdge. ما تجرّبت على macOS وLinux وFirefox وSafari. خادم واحد وقاعدة SQLite. التفاصيل في [ROADMAP.md](ROADMAP.md).
+نسخة 0.4، تجربتها على ويندوز 11 مع Chrome وEdge. ما تجرّبت على macOS وLinux وFirefox وSafari. خادم واحد وقاعدة SQLite. التفاصيل في [ROADMAP.md](ROADMAP.md).
 
 الترخيص [MIT](LICENSE). خطوط الموقع IBM Plex بترخيص [OFL](site/public/fonts/OFL.txt). واسم حريري وعنوان الصفحة الرئيسية رسم بخط ثمانية، وما يدخلون في ترخيص MIT.

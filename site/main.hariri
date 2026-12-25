@@ -4,6 +4,7 @@ app ar"حريري" en"Hariri"
 
 use Mark from "./parts"
 use Name from "./lettering"
+use release from "./gen/files"
 use "./home"
 use "./pages"
 use "./play"
@@ -40,7 +41,7 @@ layout
     row between gap 8 pad 8 4 wide(pad 8 10) width..76rem hcenter size .9375rem
       column gap 2
         Mark
-        small ar"حريري 0.2، مفتوحة بترخيص MIT" en"Hariri 0.2, open under the MIT licence" muted
+        small ar"حريري {release}، مفتوحة بترخيص MIT" en"Hariri {release}, open under the MIT licence" muted
       row gap 3 10 items start
         column gap 2
           link ar"الفكرة وراها" en"Why it exists" plain to /philosophy

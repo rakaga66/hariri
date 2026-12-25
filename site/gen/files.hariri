@@ -6,7 +6,9 @@ shape File
   size int
   sum text
 
+let release text = "0.4.0"
+
 let files list File = [
-  File("hariri-0.3.0.zip", ar"حريري كاملة مع المثبّت والأمثلة والتوثيق" en"All of Hariri with the installer, the examples and the documentation", "/download/hariri-0.3.0.zip", 2523299, "84dca58708c6cb57ef0425b0f014364f9e8d463c7c8471291222f624ce6da783"),
-  File("hariri-0.3.0.vsix", ar"إضافة المحرر لحالها، لـ VS Code واللي مبني عليه" en"The editor extension on its own, for VS Code and editors built on it", "/download/hariri-0.3.0.vsix", 413408, "7c65d11468064b139573b254fdd5419608a2614f94ae5a7c0544f1ea2d12ebd6")
+  File("hariri-0.4.0.zip", ar"حريري كاملة مع المثبّت والأمثلة والتوثيق" en"All of Hariri with the installer, the examples and the documentation", "/download/hariri-0.4.0.zip", 2523690, "7044cdf8898ffc886a6d24289fd27d04f4e82b3ae3bdd6b06c9299483b8b9fd6"),
+  File("hariri-0.4.0.vsix", ar"إضافة المحرر لحالها، لـ VS Code واللي مبني عليه" en"The editor extension on its own, for VS Code and editors built on it", "/download/hariri-0.4.0.vsix", 413408, "8cda04fa52229cd855236315622d742969c4d9c7133d1797baf4758389ce67de")
 ]

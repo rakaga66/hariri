@@ -16,4 +16,7 @@ for (const f of files) { const s = fs.readFileSync(f, 'utf8').replace(/\r/g, '')
   const o = compile('main.hariri', single(src), runtime(), { tests: 1 }), errs = o.diags.filter(d => d.sev === 'error'); if (errs.length) { bad++; console.log(`${f}:${line}`); for (const d of errs) console.log(render(d, src)); continue }
   try { const log = console.log; const R = await runTests({ ...load(o), meta: { ...o.meta, css: '/a.css' }, makeDb: memdb, host: nodeHost({ secrets: () => 'k', log() {} }) }); console.log = log; for (const r of R) if (!r.ok) { bad++; console.log(`${f}:${line} test "${r.name}": ${r.error.message}\n${r.error.stack || ''}`) } } catch (e) { bad++; console.log(`${f}:${line} ${e.stack}`) }
 } }
+// رقم نسخة قديم مكتوب باليد في الموقع أو الدليل
+if (!process.argv.slice(2).length) { const now = JSON.parse(fs.readFileSync('package.json', 'utf8')).version.split('.').slice(0, 2).join('.'), read = d => fs.existsSync(d) ? fs.readdirSync(d).filter(f => /\.(md|hariri)$/.test(f)).map(f => path.join(d, f)) : []
+  for (const f of ['README.md', 'README.en.md', 'GUIDE_AR.md', ...read('docs/ar'), ...read('docs/en'), ...read('site')].filter(f => fs.existsSync(f))) for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?:hariri-|[Vv]ersion |نسخة |Hariri |حريري )(\d+\.\d+)/g)) { n++; if (m[1] !== now) { bad++; console.log(`${f}: says ${m[1]}, this is ${now}`) } } }
 console.log(`${bad ? 'FAIL' : 'PASS'} ${n} documentation examples, ${bad} bad`); process.exit(bad ? 1 : 0)
