@@ -1,7 +1,7 @@
 // مولّد الكود: يقسم البرنامج بين العميل والخادم حسب ما استنتجه check.js
 import { boxOf } from './check.js'
 import { r, usage, METHODS, rowLabel, subst, fieldsOf, show, holds } from './types.js'
-import { TAGS, EVENTS } from './vocab.js'
+import { TAGS, EVENTS, GIVES } from './vocab.js'
 import { kids } from './tree.js'
 import { constant } from './eval.js'
 import { Styles, colorVar } from './css.js'
@@ -15,8 +15,10 @@ const names = (q, own) => { if (q.k === 'Lam') q.params.forEach(p => own.add(p.s
 // عنوان الصفحة أو الـ api كنمط، بنفس ترميز المتصفح
 const where = path => '/^' + path.map(q => typeof q === 'string' ? std.$seg(q).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') : '([^/]+)').join('') + '\\/?$/'
 const D$ = d => { const s = J(d); return s.includes('["up",') ? `$knot(${s})` : s }
+const PENDO = new Set(['rect', 'circle', 'ring', 'line', 'text', 'centered', 'path', 'area', 'image'])
 const AGG = new Set(['count', 'empty', 'sum', 'first', 'any'])
 const esc = std.$esc
+const BARE = new Set(['image', 'video', 'audio', 'progress', 'embed', 'canvas', 'meter']) // معاملها مو نص ينعرض
 const isRem = n => n && n.remote
 
 const NOLV = new Set(['sym', 'ty', 'ctx', 'mod', 'fx', 'view', 'ext', 'fnc', 'st', 'kd', 'case', 'ccase', 'kcase', 'kall', 'd', 'uses', 'ref', 'want', 'fmap'])
@@ -248,6 +250,7 @@ export class Gen {
   meth(n, name, o, a, safe) {
     const k = n.meth, q = this.un(n.o.ty); if (k === 'kind') return name === 'name' ? `$kn(${o})` : `$label(${this.kd(q.d)},${o})`
     if (k === 'list' && name === 'count' && !safe) return `${this.tail(n.o)}.length`
+    if (k === 'pen') return a.length || PENDO.has(name) ? `${this.tail(n.o)}.${name}(${a.join(',')})` : `${this.tail(n.o)}.${name}`
     if (k === 'file') return `${this.tail(n.o)}${safe ? '?.' : '.'}${name}`
     if (k === 'list' && name === 'join') { if (this.side === 'server' && n.o.whole) o = `$plain(${this.C},${o})`; a = [...a, this.each(q).slice(1)].filter(Boolean) }
     if (k === 'json' && this.side === 'server') o = `$open(${this.C},${o})`
@@ -389,7 +392,7 @@ export class Gen {
       if (b.k === 'Let' || b.k === 'Var') {
         const s = b.sym?.js || '_', x = this.x(b.x), rx = b.sym?.reactive, direct = pre.length === 1 && x === pre[0].v + '()'
         let d = pre.map(q => q.c).join(''); const gates = pre.map(q => q.v)
-        if (b.sym) b.sym.lx = b.k === 'Var' || !!pre.length || this.lv(b.x); if (b.k === 'Var') { this.live(); d += `const ${s}=$cell(${gates.length ? 'null' : x}${this.opts.dev || this.ck.langs?.length > 1 ? `,${J((this.unit?.id || '') + ':' + b.name)}` : ''});` } else if (direct) d = d.replace(`const ${pre[0].v}=`, `const ${s}=`), gates[0] = s; else if (rx) d += `const ${s}=$memo(()=>${x});`; else d += `const ${s}=${x};`
+        if (b.sym) b.sym.lx = b.k === 'Var' || !!pre.length || this.lv(b.x); if (b.k === 'Var') { this.live(); d += `const ${s}=$cell(${gates.length ? 'null' : x}${this.opts.dev || this.ck.langs?.length > 1 ? `,${J((this.unit?.id || '') + ':' + b.name)}` : ''});` } else if (direct) d = d.replace(`const ${pre[0].v}=`, `const ${s}=`), gates[0] = s; else if (b.x.std === 'tween') { this.live(); d += `const ${s}=$tween(()=>${this.x(b.x.args[0])}${b.x.args[1] ? ',' + this.x(b.x.args[1]) : ''});` } else if (rx) d += `const ${s}=$memo(()=>${x});`; else d += `const ${s}=${x};`
         d = this.m(b) + d
         if (gates.length || b.orelse) {
           const rest = this.view(body.slice(i + 1)), init = b.k === 'Var' && gates.length ? `${s}.set(${x});` : ''
@@ -420,8 +423,9 @@ export class Gen {
       case 'MatchS': { const v = '$m' + ++this.hoist, rx = b.x.rx || this.reads(b.x), x = this.x(b.x), lx = this.lv(b.x); if (lx) this.live(); for (const a of b.arms) for (const p of a.pats) for (const y of [p.bind, ...(p.binds || []).map(q => q.sym)]) if (y) y.lx = lx; const arms = b.arms.map(a => { const ps = a.pats.map(p => this.pat(p, `${v}()`)); return { t: `(${ps.map(p => p.c).join('||')})${a.guard ? `&&(${ps.flatMap(p => p.b).length ? `(()=>{${ps.flatMap(p => p.b).map(([q, e]) => `const ${q}=${e};`).join('')}return ${this.cond(a.guard)}})()` : this.cond(a.guard)})` : ''}`, f: `p=>{${ps.flatMap(p => p.b).map(([q, e]) => { a.pats.flatMap(z => [...(z.binds || []).map(y => y.sym), z.bind]).filter(Boolean).forEach(s => { s.reactive = true }); return `const ${q}=$memo(()=>${e});` }).join('')}${this.sub(a.body)}}` } }); return `const ${v}=$memo(()=>${x});$if(p,()=>${arms.map((a, i) => `${a.t}?${i}:`).join('')}-1,[${arms.map(a => a.f).join(',')}]);` }
       case 'Use$': return this.useView(b)
       case 'Slot': return this.unit?.layout ? '$out(p);' : '$slot&&$slot(p);'
-      case 'On': return b.ev === 'start' ? `$mount(${this.handler(b.body)});` : b.ev === 'stop' ? `$clean(${this.handler(b.body)});` : `$on(p,${J(EVENTS[b.ev])},${this.handler(b.body, 'event')}${b.ev === 'enter' ? ',"Enter"' : b.arg ? ',' + this.x(b.arg) : ''});`
+      case 'On': if (b.name || GIVES[b.ev] === 'pen' || /^(@(drag|release|scroll|seen|unseen|resize)|wheel|contextmenu)$/.test(EVENTS[b.ev])) return `${b.ev === 'draw' ? '$draw(p' : `$ev(p,${J(EVENTS[b.ev])}`},${this.handler(b.body, b.name?.sym?.js || '')});`; return b.ev === 'start' ? `$mount(${this.handler(b.body)});` : b.ev === 'stop' ? `$clean(${this.handler(b.body)});` : `$on(p,${J(EVENTS[b.ev])},${this.handler(b.body, 'event')}${b.ev === 'enter' ? ',"Enter"' : b.arg ? ',' + this.x(b.arg) : ''});`
       case 'Watch': this.live(); return `$watch(()=>${this.x(b.x)},${this.handler(b.body)});`
+      case 'Frame': return `$frame(${this.handler(b.body, b.name?.sym?.js || '')});`
       case 'Tick': return `$tick(${this.x(b.dur)},${this.handler(b.body)});`
     }
     throw Error('view ' + b.k)
@@ -439,8 +443,9 @@ export class Gen {
   }
   deco(n, R, b) {
     let o = ''; for (const c of R.cond) o += this.dynDeco(c.cond, v => `$cl(${n},${J(c.cls)},${v});`, 'cond')
-    for (const v of R.vars) { const fm = { step: '$size', dim: '$size', size: '$size', em: '$em', dur: '$ms' }[v.kind]; o += this.dynDeco(v.a, s => { const w = s.startsWith('()=>'); const e = w ? s.slice(4) : s; return `$sv(${n},"${v.n}",${w ? '()=>' : ''}${fm ? `${fm}(${e})` : e});` }) }
+    for (const v of R.vars) { const fm = { step: '$size', dim: '$size', size: '$size', em: '$em', dur: '$ms', quote: '$quote', name: '$ident', url: '$pic' }[v.kind]; o += this.dynDeco(v.a, s => { const w = s.startsWith('()=>'); const e = w ? s.slice(4) : s; return `$sv(${n},"${v.n}",${w ? '()=>' : ''}${fm ? `${fm}(${e})` : e});` }) }
     if (R.fit) o += this.dynDeco(R.fit, s => { const w = s.startsWith('()=>'); return `$fit(${n},${w ? '()=>' : ''}$size(${w ? s.slice(4) : s}));` })
+    if (b.tag === 'canvas') { this.live(); o += this.dynDeco(b.args[0], w => `$canvas(${n},${w},${this.dyn(b.args[1])});`) }
     if (R.exit) o += `$exit(${n},${J(R.exit.m)},${R.exit.d});`; if (R.flags.follow) { this.live(); o += `$follow(${n});` } return o
   }
   dynDeco(e, f, k = 'x') { const d = this.dyn(e, k); if (d.startsWith('()=>') && this.lv(e)) this.live(); return f(d) }
@@ -451,29 +456,33 @@ export class Gen {
   based(u) { const b = this.opts.base; return b && u[0] === '/' && u[1] !== '/' ? b + u : u }
   outer(body, seen = new Set()) { return body.flatMap(b => b.view && !seen.has(b.view) ? (seen.add(b.view), this.outer(b.view.body, seen)) : [b]) }
   stat(b) { // HTML ثابت بالكامل؟
-    if (b.k !== 'El' || b.act || b.tag === 'native') return null; const d = TAGS[b.tag]; if (d.meta || d.film || d.input || b.tag === 'dialog' || b.tag === 'form' || (b.tag === 'link' && (this.inNav || (this.ck.langs?.length > 1)))) return null
-    if (b.args.some(a => constant(a) === undefined || a.k === 'Lang')) return null
-    const nav0 = this.inNav; if (b.tag === 'nav') this.inNav = true; const kids = b.body.map(k => this.stat(k)); this.inNav = nav0; if (kids.some(k => k === null)) return null
+    if (b.k !== 'El' || b.act || b.tag === 'native') return null; const d = TAGS[b.tag]; if (d.meta || d.film || d.input || b.tag === 'dialog' || b.tag === 'menu' || b.tag === 'canvas' || b.tag === 'form' || (b.tag === 'link' && (this.inNav || (this.ck.langs?.length > 1)))) return null
+    if (b.args.some(a => constant(a) === undefined || a.k === 'Lang' || ['time', 'dur', 'money', 'flag', 'kind', 'list'].includes(this.un(a.ty || {}).k))) return null; const cap = this.inTable, tbl = b.tag === 'table' && this.parts(b.body); this.inTable = b.tag === 'table'
+    const nav0 = this.inNav; if (b.tag === 'nav') this.inNav = true; const kids = b.body.map(k => this.stat(k)); this.inNav = nav0; this.inTable = cap; if (kids.some(k => k === null)) return null
     if (b.props.some(p => p.cond || p.name === 'exit' || p.name === 'follow' || p.args.some(a => a && a.k !== 'Kw' && a.k !== 'Range' && constant(a) === undefined))) return null
     const n0 = this.css.v; const R = this.css.resolve(b.props, d); if (R.vars.length || R.cond.length || R.fit) { this.css.v = n0; return null }
-    const at = this.attrs(b, R), vals = []; for (const [k, a, raw] of at) { const v = raw !== undefined ? raw : constant(a); if (v === undefined) return null; vals.push([k, v]) }
+    const at = this.attrs(b, R), vals = []; for (const [k, a, raw] of at) { const v = raw !== undefined ? raw : constant(a); if (v === undefined) return null; vals.push([k, a?.iso ? std.$time_iso(v) : v]) }
     const cls = [this.base(b), ...R.cls].filter(Boolean).join(' '), A = (cls ? ` class="${cls}"` : '') + vals.map(([k, v]) => v === true ? ` ${k}` : v === false || v === null ? '' : ` ${k}="${esc(k === 'href' || k === 'src' || k === 'poster' ? this.based(std.$url(v)) : v)}"`).join('')
     this.ck.uses.add(b.tag)
     if (b.tag === 'icon') return this.icon(constant(b.args[0]), cls, vals)
     if (b.tag === 'markdown' && (this.ck.langs?.length > 1 || this.opts.base) && /\]\(\//.test(constant(b.args[0]))) return null // روابط داخلية تتبع اللغة والمجلد
     if (b.tag === 'markdown') return `<div${A}>${std.$markdown(constant(b.args[0]))}</div>`
-    const text = b.args.length && !['image', 'video', 'audio', 'progress'].includes(b.tag) ? esc(this.txt(b.args[0])) : ''
+    const text = b.args.length && !BARE.has(b.tag) ? R.words ? this.words(this.txt(b.args[0])) : esc(this.txt(b.args[0])) : ''
     if (['img', 'hr'].includes(d.h)) return `<${d.h}${A}>`
-    if (b.tag === 'fold') return `<details${A}><summary>${text}</summary>${kids.join('')}</details>`; if (b.tag === 'table') return `<table${A}><tbody>${kids.join('')}</tbody></table>`
-    return `<${d.h}${A}>${text}${kids.join('')}</${d.h}>`
+    if (b.tag === 'fields') return `<fieldset${A}><legend>${text}</legend>${kids.join('')}</fieldset>`; if (cap && b.tag === 'caption') return `<caption${A}>${text}${kids.join('')}</caption>`
+    if (b.tag === 'fold') return `<details${A}><summary>${text}</summary>${kids.join('')}</details>`; if (b.tag === 'table') return `<table${A}>${kids.slice(0, tbl.a).join('')}<tbody>${kids.slice(tbl.a, tbl.z).join('')}</tbody>${kids.slice(tbl.z).join('')}</table>`
+    const st = R.words ? ` style="--n:${this.txt(b.args[0]).split(/\s+/).filter(Boolean).length}"` : ''; return `<${d.h}${A}${st}>${text}${kids.join('')}</${d.h}>`
   }
+  words(t) { return t.split(/\s+/).filter(Boolean).map((w, i) => `<span class="_wd" style="--i:${i}">${esc(w)}</span>`).join(' ') }
+  // رأس الجدول وعنوانه أول شي، وذيله آخر شي، والباقي في tbody
+  parts(l) { let a = 0, z = l.length; while (a < z && l[a].k === 'El' && ['caption', 'thead'].includes(l[a].tag)) a++; while (z > a && l[z - 1].k === 'El' && l[z - 1].tag === 'tfoot') z--; return { a, z } }
   txt(a) { const v = constant(a); return v === null ? '' : typeof v === 'number' ? std.$num(v) : String(v) }
   icon(name, cls, vals = []) { const p = ICONS[name] || ''; return `<svg class="${cls}" viewBox="0 0 24 24"${vals.map(([k, v]) => ` ${k}="${esc(v)}"`).join('')}>${p}</svg>` }
   base(b) {
     const t = b.tag, f = this.flags(b)
     if (t === 'button' || (t === 'link' && (f.primary || f.danger || f.quiet))) return '_b'
     if (t === 'icon') return '_i' + (/arrow|send|chevron|back/.test(b.args[0]?.parts?.[0]?.text || '') ? ' _if' : '')
-    return { column: '_c', row: '_r', nav: '_r', grid: '_g', stack: '_k', center: '_c _x', box: '_c', card: '_c _cd', header: '_c', footer: '_c', main: '_c _m', section: '_c', aside: '_c', article: '_c', form: '_c', list: '_c', spacer: '_sp', badge: '_bg', markdown: '_md' }[t] || ''
+    return { column: '_c', row: '_r', nav: '_r', grid: '_g', stack: '_k', center: '_c _x', box: '_c', card: '_c _cd', header: '_c', footer: '_c', main: '_c _m', section: '_c', aside: '_c', article: '_c', form: '_c', list: '_c', spacer: '_sp', badge: '_bg', markdown: '_md', figure: '_c', terms: '_dl', numbered: '_ol', fields: '_fs', embed: '_em', menu: '_mn' }[t] || ''
   }
   flags(b) { const o = {}; const g = ps => ps.forEach(p => { if (p.look && p.sym) g(p.sym.d.props); else o[p.name] = true }); g(b.props); return o }
   // خصائص HTML: [اسم، تعبير، قيمة جاهزة]
@@ -485,7 +494,7 @@ export class Gen {
         case 'to': push('href', a); if (a.k === 'Str' && /^https?:/.test(a.parts[0]?.text || '')) push('rel', null, 'noopener'); break
         case 'newtab': push('target', null, '_blank'); push('rel', null, 'noopener'); break
         case 'alt': push('alt', a); break; case 'decorative': if (t === 'image') push('alt', null, ''); else if (t !== 'svg' && t !== 'icon') push('aria-hidden', null, 'true'); break
-        case 'spoken': push('aria-label', a); break; case 'hint': case 'from': case 'within': case 'hidelabel': case 'accept': break
+        case 'spoken': push(t === 'embed' ? 'title' : 'aria-label', a); break; case 'tip': push('data-tip', a); push('aria-description', a); break; case 'hint': case 'from': case 'within': case 'hidelabel': case 'accept': break
         case 'disabled': case 'required': case 'autofocus': case 'controls': push(p.name, null, true); break; case 'autoplay': push('autoplay', null, true); push('muted', null, true); push('loop', null, true); push('playsinline', null, true); break
         case 'live': push('aria-live', null, 'polite'); break; case 'ltr': case 'rtl': push('dir', null, p.name); break; case 'eager': break; case 'turn': push('transform', { ...a, wrapTurn: 1 }); break
         default: push(p.attr, a)
@@ -495,6 +504,9 @@ export class Gen {
     if (t === 'video' || t === 'audio') { o.push(['src', b.args[0]]); if (!R.attrs.some(p => p.name === 'autoplay')) o.push(['controls', null, true]); o.push(['preload', null, 'metadata']) }
     if (t === 'icon' && !R.attrs.some(p => p.name === 'spoken')) o.push(['aria-hidden', null, 'true']); if (t === 'svg' && !R.attrs.some(p => p.name === 'spoken')) o.push(['aria-hidden', null, 'true']); if ((t === 'svg' || t === 'icon') && R.attrs.some(p => p.name === 'spoken')) o.push(['role', null, 'img'])
     if (t === 'button') o.push(['type', null, this.inForm && !b.act ? 'submit' : 'button']); if (t === 'progress') { o.push(['value', b.args[0]]); if (b.args[1]) o.push(['max', b.args[1]]) }
+    if (t === 'embed') o.push(['src', b.args[0]], ['loading', null, 'lazy'], ['referrerpolicy', null, 'strict-origin-when-cross-origin'], ['sandbox', null, 'allow-scripts allow-same-origin allow-popups allow-forms allow-presentation'], ['allow', null, 'fullscreen; picture-in-picture'])
+    if (t === 'meter') { o.push(['value', b.args[0]]); const w = R.attrs.find(p => p.name === 'within')?.args[0]; if (w?.k === 'Range') { if (w.a) o.push(['min', w.a]); if (w.b) o.push(['max', w.b]) } }
+    if (t === 'canvas' && R.attrs.some(p => p.name === 'spoken')) o.push(['role', null, 'img']); if (t === 'datetime') o.push(['datetime', { ...b.args[0], iso: 1 }])
     if (t === 'pre' || t === 'code') o.push(['dir', null, 'ltr'])
     return o
   }
@@ -524,27 +536,36 @@ export class Gen {
     const s = this.stat(b); if (s !== null) return `$html(p,${J(s)});`
     if (d.input) return this.input(b)
     const R = this.css.resolve(b.props, d), n = '$n' + ++this.hoist, cls = [this.base(b), ...R.cls].filter(Boolean).join(' ')
-    
+    if (t === 'menu') return this.menu(b, R, n)
     if (t === 'native') { this.live(); return `$native(p,${J(cls)},$el=>${this.with({ mode: 'expr' }, () => { const c = b.args[0], e = c.ext; if (!e) return 'null'; this.used.ext.add(e); return `${e.sym.js}($el,${this.args(c, e.params).map((a, i) => { const v = c.argv[i]; if (v?.k === 'Lam' || (v?.ty && r(v.ty).k === 'fn')) return a; return v && (v.k === 'Id' && v.sym?.kind === 'var' && v.sym.reactive) ? `$bind(()=>${a},v=>${v.sym.js}.set(v))` : `()=>${a}` }).join(',')})` })});` }
-    const ic = t === 'icon' && constant(b.args[0]), dx = t === 'icon' && ic === undefined && this.dyn(b.args[0]); let o = t === 'icon' ? `const ${n}=$icon(p,${ic !== undefined ? J(ICONS[ic] || '') : dx.startsWith('()=>') ? `()=>$ICONS[${dx.slice(4)}]` : `$ICONS[${dx}]`},${J(cls)});` : t === 'markdown' ? `const ${n}=$md(p,${this.dyn(b.args[0])},${J(cls)});` : `const ${n}=$el(p,${J(d.h)}${cls || d.svg ? ',' + J(cls) : ''}${d.svg ? ',1' : ''});`
+    const ic = t === 'icon' && constant(b.args[0]), dx = t === 'icon' && ic === undefined && this.dyn(b.args[0]); let o = t === 'icon' ? `const ${n}=$icon(p,${ic !== undefined ? J(ICONS[ic] || '') : dx.startsWith('()=>') ? `()=>$ICONS[${dx.slice(4)}]` : `$ICONS[${dx}]`},${J(cls)});` : t === 'markdown' ? `const ${n}=$md(p,${this.dyn(b.args[0])},${J(cls)});` : `const ${n}=$el(p,${J(t === 'caption' && this.inTable ? 'caption' : d.h)}${cls || d.svg ? ',' + J(cls) : ''}${d.svg ? ',1' : ''});`
     if (t === 'link' && this.inNav) o += `${n}.$nav=1;`
     for (const [k, a, raw, c] of this.attrs(b, R)) {
-      if (raw !== undefined) { if (c) o += this.dynDeco(c, v => `$at(${n},${J(k)},${v.startsWith('()=>') ? `()=>${v.slice(4)}?${J(raw)}:null` : `${v}?${J(raw)}:null`});`, 'cond'); else o += `$at(${n},${J(k)},${J(raw)});` } else { const ty = this.un(a.ty || {}).k, v = this.dynDeco(a, z => z, a.wrapTurn || ['num', 'int', 'text', 'color', 'size', 'file'].includes(ty) ? 'x' : 'show'), w = s => a.wrapTurn ? `\`rotate(\${${s}})\`` : k === 'src' && ty === 'file' ? `$src(${s})` : s; o += `$at(${n},${J(k)},${v.startsWith('()=>') ? '()=>' + w(v.slice(4)) : w(v)});` }
+      if (raw !== undefined) { if (c) o += this.dynDeco(c, v => `$at(${n},${J(k)},${v.startsWith('()=>') ? `()=>${v.slice(4)}?${J(raw)}:null` : `${v}?${J(raw)}:null`});`, 'cond'); else o += `$at(${n},${J(k)},${J(raw)});` } else { const ty = this.un(a.ty || {}).k, v = this.dynDeco(a, z => z, a.iso || a.wrapTurn || ['num', 'int', 'text', 'color', 'size', 'file'].includes(ty) ? 'x' : 'show'), w = s => a.iso ? `$time_iso(${s})` : a.wrapTurn ? `\`rotate(\${${s}})\`` : k === 'src' && ty === 'file' ? `$src(${s})` : s; o += `$at(${n},${J(k)},${v.startsWith('()=>') ? '()=>' + w(v.slice(4)) : w(v)});` }
     }
     o += this.deco(n, R, b)
     if (t === 'dialog') { this.live(); const a = b.args[0]; o += `$dialog(${n},()=>${this.x(a)},v=>${this.setTo(a, () => 'v')});`; if (b.args[1]) o += `{const p=${n};const h=$el(p,"h2");$tx(h,${this.dyn(b.args[1], 'show')});}` }
+    else if (t === 'fields') o += `{const h=$el(${n},"legend");$tx(h,${this.dynDeco(b.args[0], z => z, 'show')});}`
     else if (t === 'fold') o += `{const h=$el(${n},"summary");$tx(h,${this.dyn(b.args[0], 'show')});}`
-    else if (b.args.length && !['image', 'video', 'audio', 'progress', 'icon', 'markdown'].includes(t)) { const x = this.dyn(b.args[0], 'show'); if (x.startsWith('()=>') && this.lv(b.args[0])) this.live(); o += `$tx(${n},${x});` }
+    else if (b.args.length && !BARE.has(t) && t !== 'icon' && t !== 'markdown') { const x = this.dyn(b.args[0], 'show'); if (x.startsWith('()=>') && this.lv(b.args[0])) this.live(); o += `${R.words ? '$words' : '$tx'}(${n},${x});` }
     if (b.act) o += `$on(${n},"click",${this.handler(b.act, 'event')});`
-    if (b.body.length) { const f = this.inForm, nv = this.inNav; if (t === 'form') this.inForm = true; if (t === 'nav') this.inNav = true; const inner = this.sub(b.body); this.inForm = f; this.inNav = nv; o += t === 'table' ? `{const p=$el(${n},"tbody");${inner}}` : `{const p=${n};${inner}}` }
+    if (b.body.length) { const f = this.inForm, nv = this.inNav; if (t === 'form') this.inForm = true; if (t === 'nav') this.inNav = true; const tb = this.inTable; this.inTable = t === 'table'; const cut = t === 'table' && this.parts(b.body), inner = cut ? '' : this.sub(b.body), grab = l => l.length ? `{const p=${n};${this.sub(l)}}` : ''; if (cut) o += grab(b.body.slice(0, cut.a)) + `{const p=$el(${n},"tbody");${this.sub(b.body.slice(cut.a, cut.z))}}` + grab(b.body.slice(cut.z)); this.inTable = tb; this.inForm = f; this.inNav = nv; o += cut ? '' : `{const p=${n};${inner}}` }
     if (t === 'form') { this.live(); o += `$form(${n});` }
     return `{${o}}`
+  }
+  // قائمة تنفتح من زر. الفتح والإغلاق من المتصفح نفسه، فتشتغل حتى بدون JavaScript
+  menu(b, R, n) {
+    const own = ['_primary', '_quiet', '_danger', '_big', '_little'], on = R.cls.filter(c => own.includes(c)), g = this.attrs(b, R).filter(([k]) => k !== 'aria-label'), lab = R.attrs.find(p => p.name === 'spoken')
+    let o = `const ${n}=$menu(p,${this.dynDeco(b.args[0], z => z, 'show')},${J(['_mn', ...R.cls.filter(c => !own.includes(c))].join(' '))},${J(['_b', ...on].join(' '))}${lab ? ',' + this.dyn(lab.args[0], 'show') : ''});`
+    for (const [k, a, raw] of g) o += `$at(${n},${J(k)},${raw !== undefined ? J(raw) : this.dynDeco(a, z => z, 'show')});`
+    return `{${o}${this.deco(n, R, b)}{const p=${n}.lastChild;${this.sub(b.body)}}}`
   }
   input(b) {
     this.live(); const t = b.tag, a = b.args[0], ty = this.un(b.vt), R = this.css.resolve(b.props, TAGS[t]), g = n => R.attrs.find(p => p.name === n), f = t === 'field' ? { text: { email: 'email', url: 'url', password: 'password' }[ty.fmt] || (a.k === 'Id' && boxOf(a.sym)) || 'text', num: 'num', int: 'int', money: 'money', time: 'time' }[ty.k] || 'text' : t
     const o = [`t:${J(f)}`, `g:()=>${this.x(a)}`, `s:${this.with({ mode: 'act', async: false, pre: null }, () => { const c = this.setTo(a, () => 'v'); return `${this.async ? 'async ' : ''}v=>{${c}}` })}`], cls = ['_f', ...R.cls, ...(t === 'check' || t === 'toggle' ? ['_fk'] : []), ...(t === 'toggle' ? ['_ft'] : [])].join(' ')
     if (b.args[1]) o.push(`l:${this.dyn(b.args[1], 'show')}`); if (g('spoken')) o.push(`al:${this.dyn(g('spoken').args[0], 'show')}`); if (g('hidelabel')) o.push('hl:1'); if (a.lv === 'row') o.push('lazy:1'); if (this.isOpt(b.vt)) o.push('opt:1'); else if (g('required') || (ty.k === 'text' && ty.lo > 0) || ty.fmt) o.push('req:1')
     if (ty.lo !== undefined) o.push(`lo:${ty.lo}`); if (ty.hi !== undefined) o.push(`hi:${ty.hi}`); for (const p of ['hint', 'placeholder']) if (g(p)) o.push(`${p}:${this.dyn(g(p).args[0], 'show')}`); for (const p of ['id', 'name']) if (g(p)) o.push(`${p}:${this.x(g(p).args[0])}`)
+    if (g('suggest')) o.push(`sg:()=>${this.x(g('suggest').args[0])}`); if (g('dateonly')) o.push('day:1')
     if (g('rows')) o.push(`rows:${this.x(g('rows').args[0])}`); if (g('autofocus')) o.push('af:1'); if (g('disabled')) o.push(`dis:${g('disabled').cond ? '()=>' + this.cond(g('disabled').cond) : '1'}`); if (ty.media || g('accept')) o.push(`acc:${J(g('accept')?.args[0]?.v || ty.media)}`); if (g('within')) { const w = g('within').args[0]; if (w.k === 'Range') o.push(`lo:${this.x(w.a)}`, `hi:${this.x(w.b)}`) }
     if (ty.lo === undefined && ty.hi === undefined && t === 'slider' && !g('within')) o.push('lo:0', 'hi:100')
     const radio = t === 'pick' && ty.k !== 'file'; if (t === 'choice' || radio) { const fr = g('from')?.args[0]; if (fr) { const of = this.un(r(fr.ty).of), nm = of.k === 'row' || of.k === 'rec' || of.k === 'shape' ? null : 1; o.push(`o:()=>${this.x(fr)}${r(r(fr.ty).of).k === 'opt' ? '.filter(v=>v!=null)' : ''}`); if (!nm) { const lab = rowLabel(of); o.push(`ol:v=>v==null?"":v.${lab}`) } else if (of.k === 'kind') o.push(`ol:v=>$label(${this.kd(of.d)},v)`) } else o.push(`o:()=>${J(ty.d.cases.filter(c => !c.fields.length).map(c => c.name))}`, `ol:v=>$label(${this.kd(ty.d)},v)`) }
@@ -586,7 +607,7 @@ export class Gen {
   needs(q) { const alts = z => z.k === 'Bin' && z.op === 'or' ? [...alts(z.a), ...alts(z.b)] : [z]; if (!this.needsMe(q) || this.isMe(q)) return this.cond(q); const me = this.side === 'server' ? this.C + '.me' : '$me()'; return alts(q).map(z => !this.isMe(z) && this.needsMe(z) ? `(${me}!=null&&(${this.cond(z)}))` : `(${this.cond(z)})`).join('||') }
   topCode(d) { return this.with({ top: true, mod: d.mod, mode: 'expr', lam: 0, pre: [] }, () => { const s = d.sym, x = this.x(d.x), pre = this.pre.map(q => q.c).join(''); if (this.side === 'server') return `const ${s.js}=${x};`; return pre + (d.k === 'Var' ? d.saved ? `const ${s.js}=$saved($cell(${x},${J('app:' + d.name)}),${J(d.name)},${D$(this.desc(d.sym.type))});` : `const ${s.js}=$cell(${x},${J('app:' + d.name)});` : s.reactive ? `const ${s.js}=$memo(()=>${x});` : `const ${s.js}=${x};`) }) }
   // حاوية وحدة تتوسّط بنفسها ولها حشوتها: هي إطار الصفحة، فما نحط لها إطار ثاني
-  sized(body) { const els = body.filter(b => !TAGS[b.tag]?.meta && !['Var', 'Let', 'On', 'Tick', 'Watch', 'Fn'].includes(b.k)), has = n => els[0].props?.some(p => p.name === n); return els.length === 1 && els[0].k === 'El' && has('hcenter') && has('pad') }
+  sized(body) { const els = body.filter(b => !TAGS[b.tag]?.meta && !['Var', 'Let', 'On', 'Tick', 'Frame', 'Watch', 'Fn'].includes(b.k)), has = n => els[0].props?.some(p => p.name === n); return els.length === 1 && els[0].k === 'El' && has('hcenter') && has('pad') }
   client() {
     this.side = 'client'; const ck = this.ck, pages = [], views = []
     const unit = (d, f) => { const u = { id: d.k + (d.name || d.pat || ''), layout: d.k === 'Layout' }; d.unit = u; return this.with({ mod: d.mod, unit: u, mode: 'view', pre: null, lam: 0 }, f) }
@@ -606,7 +627,7 @@ export class Gen {
     const xs = [...this.used.ext].map(e => e.sym.js); this.cext = new Set(this.used.ext)
     const liveOf = u => { const s = new Set(); const w = q => { if (!q || s.has(q)) return false; s.add(q); return q.live || [...(q.views || [])].some(v => w(v.unit)) }; return w(u) }
     const layLive = lay !== null && liveOf(ck.layout.unit); this.pageInfo = pages.map(p => ({ d: p.d, path: p.d.pat, live: liveOf(p.d.unit) || (layLive && !p.d.bare) || !!p.d.needs })); this.pageInfo.forEach((q, i) => { if (!q.live) pages[i].code = '{live:0,' + pages[i].code.slice(1) }); const rank = p => p.d.path.map(q => typeof q === 'string' ? '0' : '1').join('') + String(1e6 - p.d.pat.length); pages.sort((a, b) => a.d.path.filter(q => typeof q === 'object').length - b.d.path.filter(q => typeof q === 'object').length || (rank(a) < rank(b) ? -1 : 1))
-    return `${xs.length ? `const {${xs.join(',')}}=E.ext||{};\n` : ''}${this.kindCode()}\n${tops.join('\n')}\n${fns.filter(f => typeof f === 'string').join('\n')}\n${views.join('\n')}\nreturn{pages:[${pages.map(p => p.code).join(',\n')}]${lay !== null ? `,layout(p,$out){${lay}}` : ''}};`
+    return `${xs.length ? `const {${xs.join(',')}}=E.ext||{};\n` : ''}${this.kindCode()}\n${tops.join('\n')}\n${fns.filter(f => typeof f === 'string').join('\n')}\n${views.join('\n')}\nreturn{pages:[${pages.map(p => p.code).join(',\n')}]${lay !== null ? `,layout(p,$out){${lay}}` : ''}${ck.theme.some(i => i.type === 'travel') ? ',travel:1' : ''}};`
   }
   server() {
     const ck = this.ck; this.side = 'server'; this.used = this.srv.used; this.kindsUsed = this.srv.kindsUsed

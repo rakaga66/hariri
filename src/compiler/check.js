@@ -2,7 +2,7 @@
 import { HTMLISH } from './parser.js'
 import { kids } from './tree.js'
 import { T, r, list, opt, map, secret, rec, fnT, tvar, row, Origin, flow, show, isNum, okBound, subst, assign, fieldsOf, join, sig, METHODS, MUTS, FNS, HTTP, eachRow, rowLabel, holds, seal, veil, occurs, rowHides, meet } from './types.js'
-import { TAGS, propOf, VARIANTS, COLORS, MOTION_NAMES } from './vocab.js'
+import { TAGS, propOf, VARIANTS, WHEN, GIVES, COLORS, MOTION_NAMES } from './vocab.js'
 import { near } from './diag.js'
 import { contrast, THEME } from './color.js'
 import { constant } from './eval.js'
@@ -100,6 +100,7 @@ export class Checker {
     if (from && !this.themes.has(from.name)) this.app.mod.diag.err([from.s, from.e], 'N022', { name: from.name, near: near$(from.name) })
     for (const d of this.films) { const t = d.set.theme; if (t && !this.themes.has(t.v)) d.mod.diag.err([t.s, t.e], 'N022', { name: t.v, near: near$(t.v) }) }
     this.film = this.opts.film ? this.films.find(d => d.name === this.opts.film) : null; this.worn = this.opts.theme || film?.v || from?.name; const d = this.themes.get(this.worn); if (d) for (const i of d.items) { this.theme = this.theme.filter(x => x.name !== i.name); this.theme.push(i); if (i.type === 'color') this.colors.set(i.name, i) }
+    for (const i of this.theme) if (i.type === 'travel' && !MOTION_NAMES.includes(i.m.v)) { const m = this.motions.find(q => q.name === i.m.v); if (m) i.m.sym = m.sym; else (m0 => m0.err([i.m.s, i.m.e], 'N011', { name: i.m.v, near: near(i.m.v, [...MOTION_NAMES, ...this.motions.map(q => q.name)]) }))(this.mods.find(q => q.ast?.some?.(d => d.k === 'Theme' && d.items.includes(i)))?.diag || this.mods.at(-1).diag) }
   }
   imports(m) {
     this.enter(m)
@@ -391,7 +392,7 @@ export class Checker {
   }
   goes(x) { if (x.k === 'Path') this.links.push({ n: x, diag: this.diag }); this.fit(x, T.text, 'path') }
   bind(b, mode) {
-    const want = b.type ? this.ty(b.type) : null
+    const want = b.type ? this.ty(b.type) : null; this.tweens = mode === 'view' && b.k === 'Let' && b.x.k === 'Call' ? b.x : null
     let t = want ? (this.fit(b.x, want, 'value'), want) : this.x(b.x)
     if (!want && r(t).k === 'unit') this.err(b.x, 'T007', {})
     if (b.orelse) {
@@ -406,7 +407,7 @@ export class Checker {
     this.def(b, isVar ? 'var' : 'let', t, { reactive: mode === 'view' && (isVar || !!b.x.rx || !!b.x.remote || !!b.orelse), view: mode === 'view', act: mode !== 'view', d: b })
   }
   stmt(b, mode) {
-    b.mode = mode; this.at = b; if (this.ctx.film && ['On', 'Tick', 'Watch', 'Var', 'Slot'].includes(b.k)) { this.err(b, 'F002', { what: { On: 'on', Tick: 'every', Watch: 'on change', Var: 'var', Slot: 'slot' }[b.k] }); return false } if (mode === 'view' && Object.hasOwn(ACTS, b.k)) { this.err(b, 'P030', { word: ACTS[b.k] }); return false }
+    b.mode = mode; this.at = b; if (this.ctx.film && ['On', 'Tick', 'Frame', 'Watch', 'Var', 'Slot'].includes(b.k)) { this.err(b, 'F002', { what: { On: 'on', Tick: 'every', Frame: 'every', Watch: 'on change', Var: 'var', Slot: 'slot' }[b.k] }); return false } if (mode === 'view' && Object.hasOwn(ACTS, b.k)) { this.err(b, 'P030', { word: ACTS[b.k] }); return false }
     switch (b.k) {
       case 'Let': case 'Var': this.bind(b, mode); return false
       case 'If': {
@@ -445,7 +446,8 @@ export class Checker {
       case 'El': this.el(b); return false
       case 'Use$': this.useView(b); return false
       case 'Slot': if (!this.ctx.view && !this.ctx.layout) this.err(b, 'P028', {}); else if (this.ctx.view) this.ctx.view.slot = true; return false
-      case 'On': b.arg && this.x(b.arg); this.handler(b.body, b); return false
+      case 'On': { const only = { draw: ['canvas'], finished: ['video', 'audio'] }[b.ev]; if (only && !only.includes(this.ctx.inside)) this.err(b, 'P057', { ev: b.ev, tag: only.join(' / ') }) } b.arg && this.x(b.arg); this.push(() => { if (b.name) this.def(b.name, 'let', GAVE[GIVES[b.ev]]); this.handler(b.body, b) }); return false
+      case 'Frame': this.push(() => { if (b.name) this.def(b.name, 'let', T.dur); this.handler(b.body, b) }); return false
       case 'Watch': this.x(b.x); this.handler(b.body, b); return false
       case 'Tick': this.fit(b.dur, T.dur, 'interval'); this.handler(b.body, b); return false
     }
@@ -530,21 +532,25 @@ export class Checker {
       if (a.k === 'Id') { const s = this.look(a.name); if (s?.kind === 'look') { b.props.unshift({ k: 'Prop', s: a.s, e: a.e, name: a.name, look: true, args: [] }); A.splice(i, 1); return } }
       const t = this.leak(a, this.x(a), 'page'); if (r(t).k === 'unit') this.err(a, 'T007', {})
       if (['list', 'rec', 'map', 'fn', 'row', 'shape'].includes(r(t).k) && !['image', 'video', 'audio'].includes(b.tag)) this.err(a, 'T019', { type: show(t) })
-      if (b.tag === 'progress' && !isNum(t) && r(t).k !== 'err') this.err(a, 'T006', { want: 'num', got: show(t) })
+      if (['progress', 'meter', 'canvas'].includes(b.tag) && !isNum(t) && r(t).k !== 'err') this.err(a, 'T006', { want: 'num', got: show(t) })
     })
     if (b.tag === 'icon') { const n = A[0]; if (n && n.k === 'Str' && n.parts.length === 1 && n.parts[0].text !== undefined && !this.opts.icons?.includes(n.parts[0].text)) this.err(n, 'N007', { name: n.parts[0].text, near: near(n.parts[0].text, this.opts.icons || []) }) }
     const bg0 = c.bg, col0 = c.fg; for (const p of b.props) this.prop(p, d, b); this.contrastOf(b)
     if (b.act) this.handler(b.act, b)
+    if (b.tag === 'embed') { const u = A[0], at = u.k === 'Str' ? /^https:\/\/[a-z0-9.-]+(?=\/|$)/i.exec(u.parts[0]?.text || '') : null; if (!at || (at[0].length === u.parts[0].text.length && u.parts.length > 1)) this.err(u, 'P056', {}); else (this.frames ||= new Set()).add(at[0].toLowerCase()) }
+    if ((b.tag === 'embed' || b.tag === 'canvas' || b.tag === 'meter') && !b.props.some(p => p.name === 'spoken' || p.name === 'decorative')) this.err({ s: b.ts, e: b.te }, 'A003', { tag: b.tag })
+    if (b.tag === 'datetime' && !['time', 'err', 'var'].includes(this.un(A[0].ty).k)) this.err(A[0], 'T006', { want: 'time', got: show(A[0].ty) })
     if (b.tag === 'image' && !b.props.some(p => p.name === 'alt' || p.name === 'decorative')) this.err({ s: b.ts, e: b.te }, 'A002', {})
     if ((b.tag === 'button' || b.tag === 'link') && !A.length && !b.props.some(p => p.name === 'spoken') && !this.hasText(b.body)) this.err({ s: b.ts, e: b.te }, 'A003', { tag: b.tag })
     if (b.tag === 'link' && !b.props.some(p => p.name === 'to') && !b.act) this.err({ s: b.ts, e: b.te }, 'A004', {})
     const h = /^h([1-4])$/.exec(b.tag); if (h) { if (c.lastH && +h[1] > c.lastH + 1) this.warn({ s: b.ts, e: b.te }, 'A005', { got: b.tag, want: 'h' + (c.lastH + 1) }); c.lastH = +h[1] }
     if (d.meta) return
-    this.vstmts(b.body); c.bg = bg0; c.fg = col0
+    if (['thead', 'tfoot'].includes(b.tag) && c.inside !== 'table') this.err({ s: b.ts, e: b.te }, 'P058', { tag: b.tag }); const in0 = c.inside; c.inside = b.tag; if (b.tag === 'table') { const l = b.body, at = l.findIndex(q => !(q.k === 'El' && ['caption', 'thead'].includes(q.tag))), z = l.findLastIndex(q => !(q.k === 'El' && q.tag === 'tfoot')); l.forEach((q, i) => { if (q.k === 'El' && ((q.tag === 'thead' && at >= 0 && i > at) || (q.tag === 'tfoot' && i < z))) this.err({ s: q.ts, e: q.te }, 'P058', { tag: q.tag }) }) }
+    this.vstmts(b.body); c.inside = in0; c.bg = bg0; c.fg = col0
   }
   isLook() { return false }
   mark(n) { while (n.k === 'Mem' || n.k === 'Idx') n = n.o; if (n.sym) n.sym.assigned = true }
-  hasText(b) { return b.some(x => x.k === 'Use$' || x.k === 'Slot' || (x.k === 'El' && (x.props.some(p => p.name === 'alt') || (x.args.length && !['icon', 'image'].includes(x.tag)) || this.hasText(x.body))) || (x.then && (this.hasText(x.then) || this.hasText(x.els || []))) || (x.k === 'For' && this.hasText(x.body)) || (x.k === 'MatchS' && x.arms.some(a => this.hasText(a.body)))) }
+  hasText(b) { return b.some(x => x.k === 'Use$' || x.k === 'Slot' || (x.k === 'El' && (x.props.some(p => p.name === 'alt') || (x.args.length && !['icon', 'image', 'canvas', 'embed', 'meter'].includes(x.tag)) || this.hasText(x.body))) || (x.then && (this.hasText(x.then) || this.hasText(x.els || []))) || (x.k === 'For' && this.hasText(x.body)) || (x.k === 'MatchS' && x.arms.some(a => this.hasText(a.body)))) }
   // شي ما يشتغل إلا داخل فيلم: في قطعة view نأجل الحكم لين نعرف وين تنستخدم
   filmy(n, name) { const v = this.ctx.view || this.ctx.look; if (this.ctx.film) return true; if (v) { v.filmy ||= name; return true } this.err(n, 'F001', { tag: name }); return false }
   useView(b) {
@@ -572,25 +578,47 @@ export class Checker {
     if (this.ctx.film && !p.look && (p.group ? true : ['reveal', 'smooth', 'follow', 'sticky', 'move'].includes(p.name))) this.err(p, 'F002', { what: p.name })
     if (this.ctx.film && !p.look && ['enter', 'exit', 'play', 'loop', 'after', 'until'].includes(p.name)) { if (p.cond) this.err(p, 'F013', { name: p.name }); if (this.ctx.later) this.err(p, 'F014', { what: p.name }) } else if (p.name === 'until' && !p.look && !this.filmy(p, p.name)) return
     if (p.cond) this.cond(p.cond)
-    if (p.group) { p.group.forEach(q => this.prop(q, tag, el)); return }
+    if (p.group) { this.state(p, tag, el, []); return }
     if (p.look) { const s = this.look(p.name); if (s?.kind === 'look') { p.sym = s; this.ref(s, p); (this.vuses ||= []).push({ b: { ns: p.s, ne: p.e, name: p.name, view: s.d }, by: this.ctx.film ? null : this.ctx.view || this.ctx.look || 'page', diag: this.diag }) } else this.err(p, 'N010', { name: p.name, near: near(p.name, [...this.lookNames(), ...PNAMES]) }); return }
     const def = propOf(p.name, tag?.svg); if (def[2] === 'film') { this.err(p, 'F001', { tag: p.name }); return }
     if (p.name === 'ease' && p.args[0]?.v === 'curve' && (p.args.slice(1).some(a => !a) || [1, 3].some(i => { const v = constant(p.args[i]); return v !== undefined && !(v >= 0 && v <= 1) }))) { this.err(p, 'P040', {}); return } if (p.name === 'ease' && p.args[0]?.v !== 'curve' && p.args[1]) { this.err(p.args[1], 'P040', {}); return }
     if (def[2] === 'fit' && !this.filmy(p, 'fit')) return
     if (def[2] === 'paint' || (p.name === 'backdrop' && ['shift', 'split'].includes(p.args[0]?.v))) { this.paint(p); return }
     if (p.name === 'backdrop' && p.args[1]) { const a = p.args[1], q = r(this.x(a)).k, size = p.args[0].v === 'blur'; if (!['err', 'var'].includes(q) && !(size ? ['size', 'num', 'int'] : ['num', 'int']).includes(q)) this.err(a, 'T006', { want: size ? 'size' : 'num', got: show(a.ty) }); return }
+    if (p.name === 'say' && !this.part) { this.err(p, 'P050', {}); return } if (['scrub', 'reveal', 'group', 'story', 'bywords', 'tip'].includes(p.name)) this.uses.add('.' + p.name)
+    if (p.name === 'scrub' && el?.props?.some(q => q.name === 'reveal')) { this.err(p, 'P053', {}); return }
     p.args.forEach((a, i) => {
       if (!a) return; const spec = def[0][i], kind = typeof spec === 'string' ? spec.replace('?', '') : 'kw'
+      if (a.font) { if (!['display', 'mono', 'body', ...this.theme.filter(t => t.type === 'font').map(t => t.name)].includes(a.v)) this.err(a, 'N024', { name: a.v, near: near(a.v, ['display', 'mono', 'body', ...this.theme.filter(t => t.type === 'font').map(t => t.name)]) }); return }
+      if (['quote', 'name'].includes(kind) || (kind === 'text' && FIXED.has(p.name))) { this.leak(a, this.x(a), 'page'); if (['fn', 'unit', 'list', 'rec', 'map', 'row', 'shape'].includes(r(a.ty).k)) { this.err(a, 'T019', { type: show(a.ty) }); return } if (kind === 'text') this.written(p, a, i); return }
       if (a.k === 'Kw') { if (a.motion && !MOTION_NAMES.includes(a.v)) { const s = this.look(a.v); if (s?.kind === 'motion') { a.sym = s; this.ref(s, a) } else this.err(a, 'N011', { name: a.v, near: near(a.v, [...MOTION_NAMES, ...this.motions.map(m => m.name)]) }) } return }
       if (kind === 'link') { if (a.k === 'Path') this.links.push({ n: a, diag: this.diag }); else if (a.k === 'Str' && a.parts.length && a.parts[0].text?.startsWith('/')) this.links.push({ n: a, diag: this.diag }); this.fit(a, T.text, 'link'); return }
       if (kind === 'any') { this.x(a); if (p.name === 'from' && r(a.ty).k === 'list') { let of = this.un(r(a.ty).of); if (of.k === 'opt') of = r(of.of); if (of.k === 'row') of.o.f.add(rowLabel(of)) } if (p.name === 'from' && r(a.ty).k !== 'list' && r(a.ty).k !== 'err') this.err(a, 'T006', { want: 'list', got: show(a.ty) }); return }
       if (a.k === 'Range') { if (a.a) this.x(a.a); if (a.b) this.x(a.b); a.ty = T.size; return }
-      if (kind === 'color') { const o = this.colorCtx; this.colorCtx = true; this.fit(a, T.color, p.name); this.colorCtx = o; return }
+      if (kind === 'color' || kind === 'paint') { const o = this.colorCtx; this.colorCtx = true; this.fit(a, T.color, p.name); this.colorCtx = o; return }
       if (kind === 'dur') return this.fit(a, T.dur, p.name)
       if (kind === 'text') { this.leak(a, this.x(a), 'page'); return }
       if (a.k === 'Id' && (a.name === 'full' || a.name === 'half' || a.name === 'auto' || a.name === 'fit') && !this.look(a.name)) { a.k = 'Kw'; a.v = { full: '100%', half: '50%', auto: 'auto', fit: 'fit-content' }[a.name]; return }
-      const t = this.x(a), q = r(t).k; if (!['num', 'int', 'size', 'err', 'var'].includes(q)) this.err(a, 'T006', { want: kind === 'num' || kind === 'int' ? 'num' : 'size', got: show(t) }); else if (q === 'size' && (kind === 'num' || kind === 'int')) this.err(a, 'T006', { want: 'num', got: 'size' })
+      const t = this.x(a), q = r(t).k; if (!['num', 'int', 'size', 'err', 'var'].includes(q)) this.err(a, 'T006', { want: kind === 'num' || kind === 'int' ? 'num' : 'size', got: show(t) }); else if (kind === 'level' ? p.args[1] ? false : q === 'size' : q === 'size' && (kind === 'num' || kind === 'int')) this.err(a, 'T006', { want: 'num', got: 'size' })
     })
+  }
+  // hover(…) وgroup(hover(…)) وabove(900px, …): كل حالة ومكانها، واللي ما ينفع مع بعض نقوله
+  state(p, tag, el, up) {
+    const w = WHEN[p.name], fail = why => this.err({ s: p.s, e: p.s + p.name.length }, 'P051', { name: p.name, why }), out = up.at(-1)
+    if (out && WHEN[out].p) { fail('part'); return } if (out === 'group' && !w.s && !w.not) { fail('group'); return } if (out === 'not' && !w.s) { fail('not'); return }
+    if (p.size) { this.x(p.size); if (!/^[\d.]+(px|rem|em)$/.test(constant(p.size))) { this.err(p.size, 'P048', { prop: p.name, want: '900px' }); return } }
+    if ((p.name === 'group' || p.name === 'not') && p.group.some(q => !q.group)) { fail(p.name); return }
+    const was = this.part; if (w.p) this.part = p.name
+    for (const q of p.group) if (q.group) { this.uses.add('.' + p.name); this.state(q, tag, el, [...up, p.name]) } else {
+      const d = !q.look && propOf(q.name, tag?.svg); if (d && !d[1] && d[2] !== 'paint' && q.name !== 'bywords') this.err(q, 'P052', { name: q.name, state: p.name }); else this.prop(q, tag, el)
+      if (q.cond) this.err(q.cond, 'P054', { state: p.name })
+    }
+    this.part = was
+  }
+  // نص يدخل ملف الأنماط نفسه: لازم يكون مكتوب، وبالشكل اللي تتوقعه الخاصية
+  written(p, a, i) {
+    const v = constant(a), bad = want => this.err(a, 'P048', { prop: p.name, want }); if (typeof v !== 'string') return bad(FIXED.get(p.name)[1]); if (!FIXED.get(p.name)[0].test(v)) return bad(FIXED.get(p.name)[1])
+    if (p.name === 'zones' && i === p.args.findLastIndex(q => q)) { const rows = p.args.filter(Boolean).map(q => String(constant(q)).trim().split(/\s+/)), at = {}; if (rows.some(q => q.length !== rows[0].length)) return this.err(p, 'P049', { why: 'rows' }); rows.forEach((q, y) => q.forEach((n, x) => { if (n !== '.') { const b = at[n] ||= { x0: x, x1: x, y0: y, y1: y, n: 0 }; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y1 = y; b.n++ } })); const odd = Object.entries(at).find(([, b]) => b.n !== (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1)); if (odd) this.err(p, 'P049', { why: 'box', name: odd[0] }) }
   }
   // هذي تنرسم بفلتر ثابت، فلازم أرقامها وألوانها مكتوبة صريحة، ومكانها الفيلم بس
   paint(p) {
@@ -662,8 +690,14 @@ export class Checker {
   un(t) { t = r(t); return t.k === 'secret' ? r(t.of) : t }
   x_(n, want) {
     switch (n.k) {
-      case 'Num': if (n.u === 'f') { const fps = (this.ctx.film || this.film)?.set.fps?.v || 30; if (this.ctx.page || this.ctx.layout) this.err(n, 'F018', { n: n.v }); else this.filmy(n, `${n.v}f`); n.v = n.v * 1000 / fps; n.u = 'ms' } else if (n.u === 'db') { n.v = 10 ** (n.v / 20); n.u = undefined; return T.num } if (['ms', 's', 'm', 'h', 'd', 'w'].includes(n.u)) return T.dur; if (n.u) return T.size; return Number.isInteger(n.v) ? T.int : T.num
+      case 'Num': if (n.u === 'f') { const fps = (this.ctx.film || this.film)?.set.fps?.v || 30; if (this.ctx.page || this.ctx.layout) this.err(n, 'F018', { n: n.v }); else this.filmy(n, `${n.v}f`); n.v = n.v * 1000 / fps; n.u = 'ms' } else if (n.u === 'db') { n.v = 10 ** (n.v / 20); n.u = undefined; return T.num } if (['ms', 's', 'm', 'h', 'd', 'w'].includes(n.u)) return T.dur; if (n.u) return T.size; return Number.isInteger(n.v) && !(n.dec && !want) ? T.int : T.num
       case 'Flag': return T.flag; case 'None': return T.none; case 'Color': return T.color; case 'Kw': return T.text
+      case 'Paint': {
+        const o = this.colorCtx, size = q => { const t = r(this.x(q)); if (!['size', 'num', 'int', 'err', 'var'].includes(t.k)) this.err(q, 'T006', { want: 'size', got: show(t) }) }
+        for (const s of n.stops) { this.colorCtx = true; this.fit(s.c, T.color, n.fn); this.colorCtx = o; for (const q of [s.a, s.b]) if (q) size(q) }
+        if (n.ang) { this.x(n.ang); if (n.ang.k !== 'Num' || n.ang.u !== 'deg') this.err(n.ang, 'P048', { prop: n.fn, want: '45deg' }) } if (n.pos) n.pos.forEach(size); if (n.rad) size(n.rad)
+        if (n.src) { const t = this.leak(n.src, this.x(n.src), 'page'); if (!['text', 'file', 'err', 'var'].includes(this.un(t).k)) this.err(n.src, 'T006', { want: 'text', got: show(t) }) } return T.color
+      }
       case 'Str': case 'Path': { let sec = false; for (const p of n.parts) if (p.x) { const t = r(this.x(p.x)); if (!seal(t)) sec = true; if (n.k === 'Str') this.asText(p.x, t); else if (['fn', 'unit'].includes(t.k)) this.err(p.x, 'T019', { type: show(t) }); if (n.k === 'Path' && t.k === 'opt') this.err(p.x, 'T022', { want: 'text', got: show(t), what: 'path', src: this.src(p.x), k: 'opt' }) } return sec ? secret(T.text) : T.text }
       case 'Lang': { this.rx = true; const L = this.langs || []; let sec = false; for (const l of Object.values(n.langs)) if (r(this.x(l)).k === 'secret') sec = true; const miss = L.filter(l => !n.langs[l]); if (!L.length) this.err(n, 'I001', { langs: Object.keys(n.langs).join(' ') }); else if (miss.length) this.err(n, 'I002', { miss: miss.join(', ') }); for (const l of Object.keys(n.langs)) if (L.length && !L.includes(l)) this.err(n.langs[l], 'I003', { lang: l, langs: L.join(' ') }); return sec ? secret(T.text) : T.text }
       case 'List': { let w = want && r(want).k === 'list' ? r(want).of : null; if (w && r(w).k === 'var') w = null; let t = w || null; for (const i of n.items) { if (i.spread) { const s = r(this.x(i.spread)); if (s.k !== 'list' && s.k !== 'err') { this.err(i.spread, 'T006', { want: 'list', got: show(s) }); continue } if (s.k === 'list') { const j = t ? join(t, s.of) : s.of; if (!j) this.err(i.spread, 'T024', { a: show(t), b: show(s.of) }); t = j || t } continue } if (w) this.fit(i, w, 'item'); else { const q = this.x(i); if (!t) t = q; else { const j = join(t, q); if (!j) this.err(i, 'T024', { a: show(t), b: show(q) }); else t = j } } } return list(t ? this.settle(t) : tvar()) }
@@ -873,7 +907,7 @@ export class Checker {
       if (!s && f.name === 'signup') return this.signup(n)
       if (!s && f.name === 'include') return this.include(n, A)
       if (!s && Object.hasOwn(FNS, f.name)) {
-        const g = sig(FNS[f.name].sig), fx = FNS[f.name].fx; n.std = f.name; if (fx === 'auth') { if (!this.user) this.err(f, 'S007', {}); this.eff('auth', n) } else if (fx === 'srv') { this.eff('srv', n); if (this.ctx.side === 'client') this.err(n, 'S008', { name: f.name }) } else if (fx) this.eff(fx, n); if (f.name === 'uid' || f.name === 'random') this.eff('luck', n)
+        const g = sig(FNS[f.name].sig), fx = FNS[f.name].fx; n.std = f.name; if (f.name === 'tween') { if (this.tweens !== n) this.err(n, 'P055', {}); this.rx = true } if (fx === 'auth') { if (!this.user) this.err(f, 'S007', {}); this.eff('auth', n) } else if (fx === 'srv') { this.eff('srv', n); if (this.ctx.side === 'client') this.err(n, 'S008', { name: f.name }) } else if (fx) this.eff(fx, n); if (f.name === 'uid' || f.name === 'random') this.eff('luck', n)
         if (f.name === 'here') { this.rx = true; if (this.ctx.side !== 'client') this.eff('ui', n) } this.sigArgs(n, g, A, f.name); if (f.name === 'said' || f.name === 'moment') this.heardAt(n, A); else if (f.name === 'ending') { const t = A[0] && constant(A[0]), l = this.ctx.scene?.ms; if (l === undefined || !this.ctx.film) this.err(n, 'F027', {}); else if (t === undefined || !(t >= 0 && t <= l)) this.err(A[0] || n, 'F019', { name: 'ending', want: `a time that fits in the scene, from 0s to ${+(l / 1000).toFixed(2)}s` }); else n.heard = Math.round(l - t) } if (fx === 'auth' && this.user) { this.signed(f.name); if (f.name === 'login' && A[1]) { this.goesTo(A[0], this.un(this.user.fmap[this.user.login?.field]?.ty || T.text).fmt); this.goesTo(A[1], 'password') } } if (f.name === 'json' && A[0]) { this.leak(A[0], A[0].ty, 'json'); this.whole(A[0]) } return this.carry(f.name, g, g.ret)
       }
     }
@@ -983,4 +1017,8 @@ export class Checker {
     for (const { s, diag } of this.locals || []) { if (s.kind === 'it' || s.name.startsWith('_') || !s.s) continue; const real = s.uses.length - (s.assigned && !s.view ? 1 : 0); if (real <= 0 && ['let', 'var', 'item'].includes(s.kind)) diag.warn([s.s, s.e], 'W008', { name: s.name }); else if (s.kind === 'var' && !s.assigned) diag.warn([s.s, s.e], 'W009', { name: s.name }) }
   }
 }
+const POINT = rec({ x: T.num, y: T.num, dx: T.num, dy: T.num, along: T.num, down: T.num, width: T.num, height: T.num })
+const GAVE = { point: POINT, turned: rec({ dx: T.num, dy: T.num }), scrolled: rec({ x: T.num, y: T.num, along: T.num, down: T.num }), sized: rec({ width: T.num, height: T.num }), pen: T.pen }
+const NAMED = /^[\p{L}_][\p{L}\p{M}\p{N}_-]*$/u
+const FIXED = new Map([['cut', [/^\s*(-?[\d.]+(px|rem|%)?\s+-?[\d.]+(px|rem|%)?\s*,\s*){2,}-?[\d.]+(px|rem|%)?\s+-?[\d.]+(px|rem|%)?\s*$/, '"0 0, 100 0, 50 100"']], ['zones', [/^\s*([\p{L}_][\p{L}\p{M}\p{N}_-]*|\.)(\s+([\p{L}_][\p{L}\p{M}\p{N}_-]*|\.))*\s*$/u, '"side main"']], ['zone', [NAMED, '"main"']], ['features', [/^\s*[a-z0-9]{4}(\s+[a-z0-9]{4})*\s*$/i, '"ss01 tnum"']], ['axis', [/^[a-zA-Z]{4}$/, '"wdth"']]])
 const PNAMES = ['gap', 'pad', 'bold', 'center', 'primary', 'quiet', 'danger', 'width', 'size', 'color', 'bg', 'radius', 'border', 'shadow', 'middle', 'between', 'grow', 'muted', 'align', 'round', 'sticky', 'cover']

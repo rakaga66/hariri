@@ -1,0 +1,174 @@
+-- Everything the design words promise, measured in a real browser by tests/design.mjs
+app "Design"
+  languages en ar
+
+theme
+  brand #0b6e4f
+  paper #ffffff dark #101312
+  ink #14201b dark #eef3f0
+  radius 8px
+  heading "Georgia"
+  travel rise 200ms
+
+motion widen
+  from scale 0.5 opacity 0
+  to scale 1 opacity 1
+
+look plate = pad 1 radius 12px shadow 0 2px 6px 0 fade(ink, 0.2)
+
+let shot = "/pic.svg"
+
+layout
+  slot
+  footer
+    link "Styles" id "l1" to "/"
+    link "Motion" id "l2" to "/motion"
+    link "Act" id "l3" to "/act"
+
+page /
+  title "Styles"
+  main
+    h1 "Styles" id "h" family heading
+    box id "g1" bg linear(45deg, brand, paper) height 2rem
+    box id "g2" bg linear(end, brand, paper) height 2rem
+    box id "g3" bg radial(at 20% 30%, brand 0%, clear 60%) paper height 2rem
+    box id "g4" bg conic(30deg, brand, paper, brand) height 2rem
+    box id "g5" bg picture(shot, contain, at 10% 20%) surface height 2rem
+    text "Painted letters" id "g6" color linear(end, brand, ink)
+    box id "m1" bg brand mask linear(down, black, clear) height 2rem
+    box id "s1" shadow 0 2px 6px 0 fade(ink, 0.2) shadow 0 1px 0 0 white inset height 2rem
+    box id "s2" plate
+      text "look"
+    box id "r1" radius 4px 8px 12px 16px height 2rem
+    box id "c1" cut "0 0, 100 0, 50 100" height 2rem
+    box id "c2" cut circle height 2rem
+    grid id "z" zones "side main" "side foot" columns 10rem 1 gap 0
+      box id "z1" zone "side"
+        text "side"
+      box id "z2" zone "main"
+        text "main"
+      box id "z3" zone "foot"
+        text "foot"
+    box id "hv" group pad 1
+      text "child" id "hc" color ink group(hover(color brand))
+    box id "la" pad 1 behind(bg brand opacity 0.2) front(say "New" color brand) hover(front(opacity 0.5))
+      text "layered"
+    list id "li"
+      item "one" not(last(edge bottom))
+      item "two" not(last(edge bottom))
+    box id "ab" width 100px above(700px, width 300px) below(500px, width 50px)
+      text "size"
+    box id "rm" room width 400px
+      text "room" id "rt" size 1rem room(300px, size 2rem)
+    box id "dk" bg white dark(bg black) height 2rem
+    text "one two three four five six seven eight nine ten" id "cl" lines 1 width 6rem
+    text "0123" id "tb" tabular features "ss01 tnum" axis "wdth" 90
+    text "Balanced" id "pt" pretty noselect cursor hand
+    box id "d1" deep 900px
+      box id "d2" solid turn 10 20 0 depth 10px oneside
+        text "3D"
+    row
+      kbd "Ctrl" id "k1"
+      marked "found" id "k2"
+      text "H"
+        sub "2"
+      datetime (time(2026, 12, 25)) id "k3"
+    figure id "fg"
+      svg viewbox "0 0 10 10" width 2rem spoken "A square"
+        rect w 10 h 10 fill brand
+      caption "A square"
+    numbered id "ol"
+      item "first"
+      item "second"
+    terms
+      term "Tajweed"
+      detail "Reading rules"
+    table id "tt"
+      caption "Prices"
+      thead
+        tr
+          th "Item"
+          th "Price"
+      tr
+        td "Tea" across 2
+      tfoot
+        tr
+          td "Total"
+          td "5"
+    meter 0.6 id "me" within 0..1 spoken "Used"
+    fields "Address" id "fs"
+      text "Street"
+    menu "More" id "mn" quiet
+      link "Motion" to "/motion"
+      button "Nothing" disabled
+    button "Save" id "tp" tip "Saves your work"
+    embed "https://example.com/video" id "em" spoken "A video"
+    text "words move one by one" id "bw" bywords enter rise
+
+page /motion
+  title "Motion"
+  main
+    h1 "Motion" shared "title"
+    box height 1400px
+    box id "sc" scrub widen enter bg brand height 200px
+    text "these words follow the scroll" id "sw" bywords scrub rise cross 0% 50%
+    box id "st" story height 2000px
+      box id "sx" sticky 0 height 100px bg brand scrub widen story
+    box id "rv" reveal rise height 200px bg brand
+    box height 1400px
+
+page /act
+  title "Act"
+  var total = 0
+  let shown = tween(total, 300ms)
+  var at = 0.0
+  var held = "no"
+  var off = 0.0
+  var seen = 0
+  var far = 0.0
+  var wide = 0.0
+  var n = 0
+  var left = 0.0
+  var spin = 0.0
+  var born time? = none
+  var city = ""
+  var ang = 0.0
+  main
+    h1 "Act" shared "title"
+    button "Add 100" -> total += 100
+    text "shown {shown.round()}" id "shown"
+    box id "pad" height 100px width 200px bg surface
+      on move p -> at = p.along
+      on drag p -> off = p.dx
+      on grab -> held = "yes"
+      on release -> held = "done"
+    text "along {at.round(2)} held {held} off {off.round()}" id "say"
+    box id "wh" height 60px width 200px bg surface
+      on wheel w -> left += w.dy
+      on rightclick p -> left = p.x
+    text "left {left.round()}" id "left"
+    box id "rs" height 20px width 50%
+      on resize s -> wide = s.width
+    text "wide {wide.round()}" id "wide"
+    row
+      button "Tick" -> n += 1
+      text "frames {if spin > 100 then "many" else "few"}" id "fr"
+    every frame dt -> spin += dt.seconds * 1000
+    canvas 200 100 id "cv" width 400px spoken "A chart"
+      on draw pen ->
+        pen.rect(0, 0, 100, 100, if n > 0 then #ff0000 else brand)
+        pen.circle(150, 50, 20, ink)
+        pen.line(0, 50, 200, 50, fade(brand, 0.5), 4)
+        pen.path([[0, 0], [10, 10]], ink)
+        pen.text(110, 90, "نص", ink, 12)
+      on click p -> ang = p.x
+    text "angle {ang.round()}" id "ang"
+    field born "Born" dateonly
+    field city "City" suggest ["Riyadh", "Jeddah"]
+    text "sin {sin(30).round(2)} cos {cos(60).round(2)} atan {atan(1, 1).round()} lerp {lerp(0, 10, 0.25)}" id "trig"
+    box height 1600px
+    box id "sn" height 100px
+      on seen -> seen += 1
+      on unseen -> far += 1
+    text "seen {seen}" id "seen" pin screen top
+    box height 1600px

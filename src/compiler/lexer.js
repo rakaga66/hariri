@@ -111,7 +111,7 @@ export function lex(src, diag, start = 0, end = src.length, inline = false) {
       if (UNITS.includes(m[1])) u = m[1]
       else { diag && diag.err([s, j + m[1].length], 'L004', { unit: m[1], units: UNITS.join(' ') }); push('num', v, s, j); return j + m[1].length }
     }
-    push('num', v, s, j + u.length, { u }); return j + u.length
+    push('num', v, s, j + u.length, Number.isInteger(v) && src.slice(s, j).includes('.') ? { u, dec: 1 } : { u }); return j + u.length
   }
   function string(q, lang, s0 = q) {
     const triple = src.startsWith('"""', q), close = triple ? '"""' : '"'

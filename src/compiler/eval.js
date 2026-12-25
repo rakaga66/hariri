@@ -95,6 +95,7 @@ export class Evaluator {
       case 'Lam': return this.lam(n, e)
       case 'Query': { const l = this.x(n.src, e), on = f => x => { const q = this.sub(e); q.v.set(this.itOf(n), x); return f(q) }; return std.$q(l, n.where && on(q => this.t(this.x(n.where, q))), n.by.length ? n.by.map(b => [on(q => this.x(b.x, q)), b.desc]) : null, n.limit && this.x(n.limit, e), n.skip && this.x(n.skip, e)) }
       case 'Call': return this.call(n, e)
+      case 'Paint': for (const q of [n.ang, n.rad, n.src, ...(n.pos || []), ...n.stops.flatMap(s => [s.c, s.a, s.b])]) if (q) this.x(q, e); return 'paint' // ثابت كله: css.js يكتبه
     }
     this.no('it is not a pure value')
   }
@@ -106,7 +107,7 @@ export class Evaluator {
     if (n.shape) return Object.fromEntries(n.shape.fields.map((q, i) => [q.name, n.argv[i] ? this.x(n.argv[i], e) : q.init ? this.x(q.init, e) : null]))
     if (n.ccase) { const o = { $: n.ccase.c.name }; n.ccase.c.fields.forEach((f, i) => { o[f.name] = n.argv[i] ? this.x(n.argv[i], e) : null }); return o }
     if (n.fnc) return this.callFn(n.fnc, n.argv.map(a => a ? (a.k === 'Lam' ? this.lam(a, e) : this.x(a, e)) : undefined))
-    if (n.std) { if (['uid', 'random', 'wait', 'hash', 'sign', 'same', 'copy', 'download', 'scrollto', 'focus', 'here', 'confirm', 'reload', 'login', 'logout', 'signup', 'said', 'moment', 'ending'].includes(n.std)) this.no(`${n.std} runs at run time`); return std['$' + n.std](...A()) }
+    if (n.std) { if (['uid', 'random', 'wait', 'hash', 'sign', 'same', 'copy', 'download', 'scrollto', 'focus', 'playback', 'seek', 'fullscreen', 'share', 'tween', 'here', 'confirm', 'reload', 'login', 'logout', 'signup', 'said', 'moment', 'ending'].includes(n.std)) this.no(`${n.std} runs at run time`); return std['$' + n.std](...A()) }
     if (n.http || n.ext || n.get || n.cast) this.no('it needs the outside world')
     if (n.mut) { const v = std[`$mut_${n.mk}_${n.mut}`](this.x(n.f.o, e), ...A()); this.assign(n.f.o, v, e); return null }
     if (n.meth) { const o = this.x(n.f.o, e); if (o == null) return null; return this.meth(n.f, o, A()) }

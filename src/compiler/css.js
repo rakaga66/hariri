@@ -1,6 +1,6 @@
 // توليد CSS: كل مجموعة خصائص متطابقة تصير صنف واحد. ما فيه يسار ويمين، بداية ونهاية بس
 import { bare } from './bare.js'
-import { propOf, VARIANTS } from './vocab.js'
+import { propOf, VARIANTS, WHEN, RANGE } from './vocab.js'
 import { constant } from './eval.js'
 import { THEME, onColor } from './color.js'
 import * as std from '../runtime/std.js'
@@ -12,7 +12,10 @@ export const MOTION = {
   blur: 'from{opacity:0;filter:blur(12px)}', flip: 'from{opacity:0;transform:perspective(800px) rotateX(-60deg)}', draw: 'from{stroke-dashoffset:var(--len,1000)}to{stroke-dashoffset:0}', grow: 'from{transform:scaleX(0)}',
   float: '50%{translate:0 -10px}', pulse: '50%{opacity:.45}', spin: 'to{rotate:360deg}', sway: '50%{rotate:4deg}', marquee: 'to{translate:calc(-50%*var(--dir,1)) 0}', blink: '50%{opacity:0}'
 }
-const Q = { hover: s => [`@media(hover:hover){`, `${s}:hover`, '}'], press: s => ['', `${s}:active`, ''], focus: s => ['', `${s}:focus-visible,${s}:focus-within`, ''], phone: s => ['@media(max-width:40rem){', s, '}'], wide: s => ['@media(min-width:64rem){', s, '}'] }
+const CALM = '@media(prefers-reduced-motion:no-preference)', LIVE = '@supports(animation-timeline:view())'
+
+// الطريق إلى الشكل: hover(behind(…)) يعني مؤشر فوقه، والطبقة اللي وراه
+const PATH = p => p.map(s => s.a ? s.n + ':' + s.a : s.n).join('>')
 const px = a => { const u = a.u || a.x?.u, v = parseFloat(constant(a)); return u === 'rem' ? v * 45 : v }
 export class Styles {
   constructor(ck) { this.ck = ck; this.map = new Map(); this.out = []; this.n = 0; this.motions = new Set(); this.v = 0 }
@@ -22,12 +25,14 @@ export class Styles {
     if (!a) return undefined; const kind = typeof spec === 'string' ? spec.replace('?', '') : 'kw'
     if (a.k === 'Kw') { if (a.motion) { const n = a.sym ? a.sym.js : a.v; this.motions.add(a.sym || a.v); return n } return a.v }
     if (a.k === 'Range') return this.fluid(a, kind)
+    if (a.k === 'Paint') return this.brush(a, vars)
     let v = constant(a)
     if (v === undefined) { const n = '--v' + this.v++; vars.push({ n, a, kind }); return `var(${n})` }
+    if (kind === 'quote') return std.$quote(v); if (kind === 'name') return std.$ident(v)
     return Styles.fmt(v, kind)
   }
   static fmt(v, kind) {
-    if (kind === 'step' || kind === 'size' || kind === 'dim') return std.$size(v)
+    if (kind === 'step' || kind === 'size' || kind === 'dim') return std.$size(v); if (kind === 'track' && typeof v === 'number') return std.$num(v)
     if (kind === 'em') return typeof v === 'number' ? v + 'em' : v
     if (kind === 'dur') return v + 'ms'
     return typeof v === 'number' ? std.$num(v) : String(v)
@@ -38,6 +43,14 @@ export class Styles {
     const n = s => { const m = /^(-?[\d.]+)(rem|px)$/.exec(s || ''); return m ? (m[2] === 'px' ? m[1] / 16 : +m[1]) : null }, x = n(lo), y = n(hi)
     if (x === null || y === null) return lo || hi
     const sl = (y - x) / (80 - 22.5), k = z => +z.toFixed(4); return `clamp(${k(Math.min(x, y))}rem,${k(x - sl * 22.5)}rem + ${k(sl * 100)}vw,${k(Math.max(x, y))}rem)`
+  }
+  // تدرج أو صورة. القطع الثابتة تنكتب، والمتغيرة كل وحدة متغير لحالها
+  brush(a, vars) {
+    const f = (x, k = 'step') => this.arg(x, k, vars), at = a.pos ? `at ${f(a.pos[0])} ${f(a.pos[1])}` : ''
+    if (a.fn === 'picture') { const v = constant(a.src), u = v === undefined ? f(a.src, 'url') : std.$urlcss(v), p = a.pos ? `${f(a.pos[0])} ${f(a.pos[1])}` : 'center'; return a.how === 'tile' ? `${u} ${p}` : `${u} ${p}/${a.how || 'cover'} no-repeat` }
+    const dir = a.fn === 'linear' ? a.ang ? f(a.ang, 'num') : { up: 'to top', down: '', start: 'calc(-90deg*var(--dir,1))', end: 'calc(90deg*var(--dir,1))' }[a.dir || 'down'] : a.fn === 'conic' ? [a.ang && 'from ' + f(a.ang, 'num'), at].filter(Boolean).join(' ') : [a.rad ? 'circle ' + f(a.rad) : 'circle', at].filter(Boolean).join(' ')
+    const hard = a.stops.some((s, i) => i && s.a && a.stops[i - 1].a && constant(s.a) === constant(a.stops[i - 1].b || a.stops[i - 1].a))
+    return `${a.rep ? 'repeating-' : ''}${a.fn}-gradient(${[[hard ? '' : 'in oklab', dir].filter(Boolean).join(' '), ...a.stops.map(s => [f(s.c, 'color'), s.a && f(s.a), s.b && f(s.b)].filter(Boolean).join(' '))].filter(Boolean).join(',')})`
   }
   // تلوين وإزاحة ما لها دالة في CSS: فلتر SVG بأرقام ثابتة، ينكتب مرة وحدة في الفيلم
   paintOf(p) {
@@ -50,23 +63,48 @@ export class Styles {
   }
   paintSvg() { return this.paints ? [...this.paints].map(([m, id]) => `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">${m}</filter>`).join('') : '' }
   decls(props, svg, vars) {
-    const d = {}; for (const p of props) { const def = propOf(p.name, svg), pt = this.paintOf(p); if (pt) Object.assign(d, pt); else if (this.ck.film && p.name === 'nowrap') d['white-space'] = 'nowrap' /* ما نقص حرف في فيلم */; else if (!def || !def[1]) continue; else Object.assign(d, def[1](...p.args.map((a, i) => this.arg(a, def[0][i], vars)))); for (const [k, to] of [['@backdrop', 'backdrop-filter'], ['@turn', 'transform'], ['@filter', 'filter']]) if (k in d) { d[to] = d[to] ? d[to] + ' ' + d[k] : d[k]; delete d[k] }
+    const d = {}, spec = (p, def, i) => def[0][i] === 'level' && p.args[1] ? 'step' : def[0][i]; for (const p of props) { const def = propOf(p.name, svg), pt = this.paintOf(p); if (p.name === 'bywords') d['@words'] = p.args[0] ? this.arg(p.args[0], 'dur', vars) : '45ms'; else if (pt) Object.assign(d, pt); else if (this.ck.film && p.name === 'nowrap') d['white-space'] = 'nowrap' /* ما نقص حرف في فيلم */; else if (!def || !def[1]) continue; else { const o = def[1](...p.args.map((a, i) => this.arg(a, spec(p, def, i), vars))); if (o['@scrub'] && d['@scrub']) o['@scrub'] = [...d['@scrub'], ...o['@scrub']]; Object.assign(d, o) } for (const [k, to] of [['@backdrop', 'backdrop-filter'], ['@turn', 'transform'], ['@filter', 'filter']]) if (k in d) { d[to] = d[to] ? d[to] + ' ' + d[k] : d[k]; delete d[k] } for (const [k, to] of [['@shadow', 'box-shadow'], ['@textshadow', 'text-shadow'], ['@features', 'font-feature-settings'], ['@axis', 'font-variation-settings']]) if (k in d) { const was = k === '@shadow' && d['@sh'] === undefined ? '' : d[to]; d[to] = was ? was + ',' + d[k] : d[k]; if (k === '@shadow') d['@sh'] = 1; delete d[k] }
     // المثبّت ما له مكان أفقي ينتوسط فيه، فنعطيه العرض كامل ويبقى بمقاس محتواه
     if (d.position === 'absolute' && d['margin-inline'] === 'auto' && !Object.keys(d).some(k => /^inset(-inline.*)?$/.test(k))) { d['inset-inline'] = '0'; d['inline-size'] ??= 'fit-content' } }
+    delete d['@sh']; if ('@clip' in d) { delete d['@clip']; d.overflow = ['.scrub', '.reveal'].some(x => this.ck.uses.has(x)) ? 'clip' : 'hidden' } /* hidden صندوق تمرير، فتوقف عنده الحركة المربوطة بالتمرير */ if ('@cols' in d) { d['grid-template-columns'] ??= d['@cols']; delete d['@cols'] }
     if (this.ck.film && d.filter) if (svg === 2) d.filter = `var(--q,) ${d.filter}`; else d['--q'] = d.filter // حركة فيها بلور ما تمسح تلوين العنصر
     if ('background' in d && 'background-image' in d) for (const k of ['background-image', 'background-size', 'background-position']) if (k in d) { const v = d[k]; delete d[k]; d[k] = v }
     if ('rotate' in d && /^var/.test(d.rotate)) d.rotate = `calc(${d.rotate.replace(/deg$/, '')} * 1deg)`
     return d
   }
-  cls(groups) { // [[variant, decls]] ← اسم صنف
+  // قاعدة وحدة: شروط الشاشة برا، ثم حالة الأب، ثم العنصر وحالته وجزؤه
+  rule(path, sel, body, tail = '') {
+    if (path.length === 1 && path[0].n === 'focus' && !tail) return `${sel}:focus-visible,${sel}:focus-within${body}`
+    const open = []; let pre = '', own = '', part = '', up = false, not = false, dark = false
+    for (const q of path) {
+      const w = WHEN[q.n]; if (w.group) { up = true; pre = '._group'; continue } if (w.not) { not = true; continue } if (w.dark) { dark = true; continue }
+      if (w.m && !not) open.push(w.a ? w.m(q.a) : w.m); if (w.s) { const s = not ? `:not(${w.s})` : w.s; up ? pre += s : own += s; not = false } if (w.p) part = w.p
+    }
+    const at = `${pre ? pre + ' ' : ''}${sel}${own}${part}${tail}`, css = dark ? `@media(prefers-color-scheme:dark){:root:not([data-mode=light]) ${at}${body}}:root[data-mode=dark] ${at}${body}` : at + body
+    return open.reduceRight((c, o) => `${o}{${c}}`, css)
+  }
+  // حركة على التمرير. اللي طلب حركة أقل يشوف الشكل النهائي بدونها
+  scrubbed(l, base, words) {
+    const at = q => { const [, r] = RANGE[q.k]; if (!words) return `${r}${q.a} ${r}${q.b}`; const p = (k0, k1) => `calc(${q.a} + (${q.b} - ${q.a})*(${k0} + ${k1}*var(--i)/var(--n)))`; return `${r}${p(0, .6)} ${r}${p(.4, .6)}` }
+    return `{animation:${[...(base ? [base] : []), ...l.map(q => `m-${q.m} linear both`)].join(',')};animation-timeline:${[...(base ? ['auto'] : []), ...l.map(q => RANGE[q.k][0])].join(',')};animation-range:${[...(base ? ['normal'] : []), ...l.map(at)].join(',')}}`
+  }
+  cls(groups) { // [[path, decls]] ← اسم صنف
     groups = groups.filter(([, d]) => Object.keys(d).length); if (!groups.length) return ''
-    const key = JSON.stringify(groups); if (this.map.has(key)) return this.map.get(key)
+    const key = JSON.stringify(groups.map(([p, d]) => [p && PATH(p), d])); if (this.map.has(key)) return this.map.get(key)
     const c = this.name(), sel = '.' + c; this.map.set(key, c)
-    for (const [v, d] of groups) {
-      const b = [], x = []; for (const [k, val] of Object.entries(d)) { if (k === '@reveal') x.push(`@supports(animation-timeline:view()){${sel}{animation:m-${val} linear both;animation-timeline:view();animation-range:entry 0% entry 55%}}`); else if (k === '@stagger' && this.ck.film) for (let i = 2; i <= 16; i++) x.push(`${sel}>:nth-child(${i}${i === 16 ? 'n+16' : ''}){--st:${(i - 1) * parseFloat(val)}ms}`); else if (k === '@stagger') for (let i = 2; i <= 16; i++) x.push(`${sel}>:nth-child(${i}${i === 16 ? 'n+16' : ''}){animation-delay:${(i - 1) * parseFloat(val)}ms}`); else b.push(k + ':' + val) }
-      const body = `{${b.join(';')}}`
-      if (b.length) { if (!v) this.out.push(sel + body); else if (v === 'dark') this.out.push(`@media(prefers-color-scheme:dark){:root:not([data-mode=light]) ${sel}${body}}:root[data-mode=dark] ${sel}${body}`); else { const [o, s, e] = Q[v](sel); this.out.push(o + s + body + e) } }
-      this.out.push(...x)
+    for (const [p, d] of groups) {
+      const path = p || [], b = [], x = [], words = d['@words'], put = (body, tail = '') => this.rule(path, sel, body, tail), kid = words ? '>._wd' : ''
+      if (words && d.animation) x.push(put(`{animation:${d.animation};animation-delay:calc(${d['animation-delay'] || '0ms'} + var(--i)*${words})}`, kid))
+      for (const [k, val] of Object.entries(d)) {
+        if (k === '@words' || (words && (k === 'animation' || k === 'animation-delay'))) continue
+        if (k === '@reveal') x.push(`${LIVE}{${CALM}{${words ? put(this.scrubbed([{ m: val, k: 'enter', a: '0%', b: '90%' }], '', 1), kid) : put(`{animation:m-${val} linear both;animation-timeline:view();animation-range:entry 0% entry 55%}`)}}}`)
+        else if (k === '@scrub') x.push(`${LIVE}{${CALM}{${put(this.scrubbed(val, words ? '' : d.animation || '', words), kid)}}}`)
+        else if (k === '@kids') x.push(put(`{${Object.entries(val).map(([a, v]) => a + ':' + v).join(';')}}`, '>*'))
+        else if (k === '@stagger' && this.ck.film) for (let i = 2; i <= 16; i++) x.push(`${sel}>:nth-child(${i}${i === 16 ? 'n+16' : ''}){--st:${(i - 1) * parseFloat(val)}ms}`)
+        else if (k === '@stagger') for (let i = 2; i <= 16; i++) x.push(put(`{animation-delay:${(i - 1) * parseFloat(val)}ms}`, `>:nth-child(${i}${i === 16 ? 'n+16' : ''})`))
+        else b.push(k + ':' + val)
+      }
+      if (b.length) this.out.push(put(`{${b.join(';')}}`)); this.out.push(...x)
     }
     return c
   }
@@ -83,21 +121,25 @@ export class Styles {
     if (o.some(x => x.startsWith('_hid'))) this.hid = true; return { animation: o.join(',') }
   }
   resolve(props, tag) {
-    const svg = tag?.svg, r = { cls: [], cond: [], vars: [], attrs: [], flags: {} }, base = [], groups = new Map(), late = []
+    const svg = tag?.svg, r = { cls: [], cond: [], vars: [], attrs: [], flags: {} }, base = [], groups = new Map(), late = []; let layers = 0 // 1: قدام، true: ورا
     const expand = (ps, cond) => ps.flatMap(p => p.look ? (p.sym ? expand(p.sym.d.props, p.cond || cond) : []) : [{ ...p, cond: p.cond || cond }])
     for (const p of expand(props, null)) {
-      if (p.group) { if (p.cond) { const vs = []; r.cond.push({ cls: this.cls([[p.name, this.decls(expand(p.group), svg, vs)]]), cond: p.cond }); r.vars.push(...vs) } else { const g = groups.get(p.name) || {}; Object.assign(g, this.decls(expand(p.group), svg, r.vars)); groups.set(p.name, g) } continue }
+      if (p.group) {
+        const each = (p, up, vs, put) => { const path = [...up, { n: p.name, a: p.size ? Styles.fmt(constant(p.size), 'step') : '' }], ps = expand(p.group), own = ps.filter(q => !q.group), w = WHEN[p.name]; if (own.length || w.p) { const d = this.decls(own, svg, vs); if (w.d) { const e = { ...w.d, ...d }; if (!Object.keys(d).some(k => /^inset/.test(k))) e.inset = '0'; put(path, e) } else put(path, d); if (w.d) layers ||= p.name === 'behind' || layers || 1; if (p.name === 'behind') layers = true } for (const q of ps) if (q.group) each(q, path, vs, put) }
+        if (p.cond) { const vs = [], g = []; each(p, [], vs, (path, d) => g.push([path, d])); r.cond.push({ cls: this.cls(g), cond: p.cond }); r.vars.push(...vs) } else each(p, [], r.vars, (path, d) => { const k = PATH(path), g = groups.get(k) || [path, {}]; Object.assign(g[1], d); groups.set(k, g) }); continue
+      }
       const def = propOf(p.name, svg), type = def[2]
       if (type === 'cls') { p.cond ? r.cond.push({ cls: '_' + p.name, cond: p.cond }) : r.cls.push('_' + p.name); this.ck.uses.add('.' + p.name); r.flags[p.name] = true; continue }
       if (type === 'attr' || type === 'svg') { r.attrs.push({ ...p, attr: def[3] || p.name }); continue }
       if (p.name === 'exit' && this.ck.film) { base.push(p); continue } if (type === 'film') { r.film = { ...r.film, [p.name]: p.args }; continue }
       if (p.name === 'exit') { r.exit = { m: this.arg(p.args[0], 'motion', []), d: p.args[1] ? constant(p.args[1]) : 240 }; continue }
-      if (p.name === 'fit') r.fit = p.args[0]
+      if (p.name === 'bywords') r.words = true; if (p.name === 'fit') r.fit = p.args[0]
       if (p.name === 'move' || p.name === 'follow') { r.flags[p.name] = true; continue }
       if (p.cond) late.push(p); else base.push(p)
     }
     const an = this.anim(base, r.vars, this.ck.film), d = this.decls(an ? base.filter(p => !['enter', 'exit', 'loop', 'play', 'after', 'until', 'ease'].includes(p.name)) : base, svg, r.vars); if (an) Object.assign(d, an); if (base.some(p => p.name === 'loop' && p.args[0]?.v === 'draw') || base.some(p => p.args?.[0]?.v === 'draw')) d['stroke-dasharray'] ??= 'var(--len,1000)'
-    const c = this.cls([[null, d], ...groups]); if (c) r.cls.push(c)
+    if (layers) { d.position ??= 'relative'; if (layers === true) d.isolation ??= 'isolate' }
+    const c = this.cls([[null, d], ...groups.values()]); if (c) r.cls.push(c)
     for (const p of late) { const vs = [], q = this.cls([[null, this.decls([p], svg, vs)]]); r.vars.push(...vs); if (q) r.cond.push({ cls: q, cond: p.cond }) }
     return r
   }
@@ -138,13 +180,24 @@ export class Styles {
     if (on('field', 'area', 'choice', 'pick', 'slider', 'check', 'toggle')) B.push('._f{display:flex;flex-direction:column;gap:.35rem;min-inline-size:0;font-weight:600;font-size:.95rem}._f>:is(input,textarea,select):not([type=checkbox],[type=range]){font:inherit;font-weight:400;font-size:1rem;color:inherit;background:var(--c-paper);border:1px solid var(--c-line);border-radius:var(--radius);padding:.55rem .75rem;min-block-size:2.5rem;inline-size:100%;min-inline-size:0}._f textarea{min-block-size:6rem;resize:vertical}._f small{font-weight:400;color:var(--c-muted)}._f [aria-invalid=true]{border-color:var(--c-bad)}._f ._e{color:var(--c-bad)}._f input[type=range]{accent-color:var(--c-brand)}')
     if (on('check', 'toggle')) B.push('._fk{flex-direction:row;align-items:center;gap:.6rem;font-weight:400;cursor:pointer}._fk input{inline-size:1.2rem;block-size:1.2rem;margin:0;accent-color:var(--c-brand);flex:none}'); if (on('toggle')) B.push('._ft input{appearance:none;inline-size:2.5rem;block-size:1.4rem;border-radius:99px;background:var(--c-line);position:relative;transition:background .2s}._ft input::after{content:"";position:absolute;inset-block-start:.2rem;inset-inline-start:.2rem;inline-size:1rem;block-size:1rem;border-radius:50%;background:#fff;transition:inset-inline-start .2s}._ft input:checked{background:var(--c-brand)}._ft input:checked::after{inset-inline-start:1.3rem}')
     if (on('dialog')) B.push('dialog{border:1px solid var(--c-line);border-radius:var(--radius);background:var(--c-paper);color:inherit;padding:1.5rem;inline-size:min(92vw,32rem)}dialog::backdrop{background:rgb(0 0 0/.45)}'); if (on('fold')) B.push('summary{cursor:pointer;font-weight:600}'); if (on('progress')) B.push('progress{inline-size:100%;accent-color:var(--c-brand)}')
+    if (on('figure')) B.push(':where(figure)._c{gap:.5rem}'); if (on('caption')) B.push('figcaption,caption{font-size:.875rem;color:var(--c-muted)}caption{text-align:start;padding-block-end:.5rem}')
+    if (on('numbered')) B.push('._ol{margin:0;padding-inline-start:1.6em}._ol>li{padding-inline-start:.25em}._ol>li+li{margin-block-start:.5rem}._ol>li::marker{color:var(--c-muted)}')
+    if (on('terms')) B.push('._dl{margin:0;display:grid;gap:.25rem}'); if (on('term')) B.push('dt{font-weight:600}'); if (on('detail')) B.push('dd{margin:0}dd+dt{margin-block-start:.75rem}')
+    if (on('kbd')) B.push('kbd{font-family:var(--f-mono);font-size:.85em;padding:.1em .45em;border:1px solid var(--c-line);border-block-end-width:2px;border-radius:.35em;background:var(--c-surface);white-space:nowrap}'); if (on('marked')) B.push('mark{background:color-mix(in oklab,var(--c-warn) 28%,transparent);color:inherit;border-radius:.2em;padding:0 .15em}')
+    if (on('sub', 'sup')) B.push('sub,sup{line-height:0;font-size:.72em}'); if (on('address')) B.push('address{font-style:normal}'); if (on('tfoot')) B.push('tfoot td,tfoot th{border-block-end:0;border-block-start:1px solid var(--c-line)}')
+    if (on('fields')) B.push('._fs{margin:0;min-inline-size:0;padding:1rem;border:1px solid var(--c-line);border-radius:var(--radius);display:flex;flex-direction:column;gap:.75rem}._fs>legend{padding-inline:.4rem;font-weight:600}')
+    if (on('embed')) B.push('._em{border:0;inline-size:100%;aspect-ratio:16/9;border-radius:var(--radius);display:block}'); if (on('canvas')) B.push('canvas{display:block;inline-size:calc(var(--cw)*1px);max-inline-size:100%;block-size:auto;aspect-ratio:var(--cw)/var(--ch)}'); if (on('meter')) B.push('meter{inline-size:100%}meter::-webkit-meter-optimum-value{background:var(--c-brand)}meter::-moz-meter-bar{background:var(--c-brand)}')
+    if (on('menu')) B.push('._mn{position:relative;display:inline-block}._mp{margin:0;border:1px solid var(--c-line);border-radius:var(--radius);background:var(--c-paper);color:inherit;padding:.35rem;gap:.1rem;min-inline-size:11rem;max-block-size:min(24rem,80dvh);overflow:auto}._mp:not(:popover-open){display:none}._mp>:is(a,button){display:flex;align-items:center;justify-content:flex-start;gap:.5rem;text-align:start;align-self:stretch;padding:.45rem .7rem;border:0;border-radius:calc(var(--radius) - 3px);background:none;color:inherit;font-weight:400;text-decoration:none}._mp>:is(a,button):is(:hover,:focus-visible){background:var(--c-surface)}@supports(position-area:block-end){._mp{inset:auto;margin-block:.3rem;position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline}}@supports not (position-area:block-end){._mp{inset:0;margin:auto;block-size:fit-content;inline-size:fit-content}}')
+    if (on('.tip')) B.push(':where([data-tip]){position:relative}[data-tip]::after{content:attr(data-tip);position:absolute;z-index:9;inset-block-end:calc(100% + .4rem);inset-inline-start:50%;translate:calc(-50%*var(--dir,1)) 0;inline-size:max-content;max-inline-size:16rem;padding:.3rem .6rem;border-radius:calc(var(--radius)*.6);background:var(--c-ink);color:var(--c-paper);font-size:.8rem;font-weight:400;line-height:1.45;white-space:normal;text-align:start;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}[data-tip]:is(:hover,:focus-visible)::after{opacity:1;visibility:visible}')
+    if (on('.bywords')) B.push('._wd{display:inline-block}')
+    const tr = ck.theme.find(i => i.type === 'travel'); if (tr) { const m = tr.m.sym ? tr.m.sym.js : tr.m.v, ms = tr.dur || 220; this.motions.add(tr.m.sym || tr.m.v); B.push(`${CALM}{@view-transition{navigation:auto}::view-transition-old(root){animation:m-fade ${Math.round(ms * .6)}ms ease-in reverse both}::view-transition-new(root){animation:m-${m} ${ms}ms cubic-bezier(.2,.7,.2,1) both}}`); if (m !== 'fade') this.motions.add('fade') }
     B.push('._vh{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'); if (/\$notice/.test(text)) B.push('#toasts{position:fixed;inset-block-end:1rem;inset-inline:1rem;display:flex;flex-direction:column;align-items:center;gap:.5rem;pointer-events:none;z-index:99}#toasts>div{background:var(--c-ink);color:var(--c-paper);padding:.6rem 1.1rem;border-radius:var(--radius);animation:m-rise .3s;max-inline-size:min(100%,30rem)}#toasts>.bad{background:var(--c-bad);color:var(--c-paper)}#toasts>.good{background:var(--c-good);color:var(--c-paper)}')
     const body = B.join('') + this.out.join('\n'), kf = []
     for (const [n, k] of Object.entries(MOTION)) if (this.motions.has(n) || body.includes(`m-${n}.`) || body.includes(`m-${n} `)) kf.push(`@keyframes m-${n}{${k}}`)
     for (const m of ck.motions) kf.push(`@keyframes m-${m.sym.js}{${m.steps.map(s => `${s.at}%{${Object.entries(this.decls(s.props, 2, [])).map(([a, b]) => a + ':' + b).join(';')}}`).join('')}}`)
     if (!ck.film && (kf.length || /transition/.test(body))) kf.push('@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}')
     const all = body + text, used = o => Object.entries(o).filter(([n]) => all.includes(`--c-${n})`) || ['brand', 'paper', 'ink'].includes(n)), vars = o => used(o).map(([n, v]) => `--c-${n}:${v}`).join(';'), diff = !ck.film && used(dk).some(([n, v]) => v !== th[n])
-    return [...fonts, `:root{${vars(th)};--f-body:${fam.body};--f-display:${fam.display};--f-mono:${fam.mono};--radius:${radius}}`, ...(diff ? [`@media(prefers-color-scheme:dark){:root:not([data-mode=light]){${vars(dk)}}}:root[data-mode=dark]{${vars(dk)}}`] : [':root{color-scheme:light}']), body, ...kf].join('\n')
+    return [...fonts, `:root{${vars(th)};--f-body:${fam.body};--f-display:${fam.display};--f-mono:${fam.mono};${Object.keys(fam).filter(n => !['body', 'display', 'mono'].includes(n)).map(n => `--f-${n}:${fam[n]};`).join('')}--radius:${radius}}`, ...(diff ? [`@media(prefers-color-scheme:dark){:root:not([data-mode=light]){${vars(dk)}}}:root[data-mode=dark]{${vars(dk)}}`] : [':root{color-scheme:light}']), body, ...kf].join('\n')
   }
 }
 export { VARIANTS, DEFDUR }

@@ -149,6 +149,11 @@ export function $random(a, b) { return a + Math.floor(Math.random() * (b - a + 1
 export function $noise(a, b = 0) { let h = Math.imul(Math.round(a * 4096) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.round((b ?? 0) * 4096) + 0x7f4a7c15, 0xc2b2ae35); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); return ((h ^ h >>> 15) >>> 0) / 4294967296 }
 export function $min(a, b) { return $cmp(a, b) <= 0 ? a : b }
 export function $max(a, b) { return $cmp(a, b) >= 0 ? a : b }
+const $RAD = Math.PI / 180
+export function $sin(n) { return Math.sin(n * $RAD) }
+export function $cos(n) { return Math.cos(n * $RAD) }
+export function $atan(y, x) { return Math.atan2(y, x) / $RAD }
+export function $lerp(a, b, k) { return a + (b - a) * k }
 export function $percent(n) { return $num(n) + '%' }
 export function $rem(n) { return $num(n) + 'rem' }
 export function $px(n) { return $num(n) + 'px' }
@@ -173,6 +178,10 @@ export function $sz(op, a, b) {
   if (x !== undefined && y !== undefined) { if ((op === '+' || op === '-') && p === q) return $num(op === '+' ? x + y : x - y) + p; if (op === '*') return $num(x * y) + (p || q); if (op === '/' && !q && !y) $zero(); if (op === '/' && !q) return $num(x / y) + p }
   const z = v => String(v).replace(/^calc/, ''); return `calc(${z(a)} ${op} ${z(b)})`
 }
+// نص داخل CSS: بين علامتي تنصيص، والاسم حروف وأرقام بس، والعنوان ما يطلع برا قوسه
+export function $quote(v) { return `"${$say(v).replace(/[\\"]/g, '\\$&').replace(/[\n\r\f<]/g, c => `\\${c.codePointAt(0).toString(16)} `)}"` }
+export function $ident(v) { return 'v-' + $say(v).replace(/[^\p{L}\p{N}_-]/gu, c => '_' + c.codePointAt(0).toString(36)) }
+export function $urlcss(v) { return `url(${$quote($url(v))})` }
 export function $size(v) { return typeof v === 'number' ? $num(v * .25) + 'rem' : v }
 export function $url(u) { u = String(u ?? ''); return /^(javascript|data|vbscript):/i.test(u.replace(/[\u0000-\u0020\u007f-\u00a0]+/g, '')) && !/^data:image\/(png|jpe?g|gif|webp);/i.test(u) ? '#' : u } // المتصفح يتجاهل المسافات والرموز المخفية داخل اسم البروتوكول
 export function $enc(v) { return encodeURIComponent($s(v)) }

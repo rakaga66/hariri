@@ -1,7 +1,7 @@
 // المحلل النحوي: tokens ← شجرة AST. نزولي تكراري بأولويات، ويكمل بعد الخطأ
 import { bare } from './bare.js'
 import { lex } from './lexer.js'
-import { TAGS, propOf, VARIANTS, EVENTS } from './vocab.js'
+import { TAGS, propOf, VARIANTS, WHEN, PAINTS, COLORS, EVENTS, GIVES } from './vocab.js'
 import { near } from './diag.js'
 
 // أسماء من لغات ثانية ← الاسم عندنا
@@ -99,6 +99,7 @@ export class Parser {
       const k = this.ident(), it = { name: k.v, s: k.s, e: k.e }; k.nm = 2
       if (this.isT('color')) { it.type = 'color'; it.v = this.next().v; if (this.eat('dark')) { if (!this.isT('color')) this.fail('P001', { want: 'color', got: this.show() }); it.dark = this.next().v } }
       else if (this.isT('str')) { const one = () => { const v = this.strv(); if (v.k !== 'Str' || v.parts.some(p => p.x)) this.fail('P001', { want: 'text in quotes', got: 'a value that changes' }, [v.s, v.e]); return v }; it.type = 'font'; it.v = one(); if (this.eat('from')) { it.from = [one()]; while (this.eat(',')) it.from.push(one()) } }
+      else if (k.v === 'travel' && this.isT('id')) { const m = this.ident('motion'); it.type = 'travel'; it.m = { k: 'Kw', motion: true, v: m.v, s: m.s, e: m.e }; if (this.isT('num')) { const d = this.next(); if (!['ms', 's'].includes(d.u)) this.fail('P001', { want: '300ms', got: String(d.v) + (d.u || '') }, [d.s, d.e]); it.dur = d.v * (d.u === 's' ? 1000 : 1) } }
       else if (this.isT('num')) { it.type = 'num'; const n = this.next(); it.v = n.v; it.u = n.u }
       else this.fail('P001', { want: 'color, font or number', got: this.show() })
       items.push(it); this.end()
@@ -382,13 +383,18 @@ export class Parser {
   s_pause() { const s = this.next(); this.end(); return this.n('Pause', s) }
   s_as(mode) { const s = this.next(), x = this.expr(); return this.n('As', s, { x, body: this.block(() => this.stmt(mode)) }) }
   s_slot() { const s = this.next(); this.end(); return this.n('Slot', s) }
-  s_every(mode) { if (mode !== 'view') this.fail('P012', {}); const s = this.next(), dur = this.expr(6); return this.n('Tick', s, { dur, body: this.block(() => this.stmt('act')) }) }
+  s_every(mode) {
+    if (mode !== 'view') this.fail('P012', {}); const s = this.next()
+    if (this.isT('id') && this.k.v === 'frame' && ['->', 'id'].includes(this.peek().t === 'id' ? 'id' : this.peek().v)) { this.next(); let bind = null; if (this.isT('id')) { bind = this.ident('name'); bind.nm = 1 } return this.n('Frame', s, { name: bind && { name: bind.v, s: bind.s, e: bind.e }, body: this.evbody() }) }
+    const dur = this.expr(6); return this.n('Tick', s, { dur, body: this.block(() => this.stmt('act')) })
+  }
   s_on(mode) {
     if (mode !== 'view') this.fail('P012', {}); const s = this.next(), id = this.ident('event'); id.nm = 0; let arg = null
     if (id.v === 'change' && this.is('of')) { this.next(); const x = this.expr(); return this.n('Watch', s, { x, body: this.evbody() }) }
     if (!Object.hasOwn(EVENTS, id.v)) this.fail('P006', { word: id.v, options: Object.keys(EVENTS) }, [id.s, id.e])
-    if (id.v === 'key') arg = this.strv()
-    return this.n('On', s, { ev: id.v, arg, body: this.evbody() })
+    if (id.v === 'key') arg = this.strv(); let bind = null
+    if (this.isT('id') && Object.hasOwn(GIVES, id.v)) { bind = this.ident('name'); bind.nm = 1 } // on drag d -> x = d.x
+    return this.n('On', s, { ev: id.v, arg, name: bind && { name: bind.v, s: bind.s, e: bind.e }, body: this.evbody() })
   }
   arrow() { if (!this.eat('->')) return false; if (this.isT('path') || this.is('/')) this.fail('P039', {}); return true }
   evbody() { if (!this.arrow() && !this.hasBlock()) this.fail('P001', { want: '"->" or an indented block', got: this.show() }); return this.body('act') }
@@ -423,7 +429,26 @@ export class Parser {
   }
   cond(p) { if (this.eat('if')) { p.cond = this.expr(1); p.e = p.cond.e } return p }
   props(svg) { const out = []; while (this.isT('id')) { const k = this.k, adj = this.peek().v === '(' && !this.peek().sb; if (VARIANTS.has(k.v) && adj) { out.push(this.variant(svg)); continue } const d = propOf(k.v, svg); if (!d) { this.next(); out.push(this.cond({ k: 'Prop', s: k.s, e: k.e, name: k.v, look: true, args: [] })) } else out.push(this.prop(d, svg)) } return out }
-  variant(svg) { const k = this.next(); this.want('('); const props = this.props(svg); this.want(')'); return this.cond({ k: 'Prop', s: k.s, e: this.T[this.p - 1].e, name: k.v, group: props, args: [] }) }
+  variant(svg) { const k = this.next(); this.want('('); let size = null; if (WHEN[k.v].a) { size = this.expr(5, true); this.want(',') } const props = this.props(svg); this.want(')'); return this.cond({ k: 'Prop', s: k.s, e: this.T[this.p - 1].e, name: k.v, group: props, size, args: [] }) }
+  // linear(up, brand, clear 80%) وradial(at 50% 0, …) وconic(…) وpicture("/x.jpg", cover)
+  paintx() {
+    const k = this.next(), o = { fn: k.v, rep: false, dir: null, ang: null, pos: null, rad: null, stops: [], src: null, how: null }; k.nm = 0; this.want('(')
+    const word = (...a) => this.isT('id') && a.includes(this.k.v) && [',', ')'].includes(this.peek().v) ? this.next().v : null, spot = () => { if (!(this.isT('id') && this.k.v === 'at')) return; this.next(); o.pos = [this.expr(5, true), this.expr(5, true)] }
+    if (k.v === 'picture') { o.src = this.expr(); while (this.eat(',')) { if (this.isT('id') && this.k.v === 'at') spot(); else { const h = word('cover', 'contain', 'tile'); if (!h) this.fail('P016', { prop: 'picture', options: ['cover', 'contain', 'tile', 'at'], one: 'cover', got: this.show() }); o.how = h } } }
+    else {
+      const next = () => this.want(',')
+      if (word('repeat')) { o.rep = true; next() }
+      if (k.v === 'linear') { const d = word('up', 'down', 'start', 'end'); if (d) { o.dir = d; next() } else if (this.isT('num')) { o.ang = this.expr(5, true); next() } }
+      if (k.v === 'conic' && this.isT('num')) { o.ang = this.expr(5, true); next() }
+      if (k.v !== 'linear') { if (this.isT('id') && this.k.v === 'at') { spot(); next() } if (k.v === 'radial' && this.isT('num')) { o.rad = this.expr(5, true); next() } }
+      const place = () => !this.is(',') && !this.is(')') ? this.expr(5, true) : null
+      do { const c = this.expr(5, true), a = place(), b = a && place(); o.stops.push({ k: 'Stop$', s: c.s, e: (b || a || c).e, c, a, b }) } while (this.eat(','))
+      if (o.stops.length < 2) this.fail('P046', { name: k.v }, [k.s, this.k.e])
+    }
+    this.want(')'); return this.n('Paint', k, o)
+  }
+  // طبقة ثانية في bg: تدرج أو صورة أو لون صريح. غير كذا يمكن يكون اسم look
+  layer() { const c = this.k, adj = this.peek().v === '(' && !this.peek().sb; return c.t === 'color' || (c.t === 'id' && (adj ? PAINTS.has(c.v) || ['fade', 'mix', 'rgb'].includes(c.v) : COLORS.includes(c.v) && !propOf(c.v, false))) }
   // ترتيب قيم الخاصية كما ينكتب، لرسالة اللي كتبها بترتيب ثاني
   shape(name, def) { return [name, ...def[0].map(q => { const t = q.kw ? q.kw.join('|') : { dur: '300ms', color: 'brand', num: '2', text: '"…"', size: '20px', dim: '20px' }[q.replace('?', '')] || '4'; return q.opt || (!q.kw && q.endsWith('?')) ? `[${t}]` : t })].join(' ') }
   misplaced(p, svg, k) { const def = p && !p.look && propOf(p.name, svg); if (def && def[0].some(q => q.kw?.includes(k.v))) this.fail('P041', { got: k.raw || k.v, prop: p.name, shape: this.shape(p.name, def) }, [k.s, k.e]) }
@@ -438,12 +463,14 @@ export class Parser {
       const opt = spec.endsWith('?'), kind = spec.replace('?', '')
       if (opt) {
         const c = this.k, durT = c.t === 'num' && ['ms', 's', 'f'].includes(c.u)
-        const ok = kind === 'color' ? c.t === 'color' || (this.is('(') && c.sb) || (c.t === 'id' && !propOf(c.v, svg) && !VARIANTS.has(c.v) && c.v !== 'if') : kind === 'dur' ? durT || this.is('(') : (c.t === 'num' && !durT) || (this.is('(')) || (c.t === 'op' && c.v === '-' && c.sb && !this.peek().sb)
+        const ok = kind === 'paint' ? this.layer() : kind === 'text' ? c.t === 'str' : kind === 'pct' ? c.t === 'num' && c.u === '%' : kind === 'track' && c.t === 'id' ? ['auto', 'full', 'half', 'fit'].includes(c.v) && !(this.peek().v === '(' && !this.peek().sb) : kind === 'color' && k.v === 'shadow' && !args[1] ? false : kind === 'color' ? c.t === 'color' || (this.is('(') && c.sb) || (c.t === 'id' && !propOf(c.v, svg) && !VARIANTS.has(c.v) && c.v !== 'if') : kind === 'dur' ? durT || this.is('(') : (c.t === 'num' && !durT) || (this.is('(')) || (c.t === 'op' && c.v === '-' && c.sb && !this.peek().sb)
         if (!ok) { args.push(null); continue }
       }
       if (STMT_END.has(this.k.t) || this.is(')')) this.fail('P017', { prop: k.v, kind })
       if (this.isT('id')) this.misplaced({ name: k.v }, svg, this.k)
       if (kind === 'link') { args.push(this.isT('path') ? this.pathx() : this.expr(5)); continue }
+      if ((kind === 'paint' || kind === 'color') && this.isT('id') && PAINTS.has(this.k.v) && this.peek().v === '(' && !this.peek().sb) { if (kind === 'color') this.fail('P047', { prop: k.v }); args.push(this.paintx()); continue }
+      if (kind === 'font') { const m = this.ident('font name'); m.nm = 2; args.push({ k: 'Kw', font: true, s: m.s, e: m.e, v: m.v }); continue }
       if (kind === 'motion') { const m = this.ident('motion name'); m.nm = 2; args.push({ k: 'Kw', motion: true, s: m.s, e: m.e, v: m.v }); continue }
       args.push(this.expr(kind === 'text' ? 6 : 5, true))
     }
@@ -552,7 +579,7 @@ export class Parser {
   pathx() { const k = this.next(); return { k: 'Path', s: k.s, e: k.e, parts: k.v.map(p => p.text !== undefined ? { text: p.text } : { x: this.sub(p) }) } }
   primary() {
     const k = this.k
-    if (k.t === 'num') { this.next(); return this.n('Num', k, { v: k.v, u: k.u || '' }) }
+    if (k.t === 'num') { this.next(); return this.n('Num', k, { v: k.v, u: k.u || '', ...(k.dec && { dec: 1 }) }) }
     if (k.t === 'color') { this.next(); return this.n('Color', k, { v: k.v }) }
     if (k.t === 'str') {
       this.next(); const a = this.str(k)

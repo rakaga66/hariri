@@ -179,14 +179,15 @@ function $input(p, o, c) {
   if (!box && o.l) { const s = $el(L, 'span', o.hl ? '_vh' : ''); $tx(s, o.l) }
   const i = $el(L, t === 'area' ? 'textarea' : t === 'choice' ? 'select' : 'input'), A = (k, v) => { if (v !== undefined) $at(i, k, v) }
   if (t !== 'area' && t !== 'choice') A('type', { num: 'number', int: 'number', money: 'number', slider: 'range', check: 'checkbox', toggle: 'checkbox', pick: 'file', time: 'datetime-local' }[t] || t)
-  if (t === 'toggle') A('role', 'switch')
+  if (o.day) A('type', 'date'); if (t === 'toggle') A('role', 'switch')
+  if (o.sg) { const id = '_s' + (E.rn = (E.rn || 0) + 1), D = $el(L, 'datalist'); A('list', id); $at(D, 'id', id); $fx(() => { const l = o.sg(); $still(() => { if ($H && D.childNodes.length) return; D.textContent = ''; for (const x of l) $at($el(D, 'option'), 'value', $s(x)) }) }) }
   if (t === 'num') A('step', 'any'); if (t === 'money') A('step', String(1 / $env.f)); if (nums) { A('min', o.lo); A('max', o.hi) } else if (!box && t !== 'choice' && t !== 'pick' && t !== 'time') { A('minlength', o.lo || undefined); A('maxlength', o.hi) }
   if (o.req && !box) A('required', true); A('placeholder', o.placeholder); A('aria-label', o.al); A('id', o.id); A('name', o.name); A('rows', o.rows); A('accept', o.acc && (/^(image|video|audio)$/.test(o.acc) ? o.acc + '/*' : o.acc)); if (o.af) A('autofocus', true); if (o.dis) $on_(o.dis, v => { i.disabled = !!v })
   if (t === 'email') A('autocomplete', 'email'); if (t === 'password') A('autocomplete', 'current-password')
   if (box && o.l) { const s = $el(L, 'span', o.hl ? '_vh' : ''); $tx(s, o.l) } if (o.hint) { const s = $el(L, 'small'); $tx(s, o.hint) }
   const read = () => {
     if (box) return i.checked; const s = i.value
-    if (t === 'time') return s ? new Date(s).getTime() : o.opt ? null : $still(o.g)
+    if (t === 'time') return s ? new Date(o.day ? s + 'T00:00' : s).getTime() : o.opt ? null : $still(o.g)
     if (nums) { if (s.trim() === '') return o.opt ? null : o.lo > 0 ? (t === 'money' ? o.lo * $env.f : o.lo) : 0; const x = Number($digits(s)); return Number.isNaN(x) ? 0 : t === 'money' ? Math.round(x * $env.f) : t === 'int' ? Math.trunc(x) : x }
     return s === '' && o.opt ? null : s
   }
@@ -197,7 +198,7 @@ function $input(p, o, c) {
   } else if (t === 'pick') { if (E.ssr) return L } else if (box) $fx(() => { i.checked = !!o.g() }); else {
     const early = $H && !E.ssr && i.value !== i.defaultValue
     if (early) $still(() => o.s(read()))
-    $fx(() => { const v = o.g(); if (v != null && read() === v && i.value !== '') return; const s = v == null ? '' : t === 'time' ? $local(v) : t === 'money' ? String(v / $env.f) : String(v); if (i.value !== s && !(nums && i.value === '' && v === read())) i.value = s; else if (E.ssr) i.value = s })
+    $fx(() => { const v = o.g(); if (v != null && read() === v && i.value !== '') return; const s = v == null ? '' : t === 'time' ? $local(v).slice(0, o.day ? 10 : 16) : t === 'money' ? String(v / $env.f) : String(v); if (i.value !== s && !(nums && i.value === '' && v === read())) i.value = s; else if (E.ssr) i.value = s })
   }
   if (E.ssr) return L
   const put = v => { $run(() => o.s(v)); $flush() }
@@ -295,7 +296,8 @@ async function $nav(url, push, hops = 0) {
   const g = $guard(c); if (g && g !== '!' && hops < 5) return $nav($still(() => $href(g)), push, hops + 1)
   if (E.prime) { const r = await E.prime(url); if (t !== $nav.t) return; if (r.to && hops < 5) return $nav(r.to, push, hops + 1); if (r.cache) { E.cache = r.cache; E.at = r.c } if ('me' in r) $me.set(r.me) }
   E.status = 200; if (g === '!') E.status = 403
-  if (E.moved) E.moved(url, push, l); $lng.set(l); $path.set($read(p)); $cur.set(g === '!' ? { deny: 1 } : { ...c }); $flush(); E.keep = null; if (E.arrived) E.arrived(q, push)
+  const show = () => { if (E.moved) E.moved(url, push, l); $lng.set(l); $path.set($read(p)); $cur.set(g === '!' ? { deny: 1 } : { ...c }); $flush(); E.keep = null; if (E.arrived) E.arrived(q, push) }
+  if ($app.travel && E.anim && E.doc.startViewTransition) { const v = E.doc.startViewTransition(show); v.finished.catch(() => {}); v.ready.catch(() => {}); await v.updateCallbackDone } else show()
 }
 function $page(q, c) {
   if (c.none || c.deny) { const n = $el(q, 'main', '_c _p'); if (c.none) $missing(n); else { const t = $el(n, 'p', '_e'); $tx(t, $env.lang === 'ar' ? 'ما عندك صلاحية لهذي الصفحة' : 'You do not have access to this page') } return }
@@ -334,4 +336,79 @@ function $focus(id) { $M.push(() => E.focus && E.focus(id)); if (!$P) { $P = 1; 
 function $confirm(t) { return E.confirm ? E.confirm(t) : true }
 function $reload() { if (E.reload) E.reload() }
 function $src(f) { return f && f.url }
-export { $here, $flush, $saved, $cell, $memo, $fx, $still, $scope, $drop, $bind, $clean, $mount, $watch, $tick, $bg, $el, $tx, $at, $cl, $sv, $html, $icon, $md, $native, $exit, $dyn, $if, $pick, $ready, $missing, $away, $each, $move, $on, $form, $input, $radios, $dialog, $follow, $notice, $head, $me, $live, $res, $ask, $call, $mut, $change, $del, $auth, $route, $lang, $dark, $setdark, $setlang, $go, $start, $copy, $download, $scrollto, $focus, $confirm, $reload, $src, $put, $kn, $label }
+// ─── حركة ومؤشر ورسم ───
+// كل كلمة قطعة لحالها، فتتحرك لحالها. الحرف العربي ما ينفصل عن كلمته
+function $words(n, v) {
+  const put = (q, s) => { const w = s.split(/\s+/).filter(Boolean); n.style.setProperty('--n', String(w.length)); w.forEach((t, i) => { if (i) $tx(q, ' '); const k = $el(q, 'span', '_wd'); k.style.setProperty('--i', String(i)); $tx(k, t) }) }
+  if (typeof v !== 'function') return put(n, String(v ?? '')); let last, own
+  $fx(() => { const s = String(v() ?? ''); if (s === last) return; const first = last === undefined; last = s; if (first) { put(n, s); own = n.childNodes.length; return } for (; own > 0; own--) n.firstChild.remove(); const f = $frag(n); put(f, s); own = f.childNodes.length; n.insertBefore(f, n.firstChild) })
+}
+const $raf = f => typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : 0, $unraf = id => { if (id) cancelAnimationFrame(id) }
+// رقم يمشي لقيمته الجديدة بدل ما ينط لها
+function $tween(f, ms = 600) {
+  const c = $cell(0); let id = 0, first = 1; $S && $S.push(() => $unraf(id))
+  $fx(() => { const b = f(); $still(() => { $unraf(id); id = 0; const a = c.n.v; if (first || a === b || !E.anim || E.ssr || E.test) { first = 0; return c.set(b) } let t0 = 0; const go = t => { t0 ||= t; const k = ms > 0 ? Math.min(1, (t - t0) / ms) : 1; c.set(k === 1 ? b : a + (b - a) * (1 - (1 - k) ** 3)); id = k < 1 ? $raf(go) : 0; $flush() }; id = $raf(go) }) }); return c
+}
+function $frame(h) { $mount(() => { let id = 0, last = 0; const go = t => { const d = last ? Math.min(100, t - last) : 0; last = t; id = $raf(go); $run(h, d); $flush() }; id = $raf(go); $S.push(() => $unraf(id)) }) }
+// مكان المؤشر داخل العنصر. along من بداية السطر: يمين في العربي ويسار في الإنجليزي
+function $spot(n, e, o) {
+  const q = n.getBoundingClientRect ? n.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, kx = n.$cw && q.width ? n.$cw / q.width : 1, ky = n.$ch && q.height ? n.$ch / q.height : 1, x = (e.clientX || 0) - q.left, y = (e.clientY || 0) - q.top, part = (a, b) => b ? Math.min(1, Math.max(0, a / b)) : 0
+  return { x: x * kx, y: y * ky, dx: (o ? e.clientX - o[0] : e.movementX || 0) * kx, dy: (o ? e.clientY - o[1] : e.movementY || 0) * ky, along: part(q.width && getComputedStyle(n).direction === 'rtl' ? q.width - x : x, q.width), down: part(y, q.height), width: q.width * kx, height: q.height * ky }
+}
+// السحب: المؤشر يبقى مع العنصر حتى لو طلع برا، واللمس ما يحرك الصفحة معه
+function $hold(n) {
+  if (n.$hd) return; n.$hd = 1; if (n.style.touchAction !== undefined) { n.style.touchAction = 'none'; n.style.userSelect = 'none' }
+  n.addEventListener('pointerdown', e => { const b = e.target.closest?.('a,button,input,select,textarea,summary'); if (e.button || (b && b !== n && n.contains(b))) return; n.$o = [e.clientX, e.clientY]; try { n.setPointerCapture(e.pointerId) } catch {} })
+  n.addEventListener('lostpointercapture', () => { n.$o = null })
+}
+function $ev(p, k, h) {
+  if (E.ssr) return; const n = p.$p || p, run = v => { $run(h, v); $flush() }, on = (ev, f, o) => n.addEventListener(ev, f, o), W = E.test ? null : window
+  if (k[0] !== '@') return on(k, e => { if (k === 'wheel' || k === 'contextmenu') e.preventDefault(); const m = e.deltaMode ? 16 : 1; run(k === 'wheel' ? { dx: (e.deltaX || 0) * m, dy: (e.deltaY || 0) * m } : $spot(n, e)) }, { passive: false })
+  if (k === '@drag' || k === '@release') { $hold(n); if (k === '@drag') return on('pointermove', e => { if (n.$o) run($spot(n, e, n.$o)) }); for (const q of ['pointerup', 'pointercancel']) on(q, e => { if (n.$o) run($spot(n, e, n.$o)) }); return }
+  if (!W) return
+  if (k === '@scroll') {
+    const page = n.$pg, t = page ? W : n, read = () => { const q = page ? E.doc.scrollingElement : n, mx = q.scrollWidth - q.clientWidth, my = q.scrollHeight - q.clientHeight, x = Math.abs(q.scrollLeft), y = q.scrollTop; return { x, y, along: mx > 0 ? Math.min(1, x / mx) : 0, down: my > 0 ? Math.min(1, y / my) : 0 } }
+    let id = 0; const f = () => { id ||= $raf(() => { id = 0; run(read()) }) }; t.addEventListener('scroll', f, { passive: true }); if ($S) $S.push(() => { t.removeEventListener('scroll', f); $unraf(id) }); return $mount(() => { const v = read(); if (v.x || v.y) run(v) })
+  }
+  $mount(() => {
+    let o, was = false
+    if (k === '@resize') o = new ResizeObserver(() => run({ width: n.offsetWidth, height: n.offsetHeight })); else o = new IntersectionObserver(l => { const v = l.at(-1).isIntersecting; if (v === was) return; was = v; if (v === (k === '@seen')) run() }, { rootMargin: '-12% 0px' })
+    o.observe(n); $S.push(() => o.disconnect())
+  })
+}
+function $canvas(n, w, h) { for (const [k, q, v] of [['$cw', '--cw', w], ['$ch', '--ch', h]]) $on_(v, x => { n[k] = x; n.style.setProperty(q, String(x)); if (n.$again) n.$again() }) }
+const $IMG = new Map()
+// القلم: نفس وحدات اللوحة في كل شاشة، والألوان من ألوان البرنامج
+function $pen(n, c, again) {
+  const s = getComputedStyle(n), C = new Map(), ink = v => { let q = C.get(v); if (!q) C.set(v, q = String(v).replace(/var\((--[\w-]+)\)/g, (_, k) => s.getPropertyValue(k).trim()).replace(/currentcolor/gi, s.color)); return q }
+  const line = (pts, f, w = 2) => { if (!pts.length) return; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); if (pts.length === 1) c.lineTo(pts[0][0], pts[0][1]); if (w) { c.strokeStyle = ink(f); c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke() } else { c.closePath(); c.fillStyle = ink(f); c.fill() } }
+  const arc = (x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7) }, say = (x, y, t, f, z, a) => { c.fillStyle = ink(f); c.font = `${s.fontWeight} ${z}px ${s.fontFamily}`; c.direction = s.direction; c.textAlign = a; c.textBaseline = a === 'center' ? 'middle' : 'alphabetic'; c.fillText(t, x, y) }
+  return {
+    width: n.$cw, height: n.$ch, rect(x, y, w, h, f, r = 0) { c.fillStyle = ink(f); c.beginPath(); c.roundRect(x, y, w, h, r); c.fill() }, circle(x, y, r, f) { arc(x, y, r); c.fillStyle = ink(f); c.fill() }, ring(x, y, r, f, w = 2) { arc(x, y, r); c.strokeStyle = ink(f); c.lineWidth = w; c.stroke() },
+    line(a, b, x, y, f, w) { line([[a, b], [x, y]], f, w || 2) }, path(l, f, w) { line(l, f, w || 2) }, area(l, f) { line(l, f, 0) }, text(x, y, t, f, z = 16) { say(x, y, t, f, z, 'start') }, centered(x, y, t, f, z = 16) { say(x, y, t, f, z, 'center') },
+    image(u, x, y, w, h) { u = $based($url(u)); let i = $IMG.get(u); if (!i) { i = new Image(); i.src = u; $IMG.set(u, i) } if (i.complete) { if (i.naturalWidth) c.drawImage(i, x, y, w, h) } else i.addEventListener('load', again, { once: true }) }
+  }
+}
+// الرسمة نتيجة القيم: أي قيمة تقراها وتتغير، تنرسم من جديد
+function $draw(p, h) {
+  if (E.ssr || E.test) return; const n = p.$p || p
+  $mount(() => {
+    const c = n.getContext('2d'), v = $cell(0), again = () => { v.set(v.n.v + 1); $flush() }, o = new ResizeObserver(again), m = matchMedia('(prefers-color-scheme:dark)'); n.$again = again; o.observe(n); m.addEventListener('change', again); if (E.doc.fonts) E.doc.fonts.ready.then(() => { if (n.isConnected) again() }); $S.push(() => { o.disconnect(); m.removeEventListener('change', again); n.$again = null })
+    $fx(() => {
+      $drk(); v(); const W = n.$cw, H = n.$ch, k = Math.min(4, Math.max(1, (n.clientWidth / W || 1) * (devicePixelRatio || 1))), w = Math.round(W * k), q = Math.round(H * k)
+      if (n.width !== w) n.width = w; if (n.height !== q) n.height = q; c.setTransform(w / W, 0, 0, q / H, 0, 0); c.clearRect(0, 0, W, H); try { h($pen(n, c, again)) } catch (e) { $oops(e) }
+    })
+  })
+}
+function $menu(p, t, c, b, say) {
+  const n = $el(p, 'div', c), k = $el(n, 'button', b), id = '_m' + (E.rn = (E.rn || 0) + 1); $at(k, 'type', 'button'); $at(k, 'popovertarget', id); if (say) $at(k, 'aria-label', say); $tx(k, t)
+  const q = $el(n, 'div', '_c _mp'); $at(q, 'id', id); $at(q, 'popover', true); if (!E.ssr) q.addEventListener('click', e => { if (e.target.closest && e.target.closest('a,button') && q.hidePopover) q.hidePopover() }); return n
+}
+function $pic(v) { return $urlcss($based($url(v && v.url ? v.url : v))) }
+// تشغيل فيديو أو صوت، والقفز لوقت فيه، وملء الشاشة، والمشاركة
+const $by = f => { $M.push(() => !E.ssr && !E.test && $run(f)); if (!$P) { $P = 1; queueMicrotask($flush) } }, $calm = q => { if (q && q.catch) q.catch(() => {}) }
+function $playback(id, on) { $by(() => { const n = E.doc.getElementById(id); if (n && n.play) on ? $calm(n.play()) : n.pause() }) }
+function $seek(id, ms) { $by(() => { const n = E.doc.getElementById(id); if (n && 'currentTime' in n) n.currentTime = ms / 1000 }) }
+function $fullscreen(id) { if (E.ssr || E.test) return; const D = E.doc, n = D.getElementById(id); if (D.fullscreenElement) $calm(D.exitFullscreen()); else if (n && n.requestFullscreen) $calm(n.requestFullscreen()) }
+function $share(t, u) { if (E.ssr || E.test) return; const url = new URL($based($href(u)), location.href).href; if (navigator.share) $calm(navigator.share({ title: t, url })); else if (E.copy) $calm(E.copy(url)) }
+export { $words, $tween, $frame, $ev, $canvas, $draw, $menu, $pic, $playback, $seek, $fullscreen, $share, $here, $flush, $saved, $cell, $memo, $fx, $still, $scope, $drop, $bind, $clean, $mount, $watch, $tick, $bg, $el, $tx, $at, $cl, $sv, $html, $icon, $md, $native, $exit, $dyn, $if, $pick, $ready, $missing, $away, $each, $move, $on, $form, $input, $radios, $dialog, $follow, $notice, $head, $me, $live, $res, $ask, $call, $mut, $change, $del, $auth, $route, $lang, $dark, $setdark, $setlang, $go, $start, $copy, $download, $scrollto, $focus, $confirm, $reload, $src, $put, $kn, $label }

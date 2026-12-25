@@ -185,6 +185,20 @@ Q002|{name} has to wait, and small functions cannot wait|Use a "for" loop.|{name
 X001|This example is wrong: got {got}|Either the function or the example has a mistake.|المثال غلط: الناتج {got}|الخطأ في الدالة أو في المثال نفسه.
 X003|The compiler failed on this line: {why}|This is a bug in Hariri, not in your program. Try writing the line another way, and report it with the code that caused it.|المترجم تعطل عند هالسطر: {why}|هذا عيب في Hariri نفسها، مو في برنامجك. جرّب تكتب السطر بطريقة ثانية، وبلّغ عنه مع الكود اللي سببه.
 X002|This example cannot run while compiling: {why}|Examples use pure functions only.|ما يقدر المثال يشتغل وقت الترجمة: {why}|الأمثلة للدوال النقية بس.
+P046|{name} needs at least two colours|For example: bg {name}(brand, paper). One colour alone is: bg brand|{name} يحتاج لونين على الأقل|مثال: bg {name}(brand, paper). ولون واحد: bg brand
+P047|{prop} takes one plain colour|Gradients and pictures go in bg, color and mask.|{prop} ياخذ لون واحد|التدرجات والصور مكانها bg وcolor وmask.
+P048|{prop} needs a value written out here|It goes into the stylesheet when the program is built. For example: {want}|{prop} يحتاج قيمة مكتوبة هنا|تدخل ملف الأنماط وقت البناء. مثال: {want}
+P049|These zones do not make a grid|Every line has the same number of names, and each name covers one rectangle. A dot is an empty cell.|هالأماكن ما تكوّن شبكة|كل سطر فيه نفس عدد الأسماء، وكل اسم يغطي مستطيل واحد. والنقطة خانة فاضية.
+P050|say only works in a layer|Write it inside behind(…), front(…) or marker(…): front(say "New")|say ما تشتغل إلا في طبقة|اكتبها داخل behind(…) أو front(…) أو marker(…): front(say "جديد")
+P051|{name}(…) does not work here|group and not hold a state: group(hover(color brand)), not(first(edge top)). behind, front and other parts come last: hover(front(opacity 1)).|{name}(…) ما تشتغل هنا|group وnot داخلهم حالة: group(hover(color brand)) وnot(first(edge top)). وbehind وfront وباقي الأجزاء تجي آخر شي: hover(front(opacity 1)).
+P052|{name} cannot change with {state}(…)|It is part of the element, not of its style. Use a condition: {name} if …|{name} ما تتغير بـ {state}(…)|هي من العنصر نفسه، مو من شكله. استخدم شرط: {name} if …
+P053|reveal and scrub both follow the scroll|Keep one of them.|reveal وscrub الاثنين يمشون مع التمرير|خل واحد منهم.
+P054|A condition does not go inside {state}(…)|Put it after the bracket: {state}(…) if …|الشرط ما ينحط داخل {state}(…)|حطه بعد القوس: {state}(…) if …
+P055|tween goes in a let of a page or a view|let shown = tween(total, 600ms)|مكان tween في let داخل صفحة أو view|let shown = tween(total, 600ms)
+P056|This address has to start with a fixed https site|The browser only opens frames from sites the program names: embed "https://www.youtube-nocookie.com/embed/{{id}}"|العنوان لازم يبدأ بموقع https ثابت|المتصفح ما يفتح إلا المواقع المكتوبة في البرنامج: embed "https://www.youtube-nocookie.com/embed/{{id}}"
+P057|on {ev} works only inside {tag}|Write it under the element, two spaces in: canvas 600 300, then on draw pen ->|on {ev} تشتغل داخل {tag} بس|اكتبها تحت العنصر بمسافتين: canvas 600 300، وتحته on draw pen ->
+P058|{tag} is not in its place|It goes straight inside a table: thead before the rows, tfoot after them.|{tag} مو في مكانه|مكانه داخل table مباشرة: thead قبل الصفوف، وtfoot بعدها.
+N024|No font called "{name}" in theme|Add it: theme, then {name} "Font name" from "/fonts/file.woff2"|ما فيه خط باسم «{name}» في theme|أضفه: theme، وتحته {name} "اسم الخط" from "/fonts/file.woff2"
 W001|Views start with a capital letter|Rename it: {name}|أسماء view تبدأ بحرف كبير|غيّر الاسم: {name}
 W002|This page has more than one title|Only the last one counts.|الصفحة لها أكثر من title|ينحسب الأخير بس.
 W003|This line never runs|The line above always leaves.|السطر هذا ما يشتغل أبدًا|السطر اللي فوقه يطلع دايمًا.

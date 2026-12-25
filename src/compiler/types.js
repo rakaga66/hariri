@@ -4,7 +4,7 @@ import { Parser } from './parser.js'
 import { lex } from './lexer.js'
 
 export const P = k => ({ k })
-export const T = { num: P('num'), int: P('int'), text: P('text'), flag: P('flag'), time: P('time'), dur: P('dur'), money: P('money'), color: P('color'), size: P('size'), none: P('none'), file: P('file'), json: P('json'), unit: P('unit'), err: P('err'), page: P('page') }
+export const T = { num: P('num'), int: P('int'), text: P('text'), flag: P('flag'), time: P('time'), dur: P('dur'), money: P('money'), color: P('color'), size: P('size'), none: P('none'), file: P('file'), json: P('json'), unit: P('unit'), err: P('err'), page: P('page'), pen: P('pen') }
 export const list = of => ({ k: 'list', of })
 export const opt = of => of.k === 'opt' || of.k === 'none' || of.k === 'err' ? of : ({ k: 'opt', of })
 export const map = of => ({ k: 'map', of })
@@ -163,6 +163,7 @@ export const METHODS = {
   kind: S({ label: 'text', name: 'text' }),
   json: S({ get: '(text) json?', text: 'text?', num: 'num?', list: 'list json' }),
   file: S({ url: 'text', name: 'text', size: 'int', type: 'text' }),
+  pen: S({ width: 'num', height: 'num', rect: '(num, num, num, num, color, num=)', circle: '(num, num, num, color)', ring: '(num, num, num, color, num=)', line: '(num, num, num, num, color, num=)', text: '(num, num, text, color, num=)', centered: '(num, num, text, color, num=)', path: '(list list num, color, num=)', area: '(list list num, color)', image: '(text, num, num, num, num)' }),
   flag: S({}), color: S({}), size: S({})
 }
 export const MUTS = { list: { add: '(a)', remove: '(a)', removeat: '(int)', clear: '', insert: '(int, a)', toggle: '(a)' }, map: { set: '(text, a)', remove: '(text)', clear: '' } }
@@ -172,6 +173,8 @@ export const FNS = {
   mix: { sig: '(color, color, num) color' }, fade: { sig: '(color, num) color' }, json: { sig: '(a) text' }, parse: { sig: '(text) json?' }, money: { sig: '(num) money' }, map: { sig: '() map a' }, rgb: { sig: '(int, int, int) color' },
   wait: { sig: '(duration)', fx: 'wait' }, hash: { sig: '(secret text) text', fx: 'srv' }, sign: { sig: '(text, secret text) text', fx: 'srv' }, same: { sig: '(secret text, secret text) flag', fx: 'srv' },
   copy: { sig: '(text)', fx: 'ui' }, download: { sig: '(text, text)', fx: 'ui' }, scrollto: { sig: '(text)', fx: 'ui' }, focus: { sig: '(text)', fx: 'ui' }, confirm: { sig: '(text) flag', fx: 'ui' }, reload: { sig: '()', fx: 'ui' },
+  sin: { sig: '(num) num' }, cos: { sig: '(num) num' }, atan: { sig: '(num, num) num' }, lerp: { sig: '(num, num, num) num' }, tween: { sig: '(num, duration=) num' },
+  playback: { sig: '(text, flag)', fx: 'ui' }, seek: { sig: '(text, duration)', fx: 'ui' }, fullscreen: { sig: '(text)', fx: 'ui' }, share: { sig: '(text, text)', fx: 'ui' },
   login: { sig: '(text, text)', fx: 'auth' }, logout: { sig: '()', fx: 'auth' }, time: { sig: '(int, int, int) time' }
 }
 export const HTTP = { get: '(text, {headers map secret text}=) {status int, ok flag, text text, json json}', post: '(text, secret json, {headers map secret text}=) {status int, ok flag, text text, json json}' }
