@@ -52,5 +52,14 @@ try {
     // الانتقال بين الصفحات: العنوان المشترك له اسم، والصفحة تتبدل
     await p.eval('window.$v=0;(f=>{document.startViewTransition=function(g){window.$v++;return f.call(document,g)}})(document.startViewTransition);scrollTo(0,99999)'); ok('shared name', await p.eval('getComputedStyle(document.querySelector("h1")).viewTransitionName'), 'v-title'); assert.deepEqual(quiet(p), [])
   }
+  { // ٤. السحب فوق صورة أو كلام محدد، والمنزلق بالكسور، واللون المحفوظ
+    const p = await b.page({ width: 1000, height: 900 }); await p.goto(s.url + '/pull'); await wait(300); const say = id => p.eval(`document.getElementById(${JSON.stringify(id)}).textContent`)
+    const pull = async (x, y, k = 5) => { await mouse(p, 'mouseMoved', x, y); await mouse(p, 'mousePressed', x, y, { buttons: 1 }); for (let i = 1; i <= k; i++) { await mouse(p, 'mouseMoved', x + i * 20, y, { buttons: 1 }); await wait(25) } await mouse(p, 'mouseReleased', x + k * 20, y); await wait(60) }
+    ok('a slider leaves a fraction alone', await say('pz'), 'z 2 w 1'); ok('a slider for fractions has fine steps', await p.eval('[...document.querySelectorAll("input[type=range]")].map(i=>i.step+" "+i.value).join()'), '0.01 2,1 1')
+    await p.eval('(i=>{i.value=4;i.dispatchEvent(new Event("input",{bubbles:true}))})(document.querySelector("input[type=range]"))'); await wait(60); ok('a slider reaches its end', await say('pz'), 'z 4 w 1')
+    await p.eval(`new Promise(r=>{const i=document.querySelector('#pi img');i.onload=()=>r(1);i.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="red"/></svg>')})`); const i = await box(p, 'pi'); await pull(i.x + 40, i.y + 60); ok('drag works over an image', await say('po'), 'a 100 b 0')
+    await p.eval('(r=>{r.selectNodeContents(document.getElementById("pw"));getSelection().removeAllRanges();getSelection().addRange(r)})(document.createRange())'); const t = await box(p, 'pw'); await pull(t.x + 20, t.y + 10); ok('drag works over selected words', await say('po'), 'a 100 b 100')
+    await p.click('Blue'); await p.click('Wide'); await wait(80); await p.goto(s.url + '/pull'); await wait(300); ok('a saved colour comes back', await css(p, 'pc', 'background-color'), 'rgb(0, 0, 255)'); ok('a saved size comes back', await css(p, 'pf', 'width'), '112px'); assert.deepEqual(quiet(p), [])
+  }
   if (bad.length) { console.log(bad.map(x => '  ✗ ' + x).join('\n')); console.log(`FAIL design ${bad.length} of ${n} measurements`); process.exitCode = 1 } else console.log(`PASS design ${n} measurements on`, b.version)
 } finally { await b.close(); await s.close() }

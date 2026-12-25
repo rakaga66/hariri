@@ -182,6 +182,10 @@ export function $sz(op, a, b) {
 export function $quote(v) { return `"${$say(v).replace(/[\\"]/g, '\\$&').replace(/[\n\r\f<]/g, c => `\\${c.codePointAt(0).toString(16)} `)}"` }
 export function $ident(v) { return 'v-' + $say(v).replace(/[^\p{L}\p{N}_-]/gu, c => '_' + c.codePointAt(0).toString(36)) }
 export function $urlcss(v) { return `url(${$quote($url(v))})` }
+// خط متقطع: أرقام بس. ولون ومقاس: الصيغ المعروفة بس. كل شي غيرها ممكن يكون كلام زائر
+export function $dash(v) { v = $say(v); return /^\s*\d*\.?\d+%?([\s,]+\d*\.?\d+%?)*\s*$/.test(v) ? v.trim() : 'none' }
+export function $iscolor(v) { return typeof v === 'string' && v.length <= 200 && /^(#[0-9a-f]{3,8}|(var|rgb|color-mix)\([\w\s#%,.()/-]*\))$/i.test(v) && !/url|expression/i.test(v) }
+export function $issize(v) { return typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && v.length <= 200 && /^(-?[\d.]+[a-z%]*|(calc|min|max|clamp)\([\w\s%,.()*/+-]*\))$/i.test(v) }
 export function $size(v) { return typeof v === 'number' ? $num(v * .25) + 'rem' : v }
 export function $url(u) { u = String(u ?? ''); return /^(javascript|data|vbscript):/i.test(u.replace(/[\u0000-\u0020\u007f-\u00a0]+/g, '')) && !/^data:image\/(png|jpe?g|gif|webp);/i.test(u) ? '#' : u } // المتصفح يتجاهل المسافات والرموز المخفية داخل اسم البروتوكول
 export function $enc(v) { return encodeURIComponent($s(v)) }

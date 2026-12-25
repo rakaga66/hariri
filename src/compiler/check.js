@@ -6,6 +6,7 @@ import { TAGS, propOf, VARIANTS, WHEN, GIVES, COLORS, MOTION_NAMES } from './voc
 import { near } from './diag.js'
 import { contrast, THEME } from './color.js'
 import { constant } from './eval.js'
+import { $dash } from '../runtime/std.js'
 const secs = ms => +(ms / 1000).toFixed(3) + 's'
 
 // أسماء من لغات ثانية مالها تعريف هنا
@@ -598,7 +599,7 @@ export class Checker {
       if (a.k === 'Range') { if (a.a) this.x(a.a); if (a.b) this.x(a.b); a.ty = T.size; return }
       if (kind === 'color' || kind === 'paint') { const o = this.colorCtx; this.colorCtx = true; this.fit(a, T.color, p.name); this.colorCtx = o; return }
       if (kind === 'dur') return this.fit(a, T.dur, p.name)
-      if (kind === 'text') { this.leak(a, this.x(a), 'page'); return }
+      if (kind === 'text') { this.leak(a, this.x(a), 'page'); const v = p.name === 'dash' ? constant(a) : undefined; if (typeof v === 'string' && $dash(v) === 'none') this.err(a, 'P060', { got: v }); return }
       if (a.k === 'Id' && (a.name === 'full' || a.name === 'half' || a.name === 'auto' || a.name === 'fit') && !this.look(a.name)) { a.k = 'Kw'; a.v = { full: '100%', half: '50%', auto: 'auto', fit: 'fit-content' }[a.name]; return }
       const t = this.x(a), q = r(t).k; if (!['num', 'int', 'size', 'err', 'var'].includes(q)) this.err(a, 'T006', { want: kind === 'num' || kind === 'int' ? 'num' : 'size', got: show(t) }); else if (kind === 'level' ? p.args[1] ? false : q === 'size' : q === 'size' && (kind === 'num' || kind === 'int')) this.err(a, 'T006', { want: 'num', got: 'size' })
     })
@@ -737,9 +738,9 @@ export class Checker {
     throw Error('expr ' + n.k)
   }
   // كلمة عربية جديدة مثل انتقال(…): اسم لو أحد سماه، وإلا فهي كلمة اللغة
-  word(n) { if (n.kw && !this.look(n.name) && !this.colors.has(n.name)) { n.name = n.kw; n.kw = null } }
+  ownWord(n) { if (n.kw && !this.look(n.name) && !this.colors.has(n.name)) { n.name = n.kw; n.kw = null } }
   id(n, want) {
-    this.word(n); const s = this.look(n.name)
+    this.ownWord(n); const s = this.look(n.name)
     if (s?.field) {
       let q = s.field.up; let clash = null; for (let z = q; z; z = z.up) { const o = z.v?.get(n.name); if (o && !o.top && o.kind !== 'it') { clash = o; break } }
       if (clash && !this.ctx.by) this.err(n, 'N012', { name: n.name, store: s.field.fields.st.name })
@@ -807,6 +808,7 @@ export class Checker {
     const t = this.memOf(n, q); return wrap(t)
   }
   memOf(n, q) {
+    if (n.kw && !(q.k === 'row' ? q.st.fmap[n.name] : ['rec', 'shape'].includes(q.k) && n.name in fieldsOf(q))) { n.name = n.kw; n.kw = null } // .الأول كلمة من اللغة، إلا لو السجل فيه حقل بهالاسم
     if (q.k === 'row') { if (n.name === 'id' || q.st.fmap[n.name]) return this.fieldOf(n, q, n.name); this.err({ s: n.ns, e: n.ne }, 'N004', { name: n.name, on: q.st.name, near: near(n.name, Object.keys(q.st.fmap)) }); return T.err }
     if (q.k === 'rec' || q.k === 'shape') { const f = fieldsOf(q); if (n.name in f) return this.nw(n) || f[n.name]; this.err({ s: n.ns, e: n.ne }, 'N004', { name: n.name, on: show(q), near: near(n.name, Object.keys(f)) }); return T.err }
     if (q.k === 'page') { n.meth = 'page'; if (n.name === 'text' || n.name === 'path' || n.name === 'title') return T.text; if (n.name === 'status') return T.int }
@@ -895,7 +897,7 @@ export class Checker {
   // حالة معها قيم، باسمها لحالها أو باسم نوعها قبلها
   made(n, d, c, A) { const mp = new Map(d.tps.map(p => [p, tvar()])); n.ccase = { c, d }; if (A.length > c.fields.length) { this.err(n, 'T014', { name: c.name, want: c.fields.length, got: A.length }); A.forEach(a => this.x(a)) } else this.args(n, c.fields, c.fields.map(f => subst(f.ty, mp)), A, c.name); return { k: 'kind', d, args: d.tps.map(p => mp.get(p)) } }
   call(n, want) {
-    const f = n.f, A = n.args; if (f.k === 'Id') this.word(f)
+    const f = n.f, A = n.args; if (f.k === 'Id') this.ownWord(f)
     if (f.k === 'Mem' && f.o.k === 'Id') { const s = this.look(f.o.name), c = s?.kind === 'kind' && s.d.cases.find(x => x.name === f.name); if (c) { f.o.sym = s; this.ref(s, f.o); return this.made(n, s.d, c, A) } } // Answer.got(3)
     if (f.k === 'Id') {
       let s = this.look(f.name); if (s?.kind === 'film') s = null

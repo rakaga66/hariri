@@ -443,7 +443,7 @@ export class Gen {
   }
   deco(n, R, b) {
     let o = ''; for (const c of R.cond) o += this.dynDeco(c.cond, v => `$cl(${n},${J(c.cls)},${v});`, 'cond')
-    for (const v of R.vars) { const fm = { step: '$size', dim: '$size', size: '$size', em: '$em', dur: '$ms', quote: '$quote', name: '$ident', url: '$pic' }[v.kind]; o += this.dynDeco(v.a, s => { const w = s.startsWith('()=>'); const e = w ? s.slice(4) : s; return `$sv(${n},"${v.n}",${w ? '()=>' : ''}${fm ? `${fm}(${e})` : e});` }) }
+    for (const v of R.vars) { const fm = { step: '$size', dim: '$size', size: '$size', em: '$em', dur: '$ms', quote: '$quote', name: '$ident', url: '$pic', dash: '$dash' }[v.kind]; o += this.dynDeco(v.a, s => { const w = s.startsWith('()=>'); const e = w ? s.slice(4) : s; return `$sv(${n},"${v.n}",${w ? '()=>' : ''}${fm ? `${fm}(${e})` : e});` }) }
     if (R.fit) o += this.dynDeco(R.fit, s => { const w = s.startsWith('()=>'); return `$fit(${n},${w ? '()=>' : ''}$size(${w ? s.slice(4) : s}));` })
     if (b.tag === 'canvas') { this.live(); o += this.dynDeco(b.args[0], w => `$canvas(${n},${w},${this.dyn(b.args[1])});`) }
     if (R.exit) o += `$exit(${n},${J(R.exit.m)},${R.exit.d});`; if (R.flags.follow) { this.live(); o += `$follow(${n});` } return o
@@ -567,7 +567,7 @@ export class Gen {
     if (ty.lo !== undefined) o.push(`lo:${ty.lo}`); if (ty.hi !== undefined) o.push(`hi:${ty.hi}`); for (const p of ['hint', 'placeholder']) if (g(p)) o.push(`${p}:${this.dyn(g(p).args[0], 'show')}`); for (const p of ['id', 'name']) if (g(p)) o.push(`${p}:${this.x(g(p).args[0])}`)
     if (g('suggest')) o.push(`sg:()=>${this.x(g('suggest').args[0])}`); if (g('dateonly')) o.push('day:1')
     if (g('rows')) o.push(`rows:${this.x(g('rows').args[0])}`); if (g('autofocus')) o.push('af:1'); if (g('disabled')) o.push(`dis:${g('disabled').cond ? '()=>' + this.cond(g('disabled').cond) : '1'}`); if (ty.media || g('accept')) o.push(`acc:${J(g('accept')?.args[0]?.v || ty.media)}`); if (g('within')) { const w = g('within').args[0]; if (w.k === 'Range') o.push(`lo:${this.x(w.a)}`, `hi:${this.x(w.b)}`) }
-    if (ty.lo === undefined && ty.hi === undefined && t === 'slider' && !g('within')) o.push('lo:0', 'hi:100')
+    if (ty.lo === undefined && ty.hi === undefined && t === 'slider' && !g('within')) o.push('lo:0', 'hi:100'); if (t === 'slider' && ty.k === 'num') o.push('fine:1')
     const radio = t === 'pick' && ty.k !== 'file'; if (t === 'choice' || radio) { const fr = g('from')?.args[0]; if (fr) { const of = this.un(r(fr.ty).of), nm = of.k === 'row' || of.k === 'rec' || of.k === 'shape' ? null : 1; o.push(`o:()=>${this.x(fr)}${r(r(fr.ty).of).k === 'opt' ? '.filter(v=>v!=null)' : ''}`); if (!nm) { const lab = rowLabel(of); o.push(`ol:v=>v==null?"":v.${lab}`) } else if (of.k === 'kind') o.push(`ol:v=>$label(${this.kd(of.d)},v)`) } else o.push(`o:()=>${J(ty.d.cases.filter(c => !c.fields.length).map(c => c.name))}`, `ol:v=>$label(${this.kd(ty.d)},v)`) }
     const n = '$n' + ++this.hoist; let s = `const ${n}=${radio ? '$radios' : '$input'}(p,{${o.join(',')}},${J(radio ? cls + ' _fr' : cls)});` + this.deco(n, R, b)
     const on = b.body.filter(q => q.k === 'On'); if (b.act) s += `$on(${n},"change",${this.handler(b.act, 'event')});`; if (on.length) s += `{const p=${n};${this.sub(on)}}`

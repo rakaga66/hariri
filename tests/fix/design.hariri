@@ -17,6 +17,8 @@ motion widen
 look plate = pad 1 radius 12px shadow 0 2px 6px 0 fade(ink, 0.2)
 
 let shot = "/pic.svg"
+var tone color = #ff0000 saved
+var far size = 2rem saved
 
 layout
   slot
@@ -176,3 +178,25 @@ page /act
       on unseen -> far += 1
     text "seen {seen}" id "seen" pin screen top
     box height 1600px
+
+page /pull
+  title "Pull"
+  var a = 0.0
+  var b = 0.0
+  var z = 2.0
+  var w = 1.0
+  h1 "Pull"
+  box id "pi" width 200px height 200px
+    on drag p -> a = p.dx
+    image shot alt "A" width 200px height 200px
+  box id "pt" width 300px height 80px
+    on drag p -> b = p.dx
+    text "Some words here" id "pw"
+  text "a {a} b {b}" id "po"
+  slider z "Zoom" within .5..4
+  slider w "Width" within 0..1000
+  text "z {z} w {w}" id "pz"
+  box id "pc" height 40px bg tone
+  button "Blue" -> tone = #0000ff
+  button "Wide" -> far = 7rem
+  box id "pf" height 10px width far bg brand

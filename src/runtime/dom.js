@@ -22,7 +22,7 @@ class Elem extends Node {
   get className() { return this.at.get('class') || '' } set className(v) { this.at.set('class', v) }
   get id() { return this.at.get('id') || '' } set id(v) { this.at.set('id', v) }
   get classList() { const e = this; return { toggle(c, on) { const s = new Set(e.className.split(' ').filter(Boolean)); on ? s.add(c) : s.delete(c); s.size ? e.className = [...s].join(' ') : e.at.delete('class') }, contains: c => e.className.split(' ').includes(c) } }
-  get style() { const e = this; return this.st || (this.st = { m: new Map(), setProperty(k, v) { this.m.set(k, v); e.at.set('style', [...this.m].map(([a, b]) => a + ':' + b).join(';')) } }) }
+  get style() { const e = this; return this.st || (this.st = { m: new Map(), setProperty(k, v) { if (/[;{}"'\\]|\/\*/.test(String(v).replace(/"(?:[^"\\]|\\.)*"/g, ''))) return; /* قيمة تطلع برا خاصيتها ما تنكتب، مثل ما يسوي المتصفح */ this.m.set(k, v); e.at.set('style', [...this.m].map(([a, b]) => a + ':' + b).join(';')) } }) }
   get value() { if (this.localName === 'select') { const o = this.childNodes.find(c => c.at?.has('selected')) || this.firstChild; return o ? o.getAttribute('value') : '' } return this.val ?? (this.localName === 'textarea' ? this.textContent : this.getAttribute('value') || '') }
   set value(v) { this.val = String(v); if (this.localName === 'select') { for (const o of this.childNodes) if (o.getAttribute('value') === this.val) o.setAttribute('selected', ''); else o.removeAttribute('selected') } else if (this.localName === 'textarea') this.textContent = this.val; else this.at.set('value', this.val) }
   get defaultValue() { return this.value } get checked() { return this.at.has('checked') } set checked(v) { v ? this.at.set('checked', '') : this.at.delete('checked') }

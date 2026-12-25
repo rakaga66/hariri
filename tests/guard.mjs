@@ -450,6 +450,11 @@ await test('a small request cannot make a huge answer', async () => {
   for (const [p, b] of [['r', { s: big, a: 'a', b: big }], ['j', { l: Array(9999).fill('a'), s: 'b'.repeat(40000) }]]) { const t = Date.now(), r = await s.post('/api/' + p, b); ok(r.s >= 400 && r.s < 600, r.t); ok(Date.now() - t < 800, p) } const t = Date.now(), p = await s.get('/api/p?n=500000000'); ok(p.t.length < 1000); ok(Date.now() - t < 500)
   const q = Date.now(), d = await s.post('/api/d', { l: Array.from({ length: 9900 }, (_, i) => 1e12 + i) }); is(d.t, '9900'); ok(Date.now() - q < 700, `dates took ${Date.now() - q} ms`); is((await s.post('/api/l', { s: 'a😀é' })).t, '3'); is((await s.get('/')).s, 200); await s.close()
 })
+await test('what a visitor writes never becomes a style', async () => {
+  const s = await run(`store Item\n  t text\n  read, create everyone\n\nseed\n  add Item {t: "4 2"}\n  add Item {t: "1;position:fixed;background:url(https://evil.test/x)"}\n  add Item {t: "3 1%, 2"}\n  add Item {t: "1}body\\{display:none"}\n${PAGE}  for i in Item by t\n    svg viewbox "0 0 9 9" spoken "x" stroke brand dash i.t\n      circle cx 4 cy 4 r 3\n    text i.t shared i.t\n      on click -> print "x"\n`), h = (await s.get('/')).t, st = [...h.matchAll(/<svg[^>]*style="([^"]*)"/g)].map(m => m[1].split(':').slice(1).join(':'))
+  is(st.sort(), ['3 1%, 2', '4 2', 'none', 'none']); ok(!/style="[^"]*(url\(|:fixed|\{)/.test(h), h.match(/style="[^"]*evil[^"]*"/)?.[0]); await s.close()
+  const { Doc } = await import(u('src/runtime/dom.js')), d = new Doc(), e = d.createElement('p'); e.style.setProperty('--a', '1;color:red'); e.style.setProperty('--b', '"a;b}"'); e.style.setProperty('--c', 'x"y'); e.style.setProperty('--d', 'a/*'); e.style.setProperty('--e', 'var(--c-brand)'); is(e.getAttribute('style'), '--b:"a;b}";--e:var(--c-brand)')
+})
 await test('a secret flag is asked without being shown', async () => {
   const s = await run(`store U\n  sg secret flag = yes\n  read, create everyone\n\nseed\n  add U {}\n  add U {sg: no}\n\napi GET /api/a\n  return U.map(u => if u.sg then "Y" else "N")\n${PAGE}`); is(JSON.parse((await s.get('/api/a')).t).sort(), ['N', 'Y']); await s.close(); refused(`${S}server fn f() text needs everyone = if KEY then "a" else "b"\n${PAGE}  text f()\n`, 'T021')
 })

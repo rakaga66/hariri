@@ -1,6 +1,6 @@
 // وقت تشغيل الواجهة. نفس الكود يشتغل في المتصفح، وفي رسم الخادم، وفي الاختبارات.
 // E هو المضيف: يعطينا document وطريقة الكلام مع الخادم. كل نسخة لها حالتها، فما تختلط الطلبات.
-import { $env, $eq, $key, $url, $markdown, $put, $s, $json, $seg, $read, $failed } from './std.js'
+import { $env, $eq, $key, $url, $markdown, $put, $s, $json, $seg, $read, $failed, $iscolor, $issize } from './std.js'
 import { $Fail, $msg, $kn, $label } from './core.js'
 
 // ─── التفاعلية: خلايا، قيم مشتقة، وتأثيرات ───
@@ -174,6 +174,9 @@ function $on(p, ev, h, key) {
 }
 function $form(n) { $at(n, 'method', 'post'); if (!E.ssr) n.addEventListener('submit', e => e.preventDefault()) }
 const $digits = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/٫/g, '.')
+// منزلق الكسور: مئة درجة على الأقل، والطرفين على درجة. والمتصفح يقرّب القيمة للدرجة، وهذا مو تغيير من الزائر
+const $grain = (a, b) => { const f = x => (String(x).split('.')[1] || '').length; return String(+(10 ** -Math.min(9, Math.max(0, f(a), f(b), 2 - Math.floor(Math.log10(Math.abs(b - a) || 1))))).toFixed(9)) }
+const $snap = i => { const q = i.cloneNode(); q.value = i.defaultValue; return q.value }
 function $input(p, o, c) {
   const t = o.t, box = t === 'check' || t === 'toggle', L = $el(p, 'label', c), nums = t === 'num' || t === 'int' || t === 'money' || t === 'slider'
   if (!box && o.l) { const s = $el(L, 'span', o.hl ? '_vh' : ''); $tx(s, o.l) }
@@ -181,7 +184,7 @@ function $input(p, o, c) {
   if (t !== 'area' && t !== 'choice') A('type', { num: 'number', int: 'number', money: 'number', slider: 'range', check: 'checkbox', toggle: 'checkbox', pick: 'file', time: 'datetime-local' }[t] || t)
   if (o.day) A('type', 'date'); if (t === 'toggle') A('role', 'switch')
   if (o.sg) { const id = '_s' + (E.rn = (E.rn || 0) + 1), D = $el(L, 'datalist'); A('list', id); $at(D, 'id', id); $fx(() => { const l = o.sg(); $still(() => { if ($H && D.childNodes.length) return; D.textContent = ''; for (const x of l) $at($el(D, 'option'), 'value', $s(x)) }) }) }
-  if (t === 'num') A('step', 'any'); if (t === 'money') A('step', String(1 / $env.f)); if (nums) { A('min', o.lo); A('max', o.hi) } else if (!box && t !== 'choice' && t !== 'pick' && t !== 'time') { A('minlength', o.lo || undefined); A('maxlength', o.hi) }
+  if (t === 'num') A('step', 'any'); if (o.fine) A('step', $grain(o.lo, o.hi)); if (t === 'money') A('step', String(1 / $env.f)); if (nums) { A('min', o.lo); A('max', o.hi) } else if (!box && t !== 'choice' && t !== 'pick' && t !== 'time') { A('minlength', o.lo || undefined); A('maxlength', o.hi) }
   if (o.req && !box) A('required', true); A('placeholder', o.placeholder); A('aria-label', o.al); A('id', o.id); A('name', o.name); A('rows', o.rows); A('accept', o.acc && (/^(image|video|audio)$/.test(o.acc) ? o.acc + '/*' : o.acc)); if (o.af) A('autofocus', true); if (o.dis) $on_(o.dis, v => { i.disabled = !!v })
   if (t === 'email') A('autocomplete', 'email'); if (t === 'password') A('autocomplete', 'current-password')
   if (box && o.l) { const s = $el(L, 'span', o.hl ? '_vh' : ''); $tx(s, o.l) } if (o.hint) { const s = $el(L, 'small'); $tx(s, o.hint) }
@@ -196,7 +199,7 @@ function $input(p, o, c) {
     $fx(() => { const l = o.o(); $still(() => { opts = l; if ($H && i.childNodes.length) return; i.textContent = ''; if (o.opt || !l.some(x => $eq($key(x), $key(o.g())))) { const e = $el(i, 'option'); $at(e, 'value', ''); $tx(e, o.opt ? '-' : '') } l.forEach((x, n) => { const e = $el(i, 'option'); $at(e, 'value', String(n)); $tx(e, o.ol ? o.ol(x) : x) }) }) })
     $fx(() => { o.o(); const v = $key(o.g()), n = opts.findIndex(x => $eq($key(x), v)); i.value = n < 0 ? '' : String(n) })
   } else if (t === 'pick') { if (E.ssr) return L } else if (box) $fx(() => { i.checked = !!o.g() }); else {
-    const early = $H && !E.ssr && i.value !== i.defaultValue
+    const early = $H && !E.ssr && i.value !== (t === 'slider' ? $snap(i) : i.defaultValue)
     if (early) $still(() => o.s(read()))
     $fx(() => { const v = o.g(); if (v != null && read() === v && i.value !== '') return; const s = v == null ? '' : t === 'time' ? $local(v).slice(0, o.day ? 10 : 16) : t === 'money' ? String(v / $env.f) : String(v); if (i.value !== s && !(nums && i.value === '' && v === read())) i.value = s; else if (E.ssr) i.value = s })
   }
@@ -324,7 +327,7 @@ function $start(app) {
 // متغير saved: يبقى في متصفح الزائر. القيمة القديمة ما تنقبل إلا لو تطابق نوعها الحالي
 function $fits(v, d) {
   const o = v !== null && typeof v === 'object' && !Array.isArray(v), k = d[0]; if (k === 'opt') return v === null || $fits(v, d[1]); if (k === 'text') return typeof v === 'string'; if (k === 'flag') return typeof v === 'boolean'; if (k === 'list') return Array.isArray(v) && v.every(x => $fits(x, d[1])); if (k === 'map') return o && Object.values(v).every(x => $fits(x, d[1]))
-  if (k === 'rec') return o && Object.keys(d[1]).every(n => $fits(v[n], d[1][n])); if (k === 'kind') { const n = o ? v.$ : v, q = Object.hasOwn(d[1], n) && d[1][n]; return q === 0 ? !o : !!q && o && Object.keys(q).every(x => $fits(v[x], q[x])) } return typeof v === 'number' && Number.isFinite(v)
+  if (k === 'rec') return o && Object.keys(d[1]).every(n => $fits(v[n], d[1][n])); if (k === 'kind') { const n = o ? v.$ : v, q = Object.hasOwn(d[1], n) && d[1][n]; return q === 0 ? !o : !!q && o && Object.keys(q).every(x => $fits(v[x], q[x])) } if (k === 'color') return $iscolor(v); if (k === 'size') return $issize(v); if (k === 'json') return true; if (k === 'row') return o && typeof v.id === 'string'; if (k === 'file') return o && typeof v.url === 'string'; return typeof v === 'number' && Number.isFinite(v)
 }
 function $saved(c, k, d) {
   if (E.disk) (E.saves ||= []).push(() => { const read = t => { try { const v = JSON.parse(t); if (t && $fits(v, d)) c.set(v) } catch {} }; read(E.disk.get(k)); $fx(() => E.disk.set(k, JSON.stringify(c()))); E.disk.on(k, read) }); return c
@@ -360,6 +363,7 @@ function $spot(n, e, o) {
 function $hold(n) {
   if (n.$hd) return; n.$hd = 1; if (n.style.touchAction !== undefined) { n.style.touchAction = 'none'; n.style.userSelect = 'none' }
   n.addEventListener('pointerdown', e => { const b = e.target.closest?.('a,button,input,select,textarea,summary'); if (e.button || (b && b !== n && n.contains(b))) return; n.$o = [e.clientX, e.clientY]; try { n.setPointerCapture(e.pointerId) } catch {} })
+  n.addEventListener('dragstart', e => { if (n.$o) e.preventDefault() }) // صورة أو كلام محدد: المتصفح يبدأ سحبه هو ويقطع سحبنا
   n.addEventListener('lostpointercapture', () => { n.$o = null })
 }
 function $ev(p, k, h) {

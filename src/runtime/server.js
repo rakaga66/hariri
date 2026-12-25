@@ -34,7 +34,7 @@ export function as(c, v, d, f) {
     case 'kind': { const n = typeof v === 'object' ? v.$ : v; if (typeof n !== 'string' || !Object.hasOwn(d[1], n)) bad('type'); const q = d[1][n]; if (!q) return n; const o = { $: n }; for (const k in q) o[k] = as(c, v[k], q[k], k); return o }
     case 'file': { const q = typeof v === 'object' && typeof v.url === 'string' && (c.file ? c.file(v.url) : v); if (!q || (d[1] && !String(q.type).startsWith(d[1] + '/'))) bad('file'); return { url: v.url, name: q.name, size: q.size, type: q.type } }
     // اللون يدخل في CSS، فما نقبل إلا صيغة لون معروفة
-    case 'color': if (typeof v !== 'string' || v.length > 200 || !/^(#[0-9a-f]{3,8}|(var|rgb|color-mix)\([\w\s#%,.()/-]*\))$/i.test(v) || /url|expression/i.test(v)) bad('type'); return v
+    case 'color': if (!std.$iscolor(v)) bad('type'); return v
     case 'json': return v
   }
   bad('type')
