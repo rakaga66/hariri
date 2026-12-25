@@ -519,6 +519,7 @@ export class Checker {
     const d = TAGS[b.tag], c = this.ctx; this.uses.add(b.tag); const A = b.args; if (d.film) return this.filmEl(b, d)
     if (c.film && (d.input || b.act || d.meta || ['dialog', 'form', 'native', 'video', 'audio', 'embed', 'canvas', 'menu'].includes(b.tag))) { this.err({ s: b.ts, e: b.te }, 'F002', { what: b.act ? '->' : b.tag }); return }
     if (A.length < d.need) { this.err(b, 'P031', { tag: b.tag }); return }
+    if (d.need === 1 && !d.input && A[0].k === 'Id') A[0].alone = b.tag
     if (d.input || b.tag === 'dialog') {
       const t = this.lval(A[0]), q = r(r(t).k === 'opt' ? r(t).of : r(t)), b0 = q.k === 'secret' ? r(q.of) : q; b.vt = t; b.live = true
       if (A[0].lv === 'cell' || A[0].lv === 'path') this.mark(A[0])
@@ -767,7 +768,7 @@ export class Checker {
     if (n.name === 'request' && this.ctx.api) { n.sym = { kind: 'builtin', js: 'request' }; return rec({ path: T.text, body: T.text, headers: map(T.text), query: map(T.text) }) }
     if (this.colors.has(n.name) || COLORS.includes(n.name)) { n.theme = true; return T.color }
     if (n.name in FNS || n.name === 'http' || n.name === 'signup') { this.err(n, 'N015', { name: n.name }); return T.err }
-    if (Object.hasOwn(ALIEN, n.name)) this.err(n, 'P021', { word: n.name, use: ALIEN[n.name] }); else this.err(n, 'N016', { name: n.name, near: near(n.name, this.visible()), quote: this.colorCtx }); return T.err
+    if (n.alone && propOf(n.name, false)) this.err(n, 'P059', { tag: n.alone }); else if (Object.hasOwn(ALIEN, n.name)) this.err(n, 'P021', { word: n.name, use: ALIEN[n.name] }); else this.err(n, 'N016', { name: n.name, near: near(n.name, this.visible()), quote: this.colorCtx }); return T.err
   }
   visible() { const o = [...(this.user ? ['me'] : []), 'now', 'today', 'lang', 'dark', ...Object.keys(FNS)]; for (let s = this.scope; s; s = s.up) { o.push(...s.v.keys()); if (s.fields) o.push(...Object.keys(s.fields.st.fmap)) } return o }
   reads(n, st) { this.eff('db', n); this.rx = true; if (!this.ctx.trusted && !this.ctx.rule && !this.rulesFor(st, 'read').some(x => x.all !== false)) this.err(n, 'S003', { verb: 'read', store: st.name, rule: this.aRule(st) }) }

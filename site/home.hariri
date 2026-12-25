@@ -5,6 +5,7 @@ use b_size, b_page from "./gen/numbers"
 use pair_en, pair_ar from "./gen/pair"
 use Side, Versus, size_of from "./parts"
 use examples from "./gen/examples"
+use Headline from "./lettering"
 
 fn tint(k text) color = match k
   "k" => brand
@@ -61,7 +62,7 @@ page /
     section pad 0 gap 0
       grid columns 1 gap 10 wide(columns 9 11 gap 16)
         column gap 6 wide(pad top 12)
-          h1 ar"اكتب الموقع كامل في ملف واحد" en"Write the whole site in one file" size 2.5rem..3.5rem lead 1.25 weight 700 balance
+          Headline(ar"اكتب الموقع كامل في ملف واحد" en"Write the whole site in one file")
           text ar"الصفحة والبيانات ومين يقدر يلمسها، كلها مع بعض. المترجم يفتح الملف من النص: جزء ينزل للزائر، وجزء ما يطلع من الخادم أبدًا." en"The page, the data and who may touch it, all together. The compiler opens the file in the middle: one part goes to the visitor, the other never leaves the server." size 1.125rem lead 1.85 width..34rem
           row gap 3
             link ar"جرّبها في المتصفح" en"Try it in the browser" primary to "/play?example=booking"

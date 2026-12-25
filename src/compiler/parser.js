@@ -415,6 +415,7 @@ export class Parser {
         if (d && !adj && !bare) { props.push(this.prop(d, def.svg)); continue }
         if (!d && !adj && args.length >= def.need + def.opt) { if (z.t === 'num') this.misplaced(props.at(-1), def.svg, k); this.next(); props.push(this.cond({ k: 'Prop', s: k.s, e: k.e, name: k.v, look: true, args: [] })); continue }
       }
+      if (def.need === 1 && !def.input && args.length === 1 && args[0].k === 'Id' && propOf(args[0].name, def.svg)) this.fail('P059', { tag: t.raw || t.v }, [args[0].s, args[0].e]) // h1 size 3rem: التنسيق جا قبل النص
       if (args.length >= def.need + def.opt) this.fail('P014', { tag: t.raw || t.v, got: this.show(), max: def.need + def.opt })
       args.push(this.expr()); this.eat(',')
     }

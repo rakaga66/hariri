@@ -62,7 +62,7 @@ if (-not $NoPath) {
   $k.Close()
 }
 Write-Host "Hariri $say is ready in $Prefix"
-$vsix = Get-ChildItem -LiteralPath (Join-Path $from 'editor') -Filter 'hariri-*.vsix' -ErrorAction SilentlyContinue | Select-Object -First 1
+$vsix = Get-ChildItem -LiteralPath (Join-Path $from 'editor') -Filter "hariri-$say.vsix" -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($Editor -and $vsix) {
   $done = 0
   foreach ($name in 'code', 'antigravity-ide') {

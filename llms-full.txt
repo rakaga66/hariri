@@ -129,6 +129,7 @@ The compiler decides what runs in the browser and what runs on the server from t
 | `for (i = 0; i < 3; i++)` | `for i in 0..2`. Both ends are inside |
 | `width: calc(100% - 2rem)` | `width (100% - 2rem)` |
 | `margin-left` | `margin start`. Sides are `x y top bottom start end` |
+| `<h1><span>…</span></h1>` | `h1 "" size 3rem`, with the `span` lines under it. The empty text is required |
 | `role="button"`, `label` | the second text of a field is its label, and it is required |
 | `useState`, `ref`, stores of state | `var` in a page, or at the top of a file for all pages, with `saved` to keep it |
 | `await f()` | `f()`. Waiting is done for you |
@@ -639,7 +640,7 @@ dialog open "Details"
 
 An input is tied to a `var` or to a field of a row. Its kind, limits and required state come from the type, so `field user.email "Email"` is an email box that refuses bad addresses, and a `var due time? = none` gets a box for a date and an hour. A `var` that is plain text takes its kind from where it goes: when its value reaches a password, what is typed is hidden, and so is the box it is compared with. `choice` lists the cases of a kind, or the items of `from`. `pick` shows the same choices side by side, all visible. On a picture, video or file it takes one from the visitor's device and uploads it. The second value is the label, which screen readers use. Leaving it out is an error.
 
-`menu "More"` is a button that opens the links and buttons under it. `tip "…"` shows a few words on hover and on focus. `suggest` offers values while someone types, and `dateonly` asks for a day without an hour. `across` and `down` join cells of a table. `embed` shows a page of another site: its address begins with a fixed `https` site (P056), and the browser is told to open frames from the sites the program names and from no other. The Playground opens none, and a film cannot hold one.
+An element of words that only holds other elements takes an empty text first: `h1 "" size 3rem`, with the pieces on the lines under it. `menu "More"` is a button that opens the links and buttons under it. `tip "…"` shows a few words on hover and on focus. `suggest` offers values while someone types, and `dateonly` asks for a day without an hour. `across` and `down` join cells of a table. `embed` shows a page of another site: its address begins with a fixed `https` site (P056), and the browser is told to open frames from the sites the program names and from no other. The Playground opens none, and a film cannot hold one.
 
 Conditions, loops and `match` work between elements as they do in functions. `for … else` draws the `else` part when the list is empty.
 

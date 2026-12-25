@@ -126,6 +126,7 @@ The compiler decides what runs in the browser and what runs on the server from t
 | `for (i = 0; i < 3; i++)` | `for i in 0..2`. Both ends are inside |
 | `width: calc(100% - 2rem)` | `width (100% - 2rem)` |
 | `margin-left` | `margin start`. Sides are `x y top bottom start end` |
+| `<h1><span>…</span></h1>` | `h1 "" size 3rem`, with the `span` lines under it. The empty text is required |
 | `role="button"`, `label` | the second text of a field is its label, and it is required |
 | `useState`, `ref`, stores of state | `var` in a page, or at the top of a file for all pages, with `saved` to keep it |
 | `await f()` | `f()`. Waiting is done for you |
@@ -175,6 +176,32 @@ page /
   box panel play settle 400ms
     text "Closed on Friday" color bad
 ```
+
+For a page that has to look designed, the words are here, so do not reach for CSS or a script:
+
+```hariri
+motion open
+  from scale 0.6
+  to scale 1
+
+page /
+  title "Harvest"
+  var turn = 0.0
+  main width 100% pad 0
+    section height 80vh pad 8 push end bg linear(down, brand, mix(brand, ink, 0.6)) behind(pattern dots 18px 1px fade(white, 0.2))
+      h1 "" size 3rem..7rem color white
+        span "Dates, "
+        span "from tree to door" weight 300
+    section story height 220vh
+      grid sticky 0 height 100vh items center pad 8 gap 8 zones "photo words" phone(zones "photo" "words")
+        box zone "photo" bg conic(brand, warn, brand) height 60vh cut hexagon scrub open story 0% 60%
+        text "Picked in August, packed the same day." size 2rem zone "words" scrub fade story 30% 70%
+    canvas 400 120 width 100% spoken "A line that turns as you drag"
+      on draw pen -> pen.line(200, 60, 200 + cos(turn) * 90, 60 + sin(turn) * 50, brand, 4)
+      on drag p -> turn = p.dx / 60
+```
+
+[design.md](design.md) has one whole program for each of these, and [from-html.md](from-html.md) gives the word for each thing you would write in HTML, CSS or JavaScript. What a hand does by dragging, a key must be able to do too.
 
 Keep designs quiet: one accent colour, no loud gradients, motion that explains something.
 

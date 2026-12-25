@@ -3,6 +3,7 @@ app ar"حريري" en"Hariri"
   icon "/logo.svg"
 
 use Mark from "./parts"
+use Name from "./lettering"
 use "./home"
 use "./pages"
 use "./play"
@@ -25,7 +26,7 @@ layout
       link plain spoken ar"حريري، الصفحة الرئيسية" en"Hariri home" to /
         row gap 2 items center tight
           Mark
-          strong ar"حريري" en"Hariri" size 1.125rem
+          Name
       nav
         row gap 1 5 size .9375rem
           link ar"تعلّم" en"Learn" plain to /learn
