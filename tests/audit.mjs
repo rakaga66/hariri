@@ -63,8 +63,8 @@ ${x}
 audit
 ${audit}
 seed
-  let a = add User {email: "admin@x.co", password: "password-1", name: "Admin", role: admin, pin: "4411", phone: "0501112222"}
-  add User {email: "bob@x.co", password: "password-2", name: "Bob", pin: "4411", boss: a}
+  let a = add User {email: "admin@x.co", password: "password-1", name: "Admin", role: admin, pin: "pin-of-tests-4411", phone: "0501112222"}
+  add User {email: "bob@x.co", password: "password-2", name: "Bob", pin: "pin-of-tests-4411", boss: a}
   add Team {title: "North"}
 `
 const FNS = `
@@ -208,10 +208,10 @@ await test('deleting a person keeps their name in the log', async () => {
 
 // ─── الأسرار ───
 await test('a secret, a password and a field with its own read rule are never written', async () => {
-  const s = await run(APP() + FNS), bob = await s.login('bob@x.co', 'password-2'), admin = await s.login('admin@x.co', 'password-1'), id = s.db.find1('User', 'email', 'bob@x.co').id; await s.act('pass', ['password-changed'], bob); await s.act('repin', [{ id }, '7788'], admin); const all = JSON.stringify(s.entries()); for (const w of ['4411', '7788', '0501112222', 'password-1', 'password-2', 'password-changed', 's$32768']) ok(!all.includes(w), w)
+  const s = await run(APP() + FNS), bob = await s.login('bob@x.co', 'password-2'), admin = await s.login('admin@x.co', 'password-1'), id = s.db.find1('User', 'email', 'bob@x.co').id; await s.act('pass', ['password-changed'], bob); await s.act('repin', [{ id }, 'pin-of-tests-7788'], admin); const all = JSON.stringify(s.entries()); for (const w of ['pin-of-tests-4411', 'pin-of-tests-7788', '0501112222', 'password-1', 'password-2', 'password-changed', 's$32768']) ok(!all.includes(w), w)
   const E = s.entries(), [a, b] = E.filter(e => e.via === 'seed' && e.store === 'User'); for (const f of ['pin', 'password', 'phone']) { ok(by(a, f).hidden, f); ok(/^#[0-9a-f]{32}$/.test(by(a, f).after), f) } ok(!by(a, 'email').hidden); assert.notEqual(by(a, 'pin').after, by(b, 'pin').after, 'the same pin of two people leaves two marks'); n++
-  const sha = async t => Buffer.from(await crypto.subtle.digest('SHA-256', Buffer.from(t))).toString('hex'); for (const t of ['4411', `User${a.row}pin4411`]) ok(!by(a, 'pin').after.includes((await sha(t)).slice(0, 32)), 'the mark cannot be guessed without the key')
-  const p = E.find(e => e.via === 'pass'); is([p.changes.length, p.changes[0].field, p.changes[0].hidden], [1, 'password', true]); const q = E.find(e => e.via === 'repin'); ok(by(q, 'pin').hidden && by(q, 'pin').before !== by(q, 'pin').after); good(s.check()); const f = await copy(s, () => {}); ok(!fs.readFileSync(f).includes('"after":"7788"')); await s.close()
+  const sha = async t => Buffer.from(await crypto.subtle.digest('SHA-256', Buffer.from(t))).toString('hex'); for (const t of ['pin-of-tests-4411', `User${a.row}pinpin-of-tests-4411`]) ok(!by(a, 'pin').after.includes((await sha(t)).slice(0, 32)), 'the mark cannot be guessed without the key')
+  const p = E.find(e => e.via === 'pass'); is([p.changes.length, p.changes[0].field, p.changes[0].hidden], [1, 'password', true]); const q = E.find(e => e.via === 'repin'); ok(by(q, 'pin').hidden && by(q, 'pin').before !== by(q, 'pin').after); good(s.check()); const f = await copy(s, () => {}); ok(!fs.readFileSync(f).includes('"after":"pin-of-tests-7788"')); await s.close()
   const o = await run(APP('', '  show User.phone\n  read when me\n') + FNS); is(pair(o.entries().find(e => e.via === 'seed'), 'phone'), [null, '0501112222'], 'show opens a field on purpose'); good(o.check()); await o.close()
 })
 await test('skip leaves out a store or a field, and the check knows', async () => {
